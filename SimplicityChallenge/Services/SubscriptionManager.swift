@@ -1,0 +1,130 @@
+import Foundation
+import Observation
+import RevenueCat
+
+enum MembershipPlan: String, CaseIterable, Identifiable {
+    case annual, monthly
+    var id: String { rawValue }
+}
+
+/// Talks to RevenueCat. Until an API key is set in AppConfig, runs in
+/// Preview mode so the whole app can be tried without real purchases.
+@Observable
+final class SubscriptionManager {
+    var isSubscribed = false
+    var hasLoaded = false
+    var isWorking = false
+    var errorMessage: String?
+    var activePlanName: String?
+
+    private var annualPackage: Package?
+    private var monthlyPackage: Package?
+
+    @ObservationIgnored private let previewKey = "preview.subscribed"
+
+    var isPreviewMode: Bool { !AppConfig.revenueCatIsConfigured }
+
+    init() {
+        if isPreviewMode {
+            isSubscribed = UserDefaults.standard.bool(forKey: previewKey)
+            activePlanName = isSubscribed ? "Preview membership" : nil
+            hasLoaded = true
+        } else {
+            Purchases.logLevel = .warn
+            Purchases.configure(withAPIKey: AppConfig.revenueCatAPIKey)
+        }
+    }
+
+    @MainActor
+    func refresh() async {
+        guard !isPreviewMode else { return }
+        do {
+            let info = try await Purchases.shared.customerInfo()
+            apply(info)
+        } catch {
+            errorMessage = "We couldn't check your membership. Please try again."
+        }
+        hasLoaded = true
+        if let offerings = try? await Purchases.shared.offerings() {
+            annualPackage = offerings.current?.annual
+            monthlyPackage = offerings.current?.monthly
+        }
+    }
+
+    @MainActor
+    func purchase(_ plan: MembershipPlan) async {
+        errorMessage = nil
+        if isPreviewMode {
+            setPreviewSubscribed(true, plan: plan)
+            return
+        }
+        guard let package = package(for: plan) else {
+            errorMessage = "The App Store isn't responding. Please try again in a moment."
+            return
+        }
+        isWorking = true
+        defer { isWorking = false }
+        do {
+            let result = try await Purchases.shared.purchase(package: package)
+            if !result.userCancelled { apply(result.customerInfo) }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    func restore() async {
+        errorMessage = nil
+        if isPreviewMode {
+            setPreviewSubscribed(true, plan: .annual)
+            return
+        }
+        isWorking = true
+        defer { isWorking = false }
+        do {
+            let info = try await Purchases.shared.restorePurchases()
+            apply(info)
+            if !isSubscribed { errorMessage = "We didn't find a membership on this Apple ID." }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Test builds: lets you see the paywall again.
+    func signOutOfPreview() {
+        guard isPreviewMode else { return }
+        setPreviewSubscribed(false, plan: nil)
+    }
+
+    func price(for plan: MembershipPlan) -> String {
+        if let p = package(for: plan) { return p.storeProduct.localizedPriceString }
+        return plan == .annual ? AppConfig.fallbackAnnualPrice : AppConfig.fallbackMonthlyPrice
+    }
+
+    func perMonthNote() -> String {
+        if let p = annualPackage, let monthly = p.storeProduct.localizedPricePerMonth {
+            return "about \(monthly) a month"
+        }
+        return AppConfig.fallbackAnnualPerMonth
+    }
+
+    private func package(for plan: MembershipPlan) -> Package? {
+        plan == .annual ? annualPackage : monthlyPackage
+    }
+
+    private func apply(_ info: CustomerInfo) {
+        let entitlement = info.entitlements[AppConfig.entitlementID]
+        isSubscribed = entitlement?.isActive == true
+        if isSubscribed, let id = entitlement?.productIdentifier {
+            activePlanName = id.localizedCaseInsensitiveContains("month") ? "Monthly" : "Annual"
+        } else {
+            activePlanName = nil
+        }
+    }
+
+    private func setPreviewSubscribed(_ on: Bool, plan: MembershipPlan?) {
+        isSubscribed = on
+        activePlanName = on ? "Preview membership" : nil
+        UserDefaults.standard.set(on, forKey: previewKey)
+    }
+}
