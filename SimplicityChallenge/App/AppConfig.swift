@@ -27,11 +27,6 @@ enum AppConfig {
 
     // MARK: Product decisions
 
-    /// `.seasons`: four seasons (Winter Fresh Start, Spring Lighten Up...).
-    /// `.yearRoundWithDrops`: one daily task all year, plus four classic
-    /// challenge "drops" (Jan 1 Original, Spring, Back-to-School, Dec 1 Holiday).
-    static let calendarStyle: CalendarStyle = .seasons
-
     /// Emily wants streaks featured, so they start on. People can switch them off in Me.
     static let streaksOnByDefault = true
 
@@ -45,11 +40,11 @@ enum AppConfig {
 
     static let termsURL = URL(string: "https://emilyley.com/terms")!
     static let privacyURL = URL(string: "https://emilyley.com/privacy")!
-    static let shareURL = URL(string: "https://emilyley.com")!
+    /// The App Store page. Replace with the real link (apps.apple.com/app/id...) once the app exists.
+    static let appStoreURL = URL(string: "https://www.emilyley.com")!
+    static let shopURL = URL(string: "https://www.emilyley.com")!
+    /// Instagram requires a Facebook App ID for "Share to Stories" (developers.facebook.com, free).
+    /// Until it's set, sharing uses the regular iPhone share sheet with the story image.
+    static let facebookAppID = ""
     static let instagramURL = URL(string: "https://www.instagram.com/simplified/")!
-}
-
-enum CalendarStyle {
-    case seasons
-    case yearRoundWithDrops
 }
