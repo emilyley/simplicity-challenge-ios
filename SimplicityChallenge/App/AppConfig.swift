@@ -6,10 +6,11 @@ enum AppConfig {
 
     // MARK: Subscriptions (RevenueCat)
 
-    /// Paste the "Apple API key" from RevenueCat here (starts with `appl_`).
-    /// Until you do, the app runs in Preview mode: the paywall shows,
-    /// and tapping "Start my free week" unlocks the app without charging anyone.
-    static let revenueCatAPIKey = "appl_REPLACE_ME"
+    /// RevenueCat's public SDK key (safe to ship in the app).
+    /// `test_...` = RevenueCat Test Store: real purchase screens, no real money, no App Store needed.
+    /// Before App Store submission, swap in the Apple key (`appl_...`) from RevenueCat > API keys.
+    /// Set it to "" to run in Preview mode (no RevenueCat at all).
+    static let revenueCatAPIKey = "test_uQmIeLPTaGGnNYYKRpQpJyykJTf"
 
     /// The entitlement name you create in RevenueCat.
     static let entitlementID = "premium"
@@ -22,7 +23,7 @@ enum AppConfig {
     static let freeTrialDays = 7
 
     static var revenueCatIsConfigured: Bool {
-        revenueCatAPIKey.hasPrefix("appl_") && revenueCatAPIKey != "appl_REPLACE_ME"
+        revenueCatAPIKey.hasPrefix("appl_") || revenueCatAPIKey.hasPrefix("test_")
     }
 
     // MARK: Product decisions
