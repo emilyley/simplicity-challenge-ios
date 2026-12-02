@@ -113,7 +113,11 @@ final class SubscriptionManager {
     }
 
     private func apply(_ info: CustomerInfo) {
-        let entitlement = info.entitlements[AppConfig.entitlementID]
+        // Prefer the named entitlement, but any active one counts, so a renamed
+        // entitlement in RevenueCat never locks members out.
+        let entitlement = info.entitlements[AppConfig.entitlementID]?.isActive == true
+            ? info.entitlements[AppConfig.entitlementID]
+            : info.entitlements.active.values.first
         isSubscribed = entitlement?.isActive == true
         if isSubscribed, let id = entitlement?.productIdentifier {
             activePlanName = id.localizedCaseInsensitiveContains("month") ? "Monthly" : "Annual"
