@@ -1,14 +1,21 @@
 name: Build
 
+# GitHub's Mac machines are often too busy to pick up a job, and each miss
+# sends an email. So this only runs on changes to main, or when started by
+# hand from the Actions tab ("Run workflow"), and never twice at once.
 on:
   push:
-  pull_request:
+    branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Check tasks.json
