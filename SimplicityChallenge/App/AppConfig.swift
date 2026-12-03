@@ -6,14 +6,18 @@ enum AppConfig {
 
     // MARK: Subscriptions (RevenueCat)
 
-    /// RevenueCat's public SDK key (safe to ship in the app).
-    /// `test_...` = RevenueCat Test Store: real purchase screens, no real money, no App Store needed.
-    /// Before App Store submission, swap in the Apple key (`appl_...`) from RevenueCat > API keys.
-    /// Set it to "" to run in Preview mode (no RevenueCat at all).
+    /// RevenueCat public SDK keys (safe to ship in the app).
+    /// Debug builds from Xcode use the Test Store (`test_...`): purchase screens work, no real money.
+    /// TestFlight and App Store builds use the App Store key (`appl_...`): real products, sandbox on TestFlight.
+    /// Set either to "" to run in Preview mode (no RevenueCat at all).
+    #if DEBUG
     static let revenueCatAPIKey = "test_uQmIeLPTaGGnNYYKRpQpJyykJTf"
+    #else
+    static let revenueCatAPIKey = "appl_qvkcbPVZvXRQKYaVZYRkyeUngLt"
+    #endif
 
     /// The entitlement name you create in RevenueCat.
-    static let entitlementID = "premium"
+    static let entitlementID = "the_simplicity_challenge_pro"
 
     /// Shown only if the App Store can't be reached. Real prices always come
     /// from App Store Connect, so changing these does NOT change what people pay.
