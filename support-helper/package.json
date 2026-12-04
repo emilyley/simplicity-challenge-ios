@@ -1,0 +1,9 @@
+{
+  "name": "ask-simplified",
+  "private": true,
+  "type": "module",
+  "description": "Ask Simplified: Claude-powered support helper for The Simplicity Challenge app",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
+  }
+}

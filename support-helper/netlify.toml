@@ -1,0 +1,11 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Environment variables to set in Netlify (Site settings > Environment variables):
+#   ANTHROPIC_API_KEY   from console.anthropic.com (Simplified's own Claude Console account)
+#   ALLOWED_ORIGINS     optional. Defaults to emilyley.com, www.emilyley.com and ask-simplified.netlify.app.
+#   CLAUDE_MODEL        optional. Default claude-opus-5-5. Use claude-haiku-5-5 to cut cost.
