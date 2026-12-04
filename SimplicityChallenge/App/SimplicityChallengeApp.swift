@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct SimplicityChallengeApp: App {
-    @State private var library = TaskLibrary.load()
+    @State private var library = ContentLibrary.load()
     @State private var progress = ProgressStore()
     @State private var subscriptions = SubscriptionManager()
     @State private var router = AppRouter()
@@ -25,19 +25,24 @@ struct SimplicityChallengeApp: App {
 }
 
 enum AppTab: Hashable {
-    case today, myDays, seasons, me
+    case today, myTasks, challenges, me
 }
 
+/// Big moments that slide up over everything.
 enum RootSheet: Identifiable, Hashable {
     case welcomeBack
-    case seasonFinale(Season)
     case pause
+    case task(TaskRef)
+    case challenge(String)
+    case challengeComplete(String)
 
     var id: String {
         switch self {
         case .welcomeBack: "welcome"
-        case .seasonFinale(let s): "finale-\(s.rawValue)"
         case .pause: "pause"
+        case .task(let r): "task-\(r.key)"
+        case .challenge(let id): "challenge-\(id)"
+        case .challengeComplete(let id): "complete-\(id)"
         }
     }
 }
@@ -47,5 +52,5 @@ enum RootSheet: Identifiable, Hashable {
 final class AppRouter {
     var tab: AppTab = .today
     var sheet: RootSheet?
-    var showPaywallPreview = false
+    var showPaywall = false
 }

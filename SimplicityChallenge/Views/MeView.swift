@@ -1,8 +1,8 @@
 import SwiftUI
 import StoreKit
 
+/// Me (screen 15). Fits one screen.
 struct MeView: View {
-    @Environment(TaskLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
     @Environment(SubscriptionManager.self) private var subscriptions
     @Environment(AppRouter.self) private var router
@@ -10,88 +10,96 @@ struct MeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 4) {
                     Eyebrow("Your challenge")
                     Text("Me")
-                        .font(Typeface.display(40))
+                        .font(Typeface.display(Metrics.pageTitle))
                         .foregroundStyle(Palette.navy)
                 }
 
                 SettingsGroup {
                     SettingsRow(title: "Membership", value: subscriptions.activePlanName ?? "Not active")
                     reminderRow
-                    toggleRow(
-                        title: "Show my streak",
-                        subtitle: "Counts days in a row you finish a task. Paused days never break it.",
-                        isOn: binding(\.streaksOn)
-                    )
+                    Toggle(isOn: Binding(
+                        get: { progress.data.streaksOn },
+                        set: { v in progress.update { $0.streaksOn = v } }
+                    )) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Show my streak").font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
+                            Text("Paused days never break it.").font(Typeface.body(13)).foregroundStyle(Palette.gray)
+                        }
+                    }
+                    .tint(Palette.cobalt)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
                     Button {
-                        if progress.data.isPaused { progress.resume(); router.sheet = .welcomeBack }
-                        else { router.sheet = .pause }
+                        if progress.data.isPaused { progress.resume() } else { router.sheet = .pause }
                     } label: {
-                        SettingsRow(title: progress.data.isPaused ? "Resume my challenge" : "Pause my challenge",
+                        SettingsRow(title: progress.data.isPaused ? "Pick back up" : "Pause my challenge",
                                     value: progress.data.isPaused ? "Paused" : "Anytime")
                     }
                     .buttonStyle(.plain)
-                    ShareLink(item: AppConfig.shareURL,
-                              message: Text("Join me in The Simplicity Challenge® from @simplified: one 15-minute task a day.")) {
-                        SettingsRow(title: "Invite a friend", value: "Share")
-                    }
-                    .buttonStyle(.plain)
+                    SettingsRow(title: "iCloud sync", value: "On ✓")
                 }
 
                 SettingsGroup {
-                    Button { showManage = true } label: {
-                        SettingsRow(title: "Manage membership", value: "›")
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(subscriptions.isPreviewMode)
-                    Button { Task { await subscriptions.restore() } } label: {
-                        SettingsRow(title: "Restore purchases", value: "")
+                    Link(destination: AppConfig.supportURL) { SettingsRow(title: "Help", value: "Ask Simplified ›") }
+                    Link(destination: AppConfig.shopURL) { SettingsRow(title: "Shop Simplified", value: "Planners & more ›") }
+                    ShareLink(item: AppConfig.appStoreURL,
+                              message: Text("Join me on The Simplicity Challenge® from @simplified: one 15-minute task a day.")) {
+                        SettingsRow(title: "Invite a friend", value: "Share")
                     }
                     .buttonStyle(.plain)
                     Link(destination: AppConfig.instagramURL) { SettingsRow(title: "Follow @simplified", value: "›") }
-                    Link(destination: AppConfig.termsURL) { SettingsRow(title: "Terms of use", value: "›") }
-                    Link(destination: AppConfig.privacyURL) { SettingsRow(title: "Privacy policy", value: "›") }
+                    Button { showManage = true } label: { SettingsRow(title: "Manage membership", value: "›") }
+                        .buttonStyle(.plain)
+                        .disabled(subscriptions.isPreviewMode)
                 }
+
+                HStack(spacing: 18) {
+                    Button("Restore") { Task { await subscriptions.restore() } }
+                    Link("Terms", destination: AppConfig.termsURL)
+                    Link("Privacy", destination: AppConfig.privacyURL)
+                }
+                .font(Typeface.label(11))
+                .tracking(1.8)
+                .textCase(.uppercase)
+                .foregroundStyle(Palette.gray)
+                .frame(maxWidth: .infinity)
 
                 #if DEBUG
                 PreviewTools()
                 #endif
-
-                VStack(spacing: 8) {
-                    SimplifiedLogo(height: 28)
-                    Text("The Simplicity Challenge® · © 2026 Simplified")
-                        .font(Typeface.body(12))
-                        .foregroundStyle(Palette.gray)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 10)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 20)
+            .padding(.horizontal, Metrics.margin)
+            .padding(.top, 18)
             .padding(.bottom, 32)
         }
-        .background(Palette.sky)
+        .background(Color.white)
         .manageSubscriptionsSheet(isPresented: $showManage)
     }
 
     private var reminderRow: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            toggleRow(title: "Daily reminder", subtitle: "A nudge with that day's task.", isOn: Binding(
+        VStack(alignment: .leading, spacing: 0) {
+            Toggle(isOn: Binding(
                 get: { progress.data.remindersOn },
                 set: { on in
                     progress.update { $0.remindersOn = on }
                     if on { Task { _ = await ReminderScheduler.requestPermission() } }
                 }
-            ))
+            )) {
+                Text("Daily reminder").font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
+            }
+            .tint(Palette.cobalt)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
             if progress.data.remindersOn {
                 DatePicker("Time", selection: reminderTime, displayedComponents: .hourAndMinute)
-                    .font(Typeface.body(16))
+                    .font(Typeface.body(15))
                     .foregroundStyle(Palette.navy)
                     .padding(.horizontal, 16)
-                    .padding(.bottom, 12)
+                    .padding(.bottom, 10)
             }
         }
     }
@@ -104,26 +112,11 @@ struct MeView: View {
             set: { date in
                 let c = Calendar.current.dateComponents([.hour, .minute], from: date)
                 progress.update {
-                    $0.reminderHour = c.hour ?? 7
-                    $0.reminderMinute = c.minute ?? 30
+                    $0.reminderHour = c.hour ?? AppConfig.defaultReminderHour
+                    $0.reminderMinute = c.minute ?? AppConfig.defaultReminderMinute
                 }
             }
         )
-    }
-
-    private func binding(_ keyPath: WritableKeyPath<ProgressData, Bool>) -> Binding<Bool> {
-        Binding(get: { progress.data[keyPath: keyPath] }, set: { v in progress.update { $0[keyPath: keyPath] = v } })
-    }
-
-    private func toggleRow(title: String, subtitle: String, isOn: Binding<Bool>) -> some View {
-        Toggle(isOn: isOn) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
-                Text(subtitle).font(Typeface.body(13)).foregroundStyle(Palette.gray)
-            }
-        }
-        .tint(Palette.cobalt)
-        .padding(16)
     }
 }
 
@@ -141,7 +134,8 @@ struct SettingsGroup<Content: View>: View {
                 }
             }
         }
-        .background(.white, in: RoundedRectangle(cornerRadius: 4))
+        .background(.white, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.rule, lineWidth: 1))
     }
 }
 
@@ -155,15 +149,108 @@ struct SettingsRow: View {
             Spacer()
             Text(value).font(Typeface.body(15)).foregroundStyle(Palette.gray)
         }
-        .padding(16)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 13)
         .contentShape(Rectangle())
     }
 }
 
+/// Pause (screen 16): half-height sheet.
+struct PauseSheet: View {
+    @Environment(ProgressStore.self) private var progress
+    @Environment(AppRouter.self) private var router
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Eyebrow("Pause my challenge", color: Palette.gold)
+            Text("How long do you need?")
+                .font(Typeface.display(30))
+                .foregroundStyle(Palette.navy)
+            Text("Reminders stop and your tasks wait right where you left them. Your streak is safe.")
+                .font(Typeface.body(15))
+                .foregroundStyle(Palette.inkSoft)
+                .multilineTextAlignment(.center)
+                .padding(.bottom, 6)
+            option("One week", days: 7)
+            option("One month", days: 31)
+            option("Until I'm ready", days: nil)
+        }
+        .padding(.horizontal, Metrics.margin)
+        .padding(.top, 30)
+        .presentationDragIndicator(.visible)
+    }
+
+    private func option(_ title: String, days: Int?) -> some View {
+        Button {
+            progress.pause(days: days)
+            dismiss()
+            router.tab = .today
+        } label: {
+            HStack {
+                Text(title).font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
+                Spacer()
+                Text(days.map { backDate(days: $0) } ?? "No date")
+                    .font(Typeface.body(14))
+                    .foregroundStyle(Palette.gray)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.rule, lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func backDate(days: Int) -> String {
+        let date = Calendar.current.date(byAdding: .day, value: days, to: progress.today) ?? progress.today
+        return "Back " + date.formatted(.dateTime.month(.abbreviated).day())
+    }
+}
+
+/// After 3+ days away, or when a pause ends (screen 18). No catching up required.
+struct WelcomeBackSheet: View {
+    @Environment(ProgressStore.self) private var progress
+    @Environment(AppRouter.self) private var router
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Text("missed you!")
+                .font(Typeface.hand(28))
+                .foregroundStyle(Palette.cobalt)
+                .rotationEffect(.degrees(-2))
+            Eyebrow("So good to see you", color: Palette.gold)
+            Text("Welcome back.")
+                .font(Typeface.display(Metrics.heroTitle))
+                .foregroundStyle(Palette.navy)
+            Text(message)
+                .font(Typeface.body(15))
+                .foregroundStyle(Palette.inkSoft)
+                .multilineTextAlignment(.center)
+            Button("See today's task") {
+                router.tab = .today
+                dismiss()
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .padding(.top, 6)
+        }
+        .padding(.horizontal, Metrics.margin)
+        .padding(.top, 34)
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
+    }
+
+    private var message: String {
+        let saved = progress.savedRefs.count
+        let extra = saved == 0 ? "" : ", plus \(saved) saved in My Tasks"
+        return "No catching up required. Today's task is ready and takes 15 minutes or less\(extra). Let's go."
+    }
+}
+
 #if DEBUG
-/// Only in test builds from Xcode: jump around the calendar and replay big moments.
+/// Only in test builds from Xcode: jump around in time and replay big moments.
 struct PreviewTools: View {
-    @Environment(TaskLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
     @Environment(SubscriptionManager.self) private var subscriptions
     @Environment(AppRouter.self) private var router
@@ -183,23 +270,11 @@ struct PreviewTools: View {
                     }
                 }
                 .padding(16)
-                HStack(spacing: 8) {
-                    ForEach([("−30", -30), ("−7", -7), ("Today", 0), ("+7", 7), ("+30", 30)], id: \.0) { label, delta in
-                        Button(label) {
-                            progress.update { $0.previewDayOffset = delta == 0 ? 0 : $0.previewDayOffset + delta }
-                        }
-                        .font(Typeface.label(11))
-                        .buttonStyle(.bordered)
-                    }
-                }
-                .padding(12)
                 Button { router.sheet = .welcomeBack } label: { SettingsRow(title: "Show welcome back", value: "›") }
                     .buttonStyle(.plain)
-                Button { router.sheet = .seasonFinale(library.calendar.season(for: progress.today)) } label: {
-                    SettingsRow(title: "Show season celebration", value: "›")
-                }
-                .buttonStyle(.plain)
-                Button { router.showPaywallPreview = true } label: { SettingsRow(title: "Show paywall", value: "›") }
+                Button { router.showPaywall = true } label: { SettingsRow(title: "Show free week", value: "›") }
+                    .buttonStyle(.plain)
+                Button { subscriptions.signOutOfPreview() } label: { SettingsRow(title: "End preview membership", value: "›") }
                     .buttonStyle(.plain)
                 Button { progress.update { $0.hasOnboarded = false } } label: { SettingsRow(title: "Replay onboarding", value: "›") }
                     .buttonStyle(.plain)

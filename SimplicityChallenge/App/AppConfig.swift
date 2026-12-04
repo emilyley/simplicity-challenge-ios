@@ -6,13 +6,18 @@ enum AppConfig {
 
     // MARK: Subscriptions (RevenueCat)
 
-    /// Paste the "Apple API key" from RevenueCat here (starts with `appl_`).
-    /// Until you do, the app runs in Preview mode: the paywall shows,
-    /// and tapping "Start my free week" unlocks the app without charging anyone.
-    static let revenueCatAPIKey = "appl_REPLACE_ME"
+    /// RevenueCat public SDK keys (safe to ship in the app).
+    /// Debug builds from Xcode use the Test Store (`test_...`): purchase screens work, no real money.
+    /// TestFlight and App Store builds use the App Store key (`appl_...`): real products, sandbox on TestFlight.
+    /// Set either to "" to run in Preview mode (no RevenueCat at all).
+    #if DEBUG
+    static let revenueCatAPIKey = "test_uQmIeLPTaGGnNYYKRpQpJyykJTf"
+    #else
+    static let revenueCatAPIKey = "appl_qvkcbPVZvXRQKYaVZYRkyeUngLt"
+    #endif
 
     /// The entitlement name you create in RevenueCat.
-    static let entitlementID = "premium"
+    static let entitlementID = "the_simplicity_challenge_pro"
 
     /// Shown only if the App Store can't be reached. Real prices always come
     /// from App Store Connect, so changing these does NOT change what people pay.
@@ -22,15 +27,10 @@ enum AppConfig {
     static let freeTrialDays = 7
 
     static var revenueCatIsConfigured: Bool {
-        revenueCatAPIKey.hasPrefix("appl_") && revenueCatAPIKey != "appl_REPLACE_ME"
+        revenueCatAPIKey.hasPrefix("appl_") || revenueCatAPIKey.hasPrefix("test_")
     }
 
     // MARK: Product decisions
-
-    /// `.seasons`: four seasons (Winter Fresh Start, Spring Lighten Up...).
-    /// `.yearRoundWithDrops`: one daily task all year, plus four classic
-    /// challenge "drops" (Jan 1 Original, Spring, Back-to-School, Dec 1 Holiday).
-    static let calendarStyle: CalendarStyle = .seasons
 
     /// Emily wants streaks featured, so they start on. People can switch them off in Me.
     static let streaksOnByDefault = true
@@ -45,11 +45,14 @@ enum AppConfig {
 
     static let termsURL = URL(string: "https://emilyley.com/terms")!
     static let privacyURL = URL(string: "https://emilyley.com/privacy")!
-    static let shareURL = URL(string: "https://emilyley.com")!
+    /// The App Store page. Replace with the real link (apps.apple.com/app/id...) once the app exists.
+    static let appStoreURL = URL(string: "https://www.emilyley.com")!
+    static let shopURL = URL(string: "https://www.emilyley.com")!
+    /// Me → Help opens the Support page with the "Ask Simplified" chat already open.
+    /// Final once the support page is published. Email fallback: hello@emilyley.com.
+    static let supportURL = URL(string: "https://emilyley.com/simplicity-challenge/support?chat=1")!
+    /// Instagram requires a Facebook App ID for "Share to Stories" (developers.facebook.com, free).
+    /// Until it's set, sharing uses the regular iPhone share sheet with the story image.
+    static let facebookAppID = ""
     static let instagramURL = URL(string: "https://www.instagram.com/simplified/")!
-}
-
-enum CalendarStyle {
-    case seasons
-    case yearRoundWithDrops
 }
