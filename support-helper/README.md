@@ -28,3 +28,4 @@ The Claude-powered support helper for The Simplicity Challenge® app. Customers 
 
 ## Cost
 Opus 5.5 ≈ 3–5¢ a chat (≈ $30–50 per 1,000 chats). Haiku 5.5 ≈ well under 1¢. The FAQ is cached, so repeat chats are cheaper. Netlify free tier covers hosting.
+- Live at https://ask-simplified.netlify.app (Netlify project ask-simplified, deploys from this folder).
