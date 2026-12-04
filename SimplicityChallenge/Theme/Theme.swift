@@ -301,9 +301,12 @@ struct ScallopHeader: View {
     let date: Date
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             SimplifiedLogo(height: 26)
-            Eyebrow(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()), size: 10)
+            // Sentence case, regular weight, so it never blends with the logo or the caps label below.
+            Text(date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+                .font(Typeface.body(14))
+                .foregroundStyle(Palette.inkSoft)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 8)
