@@ -18,21 +18,22 @@ struct TaskCard: View {
                 .foregroundStyle(Palette.navy)
                 .lineSpacing(-2)
                 .fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: 6) {
                 ForEach(Array(task.steps.enumerated()), id: \.offset) { i, step in
                     StepRow(number: i + 1, text: step)
                 }
             }
             if let permission = task.permission {
                 PermissionText(permission: permission)
-                    .padding(14)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 11)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(.white, in: RoundedRectangle(cornerRadius: 8))
             }
         }
         .padding(.horizontal, 18)
-        .padding(.top, 22)
-        .padding(.bottom, 16)
+        .padding(.top, 18)       // tightened 2026-12-06 so long days fit with no scrolling
+        .padding(.bottom, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.paper)
         .overlay(alignment: .top) {

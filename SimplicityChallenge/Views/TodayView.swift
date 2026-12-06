@@ -12,7 +12,7 @@ struct TodayView: View {
             ScrollView {
                 content
                     .padding(.horizontal, Metrics.margin)
-                    .padding(.top, 22)
+                    .padding(.top, 16)
                     .padding(.bottom, 24)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -107,7 +107,7 @@ struct FirstTaskView: View {
                     .padding(.top, 6)
                 }
                 .padding(.horizontal, Metrics.margin)
-                .padding(.top, 22)
+                .padding(.top, 16)
                 .padding(.bottom, 24)
             }
             .scrollBounceBehavior(.basedOnSize)
