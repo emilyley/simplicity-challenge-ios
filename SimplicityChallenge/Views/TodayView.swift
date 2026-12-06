@@ -73,7 +73,7 @@ struct TodayTask: View {
             }
             TaskCard(task: task, color: color)
             TaskButtons(ref: ref, color: color) {}
-                .padding(.top, 6)
+                .padding(.top, 2)   // 4 pt moved to the gap under the chips
             if let upgrade = task.upgrade {
                 UpgradeRow(upgrade: upgrade)
                     .padding(.top, 4)

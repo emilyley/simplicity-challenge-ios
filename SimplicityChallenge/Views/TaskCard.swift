@@ -18,6 +18,7 @@ struct TaskCard: View {
                 .foregroundStyle(Palette.navy)
                 .lineSpacing(-2)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 4)   // breathing room under the chips
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(Array(task.steps.enumerated()), id: \.offset) { i, step in
                     StepRow(number: i + 1, text: step)
@@ -138,8 +139,9 @@ struct UpgradeRow: View {
                 .clipShape(RoundedRectangle(cornerRadius: 6))
                 VStack(alignment: .leading, spacing: 3) {
                     Eyebrow("Optional upgrade", size: 9)
-                    (Text(upgrade.copy + " ").foregroundStyle(Palette.navy)
-                     + Text("Shop it ›").foregroundStyle(Palette.cobalt))
+                    // Non-breaking spaces keep "Shop it ›" with the last word, so "›" never sits alone.
+                    (Text(upgrade.copy + "\u{00A0}").foregroundStyle(Palette.navy)
+                     + Text("Shop\u{00A0}it\u{00A0}›").foregroundStyle(Palette.cobalt))
                         .font(Typeface.body(13))
                         .multilineTextAlignment(.leading)
                 }
