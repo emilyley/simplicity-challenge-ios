@@ -3,6 +3,7 @@
 
 Usage: python3 tools/validate_tasks.py [path/to/tasks.json]
 """
+import datetime
 import json
 import sys
 from pathlib import Path
@@ -25,6 +26,8 @@ def check(where, t, problems, warnings):
         problems.append(f"{where}: {len(steps)} steps, at most {MAX_STEPS}")
     if not (t.get("p") or "").strip():
         warnings.append(f"{where}: no 'Give yourself permission' line")
+    if not t.get("up"):
+        warnings.append(f"{where}: no optional upgrade")
     size = len(t.get("t") or "") + sum(len(s) for s in steps) + len(t.get("p") or "")
     if size > MAX_CHARS:
         warnings.append(f"{where}: long ({size} characters), may not fit on one screen")
@@ -37,16 +40,31 @@ def main() -> int:
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT
     data = json.loads(path.read_text(encoding="utf-8"))
     problems, warnings = [], []
-    everyday = data.get("everyday")
-    if not isinstance(everyday, list) or not everyday:
-        problems.append("everyday: missing")
-    for i, t in enumerate(everyday or [], 1):
-        check(f"everyday #{i}", t, problems, warnings)
+    calendar = data.get("calendar") or []
+
+    # Every date of a leap year, exactly once (Feb 29 is only shown in leap years).
+    want = []
+    d = datetime.date(2028, 1, 1)
+    while d.year == 2028:
+        want.append((d.month, d.day))
+        d += datetime.timedelta(days=1)
+    have = [(t.get("mo"), t.get("d")) for t in calendar]
+    for md in want:
+        if have.count(md) != 1:
+            problems.append(f"{md[0]}/{md[1]}: appears {have.count(md)} times, needs 1")
+    for md in set(have) - set(want):
+        problems.append(f"{md}: not a real date")
+
+    for t in calendar:
+        where = f"{t.get('mo')}/{t.get('d')}"
+        if not (t.get("label") or "").strip():
+            problems.append(f"{where}: no label")
+        check(where, t, problems, warnings)
     for c in data.get("challenges") or []:
         if len(c.get("days") or []) != 10:
             problems.append(f"{c.get('name')}: {len(c.get('days') or [])} days, needs 10")
-        for i, t in enumerate(c.get("days") or [], 1):
-            check(f"{c.get('name')} day {i}", t, problems, warnings)
+        if not c.get("start"):
+            problems.append(f"{c.get('name')}: no start date")
     for w in warnings:
         print("note:", w)
     for p in problems:

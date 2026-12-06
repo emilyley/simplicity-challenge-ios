@@ -27,17 +27,18 @@ struct TodayView: View {
             PausedCard()
         } else if !subscriptions.isSubscribed {
             LockedCard()
-        } else if progress.showsDoneState, let last = progress.lastHandledToday {
-            DoneToday(finished: last)
+        } else if let ref = progress.currentRef {
+            TodayTask(ref: ref)
         } else {
-            TodayTask(index: progress.currentIndex)
+            DoneToday(finished: progress.lastHandledRef)
         }
     }
 }
 
-/// Label row: "The Simplicity Challenge" and the streak pill.
+/// Label row: the day's label from the calendar ("Simplicity Challenge", "Spring Cleaning · Day 3")
+/// and the streak pill.
 struct TodayLabelRow: View {
-    var label = "The Simplicity Challenge"
+    var label = "Simplicity Challenge"
     var labelColor = Palette.french
     @Environment(ProgressStore.self) private var progress
 
@@ -52,19 +53,19 @@ struct TodayLabelRow: View {
     }
 }
 
-/// Today's everyday task (screen 7).
+/// Today's task (screen 7): the one for today's date.
 struct TodayTask: View {
-    let index: Int
+    let ref: TaskRef
     @Environment(ContentLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
     @Environment(AppRouter.self) private var router
 
     var body: some View {
-        let ref = TaskRef.everyday(index)
         let task = library.task(ref)
         let color = library.color(ref)
         VStack(alignment: .leading, spacing: 12) {
-            TodayLabelRow()
+            TodayLabelRow(label: ref == progress.todayRef ? library.label(ref) : "Tomorrow's task, early",
+                          labelColor: library.labelColor(ref))
             if let challenge = progress.activeChallenge(in: library) {
                 ChallengeLine(challenge: challenge, nextDay: progress.nextDay(in: challenge)) {
                     router.sheet = .challenge(challenge.id)
@@ -88,7 +89,7 @@ struct FirstTaskView: View {
     @Environment(AppRouter.self) private var router
 
     var body: some View {
-        let ref = TaskRef.everyday(0)
+        let ref = progress.todayRef
         let color = library.color(ref)
         VStack(spacing: 0) {
             ScallopHeader(date: progress.today)
@@ -115,24 +116,22 @@ struct FirstTaskView: View {
     }
 }
 
-/// After today's task (screen 8): a big cheer, then the next task is offered, never forced.
+/// After today's task (screen 8): a big cheer. If working ahead is switched on,
+/// tomorrow's task is offered, never forced.
 struct DoneToday: View {
-    let finished: Int
+    let finished: TaskRef
     @Environment(ContentLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
     @AppStorage("today.later") private var laterDay = ""
     @State private var showShare = false
 
     var body: some View {
-        let finishedRef = TaskRef.everyday(finished)
+        let finishedRef = finished
         let finishedTask = library.task(finishedRef)
-        let nextRef = TaskRef.everyday(progress.currentIndex)
-        let next = library.task(nextRef)
-        let nextColor = library.color(nextRef)
         let wasSaved = !progress.isDone(finishedRef)
 
         VStack(alignment: .leading, spacing: 12) {
-            TodayLabelRow()
+            TodayLabelRow(label: library.label(progress.todayRef), labelColor: library.labelColor(progress.todayRef))
             VStack(spacing: 10) {
                 ZStack {
                     Confetti().frame(width: 150, height: 96)
@@ -152,7 +151,9 @@ struct DoneToday: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6)
 
-            if laterDay != DayKey.string(from: progress.today) {
+            if let nextRef = progress.upNextRef, laterDay != DayKey.string(from: progress.today) {
+                let next = library.task(nextRef)
+                let nextColor = library.color(nextRef)
                 VStack(alignment: .leading, spacing: 8) {
                     Eyebrow("On a roll? Up next", color: Palette.gold)
                     Text(next.title)

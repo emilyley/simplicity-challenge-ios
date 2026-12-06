@@ -24,21 +24,18 @@ enum ReminderScheduler {
         if data.isPaused, let until = data.pausedUntil {
             firstDay = max(firstDay, cal.startOfDay(for: until))
         }
-        // Skip today if a task is already done today.
-        let doneToday = data.done.values.contains { cal.isDate($0, inSameDayAs: now) }
-
-        // A new everyday task each day: today's is the current one, then one more per day.
-        var index = progress.currentIndex
+        // Each reminder names that date's task, and skips days whose task is already
+        // done or saved (including a task done early).
         for offset in 0..<30 {
             guard let day = cal.date(byAdding: .day, value: offset, to: firstDay) else { continue }
             var comps = cal.dateComponents([.year, .month, .day], from: day)
             comps.hour = data.reminderHour
             comps.minute = data.reminderMinute
             guard let fireDate = cal.date(from: comps), fireDate > now else { continue }
-            if offset == 0 && doneToday { continue }
+            let ref = TaskRef.date(day)
+            if progress.isHandled(ref) { continue }
 
-            let task = library.task(.everyday(index))
-            index += 1
+            let task = library.task(ref)
 
             let content = UNMutableNotificationContent()
             content.title = "Today: \(task.title)"

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// My Tasks (screen 10): stats, saved tasks, and every task so far, all open.
-/// Nothing ahead shows until today's is done.
+/// My Tasks (screen 10): stats, saved tasks, and every day's task since they started, all open.
+/// Nothing ahead shows, except tomorrow's task once it's done early.
 struct MyTasksView: View {
     @Environment(ContentLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
@@ -36,11 +36,10 @@ struct MyTasksView: View {
                     }
                 }
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Eyebrow("Every task, open anytime")
-                    ForEach(progress.openEverydayIndices, id: \.self) { i in
-                        let ref = TaskRef.everyday(i)
-                        TaskRow(ref: ref, detail: detail(for: ref, index: i)) { router.sheet = .task(ref) }
+                LazyVStack(alignment: .leading, spacing: 6) {
+                    Eyebrow("Every day so far, open anytime")
+                    ForEach(progress.pastRefs) { ref in
+                        TaskRow(ref: ref, detail: detail(for: ref)) { router.sheet = .task(ref) }
                     }
                 }
             }
@@ -51,14 +50,14 @@ struct MyTasksView: View {
         .background(Color.white)
     }
 
-    private func detail(for ref: TaskRef, index: Int) -> String {
-        if let date = progress.doneDate(ref) {
-            return Calendar.current.isDate(date, inSameDayAs: progress.today)
-                ? "Today"
-                : date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
-        }
-        if progress.isSaved(ref) { return "Saved" }
-        return index == progress.currentIndex ? "Today" : "Open"
+    /// "Today", "Tomorrow" (done early) or the task's own date, "Fri, Dec 5".
+    private func detail(for ref: TaskRef) -> String {
+        guard let date = ref.date else { return "Open" }
+        let cal = Calendar.current
+        let day: String = cal.isDate(date, inSameDayAs: progress.today) ? "Today"
+            : date > progress.today ? "Tomorrow"
+            : date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        return progress.isSaved(ref) ? "\(day) · Saved" : day
     }
 }
 
@@ -80,9 +79,14 @@ struct StatTile: View {
     }
 }
 
-/// "04 · Edit your holiday decor · Today · 15 min", with the number in the task's color.
+/// "06 · Edit your holiday decor · Today · 15 min", with the number (day of the month,
+/// or challenge day) in the task's color.
 struct TaskRow: View {
     let ref: TaskRef
+    /// Shown instead of the date's day of the month (challenge day).
+    var number: Int? = nil
+    /// Overrides the done check (a challenge day can be done through its calendar date).
+    var done: Bool? = nil
     let detail: String
     var action: () -> Void
     @Environment(ContentLibrary.self) private var library
@@ -92,7 +96,7 @@ struct TaskRow: View {
         let task = library.task(ref)
         Button(action: action) {
             HStack(spacing: 14) {
-                Text(number)
+                Text(numberText)
                     .font(Typeface.display(22))
                     .foregroundStyle(library.color(ref))
                     .frame(width: 34, alignment: .leading)
@@ -106,7 +110,7 @@ struct TaskRow: View {
                         .foregroundStyle(Palette.gray)
                 }
                 Spacer(minLength: 8)
-                if progress.isDone(ref) {
+                if done ?? progress.isDone(ref) {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 20))
                         .foregroundStyle(Palette.done)
@@ -123,9 +127,10 @@ struct TaskRow: View {
         .buttonStyle(.plain)
     }
 
-    private var number: String {
-        switch ref {
-        case .everyday(let i): String(format: "%02d", i + 1)
+    private var numberText: String {
+        if let number { return String(format: "%02d", number) }
+        return switch ref {
+        case .dated: String(format: "%02d", ref.date.map { Calendar.current.component(.day, from: $0) } ?? 0)
         case .challenge(_, let day): String(format: "%02d", day)
         }
     }

@@ -38,8 +38,21 @@ enum AppConfig {
     static let defaultReminderHour = 7
     static let defaultReminderMinute = 30
 
-    /// The bundled task calendar (Resources/tasks.json). Swap the file to update tasks.
+    /// The bundled 365-day calendar (Resources/tasks.json). Swap the file to update tasks.
+    /// Today's task is the one for today's date on the phone (Feb 29 only in leap years).
     static let tasksFileName = "tasks"
+
+    /// Emily's pick (2026-12-06): challenges anytime, working ahead allowed.
+    /// Today always shows the dated task, the same for everyone.
+    ///
+    /// SWITCH: true = challenges run only on their dates (Spring Cleaning May 22-31, Summer Prep
+    /// Jun 1-10, Back to School Aug 1-10, Holiday Prep Dec 1-10). Days ahead stay locked.
+    /// false = people can start any challenge anytime and do the days in any order.
+    static let challengesOnlyOnTheirDates = false
+
+    /// SWITCH: true = after today's task, offer tomorrow's task early ("Do it now").
+    /// false = one task a day, and the next one opens tomorrow.
+    static let allowWorkingAhead = true
 
     // MARK: Links (fill in before App Store submission)
 

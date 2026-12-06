@@ -50,6 +50,10 @@ struct TaskDetailSheet: View {
 
     private var label: String {
         let base = library.label(ref)
+        if let date = ref.date {
+            // A dated task: show its own date ("Simplicity Challenge · Dec 5").
+            return "\(base) · \(date.formatted(.dateTime.month(.abbreviated).day()))"
+        }
         if let date = progress.doneDate(ref) {
             return "\(base) · \(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))"
         }

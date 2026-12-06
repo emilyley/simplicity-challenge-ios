@@ -59,6 +59,7 @@ struct RootView: View {
         }
         let now = progress.now
         progress.update { $0.lastOpened = now }
+        progress.noteFirstDay()
 
         if showWelcome && subscriptions.isSubscribed && router.sheet == nil {
             router.tab = .today

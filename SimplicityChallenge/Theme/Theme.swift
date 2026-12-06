@@ -21,7 +21,7 @@ enum Palette {
     static let doneDeep = Color(hex: 0x3F6B4C)
 }
 
-/// Each everyday task wears one color, only on its ribbon and "Mark it done".
+/// Each day's task wears one color, only on its ribbon and "Mark it done".
 /// Seven colors from the 2027 palette rotate through the week.
 enum DayColor {
     static let all: [Color] = [
@@ -34,7 +34,7 @@ enum DayColor {
         Color(hex: 0x022857)    // navy
     ]
 
-    /// `index` is the task's place in the everyday list, from 0.
+    /// `index` is the day of the year (Jan 1 = 1), so each date keeps its color.
     static func color(for index: Int) -> Color {
         all[((index % all.count) + all.count) % all.count]
     }

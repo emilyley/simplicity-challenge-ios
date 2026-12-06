@@ -14,7 +14,9 @@ struct ChallengesView: View {
                         Text("Challenges")
                             .font(Typeface.display(Metrics.pageTitle))
                             .foregroundStyle(Palette.navy)
-                        Text("Ten quick tasks, one theme. One a day or a few at once.")
+                        Text(AppConfig.challengesOnlyOnTheirDates
+                             ? "Ten quick tasks, one theme, built right into the calendar."
+                             : "Ten quick tasks, one theme. One a day or a few at once.")
                             .font(Typeface.body(15))
                             .foregroundStyle(Palette.inkSoft)
                     }
@@ -30,7 +32,7 @@ struct ChallengesView: View {
                         }
                     }
                     if !others.isEmpty {
-                        Eyebrow("Start one anytime")
+                        Eyebrow(AppConfig.challengesOnlyOnTheirDates ? "On the calendar" : "Start one anytime")
                             .padding(.top, inProgress.isEmpty ? 0 : 4)
                         ForEach(others) { challenge in
                             NavigationLink(value: challenge.id) { ChallengeCard(challenge: challenge) }
@@ -70,7 +72,7 @@ struct ChallengeCard: View {
                 Text(challenge.name)
                     .font(Typeface.display(24))
                     .foregroundStyle(Palette.navy)
-                Text(complete ? "All 10 done" : started ? "\(done) of \(challenge.days.count) done" : "\(challenge.days.count) days · \(challenge.blurb)")
+                Text(subtitle(done: done, started: started, complete: complete))
                     .font(Typeface.body(13))
                     .foregroundStyle(challenge.ink)
                 if started && !complete {
@@ -86,7 +88,7 @@ struct ChallengeCard: View {
                 }
             }
             Spacer()
-            Text(complete ? "DONE" : started ? "KEEP GOING" : "START")
+            Text(complete ? "DONE" : started ? "KEEP GOING" : AppConfig.challengesOnlyOnTheirDates ? progress.startText(challenge).uppercased() : "START")
                 .font(Typeface.label(9))
                 .tracking(1.6)
                 .foregroundStyle(started && !complete ? .white : challenge.ink)
@@ -101,9 +103,22 @@ struct ChallengeCard: View {
         .overlay(alignment: .top) { Stripes(color: challenge.color).frame(height: 6) }
         .clipShape(RoundedRectangle(cornerRadius: 4))
     }
+
+    private func subtitle(done: Int, started: Bool, complete: Bool) -> String {
+        if complete { return "All \(challenge.days.count) done" }
+        if AppConfig.challengesOnlyOnTheirDates {
+            switch progress.timing(challenge) {
+            case .upcoming: return "Starts \(progress.startText(challenge)) · \(challenge.blurb)"
+            case .running: return "\(done) of \(challenge.days.count) done"
+            case .ended: return "\(done) of \(challenge.days.count) done · back next year"
+            }
+        }
+        return started ? "\(done) of \(challenge.days.count) done" : "\(challenge.days.count) days · \(challenge.blurb)"
+    }
 }
 
-/// One challenge (screen 13): all 10 days, all open, any order.
+/// One challenge (screen 13): all 10 days. Anytime mode: all open, any order.
+/// Dates mode: each day opens on its date.
 struct ChallengeDetailView: View {
     let challengeID: String
     @Environment(ContentLibrary.self) private var library
@@ -120,15 +135,22 @@ struct ChallengeDetailView: View {
                     Text(challenge.name)
                         .font(Typeface.display(30))
                         .foregroundStyle(Palette.navy)
-                    Text("\(challenge.blurb.prefix(1).uppercased() + challenge.blurb.dropFirst()). Any order, any pace.")
+                    Text("\(challenge.blurb.prefix(1).uppercased() + challenge.blurb.dropFirst()). "
+                         + (AppConfig.challengesOnlyOnTheirDates ? "One a day from \(progress.startText(challenge))." : "Any order, any pace."))
                         .font(Typeface.body(15))
                         .foregroundStyle(Palette.inkSoft)
                         .padding(.bottom, 12)
                     ForEach(1...max(1, challenge.days.count), id: \.self) { day in
-                        let ref = TaskRef.challenge(challenge.id, day)
-                        TaskRow(ref: ref, detail: progress.isDone(ref) ? "Done" : "Day \(day)") {
-                            progress.start(challenge)
-                            openDay = ref
+                        let ref = progress.ref(challenge, day: day)
+                        if progress.isOpen(challenge, day: day) {
+                            let done = progress.isDone(challenge, day: day)
+                            TaskRow(ref: ref, number: day, done: done, detail: done ? "Done" : "Day \(day)") {
+                                progress.start(challenge)
+                                openDay = ref
+                            }
+                        } else {
+                            LockedDayRow(day: day, color: challenge.ink,
+                                         opens: challenge.date(ofDay: day, year: Calendar.current.component(.year, from: progress.today)))
                         }
                     }
                 }
@@ -142,8 +164,9 @@ struct ChallengeDetailView: View {
                 TaskDetailSheet(ref: ref)
             }
             .onChange(of: progress.isComplete(challenge)) { _, complete in
-                guard complete, !progress.data.celebratedChallenges.contains(challenge.id) else { return }
-                progress.update { $0.celebratedChallenges.append(challenge.id) }
+                let key = progress.celebrationKey(challenge)
+                guard complete, !progress.data.celebratedChallenges.contains(key) else { return }
+                progress.update { $0.celebratedChallenges.append(key) }
                 Task {
                     try? await Task.sleep(for: .milliseconds(600))   // let the task sheet close first
                     showComplete = true
@@ -153,6 +176,31 @@ struct ChallengeDetailView: View {
                 ChallengeCompleteSheet(challengeID: challenge.id)
             }
         }
+    }
+}
+
+/// A challenge day that hasn't reached its date yet (dates mode only).
+struct LockedDayRow: View {
+    let day: Int
+    let color: Color
+    let opens: Date
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Text(String(format: "%02d", day))
+                .font(Typeface.display(22))
+                .foregroundStyle(color.opacity(0.45))
+                .frame(width: 34, alignment: .leading)
+            Text("Opens \(opens.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
+                .font(Typeface.body(15))
+                .foregroundStyle(Palette.gray)
+            Spacer(minLength: 8)
+            Image(systemName: "lock.fill")
+                .font(.system(size: 12))
+                .foregroundStyle(Palette.carolina)
+        }
+        .padding(.vertical, 12)
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.rule).frame(height: 1) }
     }
 }
 

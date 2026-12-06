@@ -48,7 +48,10 @@ struct ShareStorySheet: View {
 
     private var storyLabel: String {
         switch ref {
-        case .everyday(let i): "Day \(i + 1) · done"
+        case .dated:
+            library.label(ref).contains("Day")
+                ? library.label(ref)
+                : "\(ref.date?.formatted(.dateTime.month(.abbreviated).day()) ?? "Today") · done"
         case .challenge(let id, let day): "\(library.challenge(id)?.name ?? "Challenge") · Day \(day)"
         }
     }

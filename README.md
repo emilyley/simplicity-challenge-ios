@@ -7,9 +7,9 @@ The native iPhone app for The Simplicity Challenge® by Simplified. One task a d
 - **Launch**: the logo and a week of checks in the daily colors.
 - **First launch**: Welcome (1 task, 15 minutes, $0) and a reminder time.
 - **Day 1 is free**: a real task before any payment, then the free week offer. "Not now" shows a calm locked Today, no pop-ups.
-- **Today**: one everyday task, in that day's color (on the ribbon and Mark it done only). Save for later, an optional 15-minute timer, and an optional product upgrade under the buttons. After it's done: a cheer, then the next task is offered ("Do it now" or "Tomorrow"), plus Share to Stories.
-- **My Tasks**: done, streak and minutes, saved tasks, and every task so far, all open.
-- **Challenges**: optional 10-day challenges (Holiday Prep, Spring Cleaning, Summer Prep, Back to School). All days open, any order. A celebration when all 10 are done.
+- **Today**: the task for today's date, the same for everyone (a fixed 365-day calendar; Feb 29 only in leap years). The small label comes from the calendar ("Simplicity Challenge", "Spring Cleaning · Day 3"). Save for later, an optional 15-minute timer, and an optional product upgrade under the buttons. After it's done: a cheer, tomorrow's task offered early ("Do it now", if switched on), plus Share to Stories.
+- **My Tasks**: done, streak and minutes, saved tasks, and every day's task since you started, all open.
+- **Challenges**: 10-day challenges (Spring Cleaning May 22, Summer Prep Jun 1, Back to School Aug 1, Holiday Prep Dec 1). They're on the calendar on those dates, and (switch) people can also start any of them anytime, any order. A celebration when all 10 are done.
 - **Me**: membership, reminder time, streak on/off, pause (1 week, 1 month or until I'm ready), iCloud sync, Shop Simplified, invite a friend.
 - **Welcome back** after 3+ days away: "no catching up required."
 
@@ -17,12 +17,12 @@ The screen-by-screen design lives on the screen map board (ask Claude for the li
 
 ## Updating the tasks
 
-Tasks come from the Task Calendar sheet ("Everyday Tasks" and "Challenges" tabs).
+Tasks come from the Task Calendar sheet ("365 Calendar" tab, one row per date, Jan 1 to Dec 31 plus Feb 29).
 
-1. Download each tab as CSV and save over `content/everyday-tasks.csv` and `content/challenges.csv`.
+1. Download the tab as CSV and save over `content/calendar-365.csv`.
 2. Run `python3 tools/build_tasks.py`, then `python3 tools/validate_tasks.py`.
 
-Challenge colors and blurbs are at the top of `tools/build_tasks.py`.
+The challenges are read from the calendar (rows labeled "Spring Cleaning · Day 1" and so on). Their colors and blurbs are at the top of `tools/build_tasks.py`.
 
 ## Try it on your Mac (about 15 minutes the first time)
 
@@ -62,10 +62,12 @@ All the easy switches are in **`SimplicityChallenge/App/AppConfig.swift`**:
 | `streaksOnByDefault` | Streaks start on (people can turn them off in Me). |
 | `appStoreURL` | The App Store link used in Share to Stories and Invite a friend. Fill in once the app exists. |
 | `facebookAppID` | Needed for one-tap Share to Instagram Stories (free at developers.facebook.com). Until then, sharing uses the iPhone share sheet. |
+| `challengesOnlyOnTheirDates` | `false` (Emily's pick): any challenge can be started anytime. `true`: challenges only on their dates, later days locked. |
+| `allowWorkingAhead` | `true` (Emily's pick): after today's task, offer tomorrow's early. `false`: one task a day. |
 | `defaultReminderHour` / `Minute` | The suggested reminder time on first launch. |
 | `fallbackAnnualPrice` etc. | Only shown if the App Store can't be reached. |
 
-**Updating the tasks.** The whole calendar is one file: `SimplicityChallenge/Resources/tasks.json` (the same format as the prototype). Once the Task Calendar sheet is approved, replace that file and rebuild. Run `python3 tools/validate_tasks.py` first to catch typos, missing steps or tasks over 15 minutes. Each season's list starts on its first day (Dec 1, Mar 1, Jun 1, Sep 1), one task per day in order.
+**Updating the tasks.** The whole calendar is one file: `SimplicityChallenge/Resources/tasks.json`, built from the sheet (see "Updating the tasks" above). Today's task is the row for today's date on the phone. Test any date in a test build with Me → Preview tools → "Pretend today is".
 
 ## How it's built (for a developer)
 
