@@ -10,11 +10,17 @@ enum ReminderScheduler {
     }
 
     /// The challenge whose Day 1 falls on this date on the calendar, if any.
+    /// The pack whose "join everyone" opening day this is (Spring Cleaning Mar 1, Summer Prep
+    /// Jun 1, Back to School Aug 1, Holiday Prep Dec 1). Packs start anytime; this is just the
+    /// day we invite everyone in. Comes from the pack's own start date, not the calendar.
     static func challengeStarting(on day: Date, library: ContentLibrary) -> Challenge? {
-        guard let label = library.entry(for: day)?.label,
-              let challenge = library.challenge(forLabel: label),
-              label.hasSuffix("Day 1") else { return nil }
-        return challenge
+        let c = Calendar.current.dateComponents([.month, .day], from: day)
+        return library.challenges.first { $0.startMonth == c.month && $0.startDay == c.day }
+    }
+
+    static func openingTitle(_ challenge: Challenge) -> String { "\(challenge.name) opens today!" }
+    static func openingBody(task: TaskItem, challenge: Challenge) -> String {
+        "Today: \(task.title). Start \(challenge.name) anytime in Challenges."
     }
 
     private static func scheduleChallengeStarts(progress: ProgressStore, library: ContentLibrary) {
@@ -34,8 +40,8 @@ enum ReminderScheduler {
             guard let fireDate = cal.date(from: comps), fireDate > now else { continue }
             let task = library.task(.date(day))
             let content = UNMutableNotificationContent()
-            content.title = "\(challenge.name) starts today!"
-            content.body = "Day 1: \(task.title). 15 minutes, nothing to buy."
+            content.title = openingTitle(challenge)
+            content.body = openingBody(task: task, challenge: challenge)
             content.sound = .default
             let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
             center.add(UNNotificationRequest(identifier: "challenge-\(DayKey.string(from: day))", content: content, trigger: trigger))
@@ -78,9 +84,9 @@ enum ReminderScheduler {
 
             let content = UNMutableNotificationContent()
             if let challenge = challengeStarting(on: day, library: library) {
-                // Challenge start day (e.g. Spring Cleaning, Day 1): announce it.
-                content.title = "\(challenge.name) starts today!"
-                content.body = "Day 1: \(task.title). 15 minutes, nothing to buy."
+                // A pack's opening day (e.g. Spring Cleaning, Mar 1): invite them in.
+                content.title = openingTitle(challenge)
+                content.body = openingBody(task: task, challenge: challenge)
             } else {
                 content.title = "Today: \(task.title)"
                 content.body = "\(task.minutes) minutes, nothing to buy. Let's knock it out."

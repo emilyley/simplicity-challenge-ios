@@ -113,7 +113,11 @@ struct ChallengeCard: View {
             case .ended: return "\(done) of \(challenge.days.count) done · back next year"
             }
         }
-        return started ? "\(done) of \(challenge.days.count) done" : "\(challenge.days.count) days · \(challenge.blurb)"
+        if started { return "\(done) of \(challenge.days.count) done" }
+        // Its "join everyone" opening date, as a hint only: it can be started any day.
+        return progress.timing(challenge) == .upcoming
+            ? "Opens \(progress.startText(challenge)) · start anytime"
+            : "Open now · \(challenge.blurb)"
     }
 }
 

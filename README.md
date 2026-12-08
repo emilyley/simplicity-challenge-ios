@@ -65,7 +65,7 @@ Me and the paywall have a small "Redeem code" link that opens Apple's own code s
 
 ## Notifications
 
-- **Daily reminder** (Me → Daily reminder): a note on the phone each morning naming that day's task. On a challenge's Day 1 it says "Spring Cleaning starts today!" instead.
+- **Daily reminder** (Me → Daily reminder): a note on the phone each morning naming that day's task. On a pack's opening day (Spring Cleaning Mar 1, Summer Prep Jun 1, Back to School Aug 1, Holiday Prep Dec 1) it says "Spring Cleaning opens today!" and still names that day's task. Packs can be started any day; the opening day is just when everyone's invited in.
 - **Simplified news** (Me → Simplified news): opt-in pushes for launches and new challenges, sent from the OneSignal dashboard. Nobody gets these unless they switch it on (Apple's rule). People with the daily reminder off but news on still get the challenge start-day note.
 
 Simplified news is built but switched off in v1: the OneSignal package isn't added yet, so the toggle stays hidden and nothing extra is in the app. Before turning it on, update the privacy policy and the App Privacy answers in App Store Connect (OneSignal stores a device ID for people who opt in). To turn it on (about 20 minutes):
