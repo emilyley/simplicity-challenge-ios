@@ -65,8 +65,8 @@ enum AppConfig {
     /// Live (hidden page on emilyley.com). Email fallback: hello@emilyley.com.
     static let supportURL = URL(string: "https://www.emilyley.com/pages/simplicity-challenge-support?chat=1")!
     /// Instagram requires a Facebook App ID for "Share to Stories" (developers.facebook.com, free).
-    /// Until it's set, sharing uses the regular iPhone share sheet with the story image.
-    static let facebookAppID = ""
+    /// Meta app ID (set up Dec 8). If Instagram isn't installed: Save to Photos, then the share sheet.
+    static let facebookAppID = "1158151023914985"
     static let instagramURL = URL(string: "https://www.instagram.com/simplified/")!
 
     // MARK: Simplified news (opt-in pushes)
