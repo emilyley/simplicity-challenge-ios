@@ -1,26 +1,33 @@
 import SwiftUI
 
 struct RootView: View {
-    @Environment(TaskLibrary.self) private var library
+    @Environment(ContentLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
     @Environment(SubscriptionManager.self) private var subscriptions
     @Environment(AppRouter.self) private var router
     @Environment(\.scenePhase) private var scenePhase
+    @State private var launchFinished = false
 
     var body: some View {
+        @Bindable var router = router
         Group {
-            if !subscriptions.hasLoaded {
-                LaunchView()
+            if !subscriptions.hasLoaded || !launchFinished {
+                LaunchView { launchFinished = true }
             } else if !progress.data.hasOnboarded {
                 OnboardingView()
-            } else if !subscriptions.isSubscribed {
-                PaywallView()
+            } else if !subscriptions.isSubscribed && progress.doneCount == 0 {
+                // Day 1 is free: a real task before any payment, no tabs yet.
+                FirstTaskView()
             } else {
                 MainTabs()
             }
         }
         .animation(.easeInOut(duration: 0.3), value: subscriptions.isSubscribed)
         .animation(.easeInOut(duration: 0.3), value: progress.data.hasOnboarded)
+        .animation(.easeInOut(duration: 0.3), value: launchFinished)
+        .fullScreenCover(isPresented: $router.showPaywall) {
+            PaywallView()
+        }
         .task {
             await subscriptions.refresh()
             appBecameActive()
@@ -28,8 +35,9 @@ struct RootView: View {
         .onChange(of: progress.data.hasOnboarded) { _, done in
             if done { appBecameActive() }
         }
-        .onChange(of: subscriptions.isSubscribed) { _, _ in
-            ReminderScheduler.reschedule(progress: progress.data, calendar: library.calendar)
+        .onChange(of: subscriptions.isSubscribed) { _, subscribed in
+            if subscribed { router.showPaywall = false }
+            reschedule()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -37,6 +45,7 @@ struct RootView: View {
                 appBecameActive()
             }
         }
+        .onChange(of: reminderSignature) { _, _ in reschedule() }
     }
 
     /// Runs every time the app comes to the front.
@@ -45,39 +54,33 @@ struct RootView: View {
 
         var showWelcome = progress.resumeIfPauseEnded()
         if let last = progress.data.lastOpened, !progress.data.isPaused,
-           Date().timeIntervalSince(last) > 3 * 86_400 {
+           progress.now.timeIntervalSince(last) > 3 * 86_400 {
             showWelcome = true
         }
-        progress.update { $0.lastOpened = Date() }
+        let now = progress.now
+        progress.update { $0.lastOpened = now }
+        progress.noteFirstDay()
 
-        if subscriptions.isSubscribed && router.sheet == nil {
-            if showWelcome {
-                router.sheet = .welcomeBack
-            } else if let season = finaleDue() {
-                router.sheet = .seasonFinale(season)
-                let seasonID = library.calendar.entry(for: progress.today).seasonID
-                progress.update { $0.finalesShown.append(seasonID) }
-            }
+        if showWelcome && subscriptions.isSubscribed && router.sheet == nil {
+            router.tab = .today
+            router.sheet = .welcomeBack
         }
-
-        ReminderScheduler.reschedule(progress: progress.data, calendar: library.calendar)
+        reschedule()
     }
 
-    /// The end-of-season celebration shows once, in the last three days of a season,
-    /// if at least one task got done.
-    private func finaleDue() -> Season? {
-        let entry = library.calendar.entry(for: progress.today)
-        guard entry.dayNumber >= entry.seasonLength - 2,
-              !progress.data.finalesShown.contains(entry.seasonID) else { return nil }
-        let entries = library.calendar.seasonEntries(containing: progress.today)
-        return progress.doneEntries(in: entries).isEmpty ? nil : entry.season
+    private func reschedule() {
+        ReminderScheduler.reschedule(progress: progress, library: library)
+    }
+
+    /// Changes whenever something that affects reminders changes.
+    private var reminderSignature: String {
+        let d = progress.data
+        return "\(d.remindersOn)-\(d.reminderHour):\(d.reminderMinute)-\(d.isPaused)-\(String(describing: d.pausedUntil))-\(d.done.count)-\(d.saved.count)"
     }
 }
 
 struct MainTabs: View {
     @Environment(AppRouter.self) private var router
-    @Environment(ProgressStore.self) private var progress
-    @Environment(TaskLibrary.self) private var library
 
     var body: some View {
         @Bindable var router = router
@@ -85,45 +88,80 @@ struct MainTabs: View {
             TodayView()
                 .tabItem { Label("Today", systemImage: "sun.max.fill") }
                 .tag(AppTab.today)
-            MyDaysView()
-                .tabItem { Label("My Days", systemImage: "calendar") }
-                .tag(AppTab.myDays)
-            SeasonsView()
-                .tabItem {
-                    Label(AppConfig.calendarStyle == .seasons ? "Seasons" : "Challenges", systemImage: "leaf.fill")
-                }
-                .tag(AppTab.seasons)
+            MyTasksView()
+                .tabItem { Label("My Tasks", systemImage: "checkmark.circle.fill") }
+                .tag(AppTab.myTasks)
+            ChallengesView()
+                .tabItem { Label("Challenges", systemImage: "rosette") }
+                .tag(AppTab.challenges)
             MeView()
                 .tabItem { Label("Me", systemImage: "person.fill") }
                 .tag(AppTab.me)
         }
         .sheet(item: $router.sheet) { sheet in
             switch sheet {
-            case .welcomeBack: WelcomeBackSheet()
-            case .seasonFinale(let season): SeasonFinaleSheet(season: season)
-            case .pause: PauseSheet()
+            case .welcomeBack:
+                WelcomeBackSheet()
+            case .pause:
+                PauseSheet()
+                    .presentationDetents([.medium])
+            case .task(let ref):
+                TaskDetailSheet(ref: ref)
+            case .challenge(let id):
+                NavigationStack { ChallengeDetailView(challengeID: id) }
+            case .challengeComplete(let id):
+                ChallengeCompleteSheet(challengeID: id)
             }
         }
-        .fullScreenCover(isPresented: $router.showPaywallPreview) {
-            PaywallView(isPreview: true)
-        }
-        .onChange(of: reminderSignature) { _, _ in
-            ReminderScheduler.reschedule(progress: progress.data, calendar: library.calendar)
-        }
-    }
-
-    /// Changes whenever something that affects reminders changes.
-    private var reminderSignature: String {
-        let d = progress.data
-        return "\(d.remindersOn)-\(d.reminderHour):\(d.reminderMinute)-\(d.isPaused)-\(String(describing: d.pausedUntil))-\(d.done.count)"
     }
 }
 
+/// Launch: the logo, then a week of checks in the daily colors filling in, left to right.
 struct LaunchView: View {
+    var onFinish: () -> Void
+    @State private var filled = 0
+    private let days = ["M", "T", "W", "T", "F", "S", "S"]
+
     var body: some View {
-        ZStack {
-            Palette.sky.ignoresSafeArea()
+        VStack(spacing: 0) {
+            Pineapple(height: 36)
             SimplifiedLogo(height: 54)
+                .padding(.top, 12)
+            HStack(spacing: 8) {
+                ForEach(0..<7, id: \.self) { i in
+                    VStack(spacing: 8) {
+                        ZStack {
+                            Circle()
+                                .fill(i < filled ? DayColor.color(for: i) : .white)
+                                .overlay(Circle().stroke(i < filled ? .clear : Palette.rule, lineWidth: 1))
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 17, weight: .bold))
+                                .foregroundStyle(.white)
+                                .opacity(i < filled ? 1 : 0)
+                        }
+                        .frame(width: 40, height: 40)
+                        Eyebrow(days[i], color: Palette.inkSoft, size: 10)
+                    }
+                }
+            }
+            .padding(.top, 84)
+            Text("One little task every day.")
+                .font(Typeface.display(26))
+                .foregroundStyle(Palette.navy)
+                .padding(.top, 28)
         }
+        .padding(.horizontal, Metrics.margin)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.white.ignoresSafeArea())
+        .task {
+            for i in 1...7 {
+                try? await Task.sleep(for: .milliseconds(140))
+                withAnimation(.spring(duration: 0.25)) { filled = i }
+            }
+            try? await Task.sleep(for: .milliseconds(350))
+            onFinish()
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Simplified. The Simplicity Challenge. One little task every day.")
     }
 }

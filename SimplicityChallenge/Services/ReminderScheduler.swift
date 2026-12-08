@@ -1,46 +1,49 @@
 import Foundation
 import UserNotifications
 
-/// Schedules the daily nudge. Each reminder names that day's task,
-/// so we schedule the next 30 days and refresh whenever the app opens.
+/// Schedules the daily nudge. Each reminder names the task waiting that day,
+/// so we schedule the next 30 days and refresh whenever the app opens or progress changes.
 enum ReminderScheduler {
 
     static func requestPermission() async -> Bool {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
     }
 
-    static func reschedule(progress: ProgressData, calendar: ChallengeCalendar) {
+    static func reschedule(progress: ProgressStore, library: ContentLibrary) {
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
 
-        guard progress.remindersOn else { return }
+        let data = progress.data
+        guard data.remindersOn else { return }
         // Paused "until I'm ready": no reminders at all.
-        if progress.isPaused && progress.pausedUntil == nil { return }
+        if data.isPaused && data.pausedUntil == nil { return }
 
         let cal = Calendar.current
         let now = Date()
         var firstDay = cal.startOfDay(for: now)
-        if progress.isPaused, let until = progress.pausedUntil {
+        if data.isPaused, let until = data.pausedUntil {
             firstDay = max(firstDay, cal.startOfDay(for: until))
         }
-
+        // Each reminder names that date's task, and skips days whose task is already
+        // done or saved (including a task done early).
         for offset in 0..<30 {
             guard let day = cal.date(byAdding: .day, value: offset, to: firstDay) else { continue }
             var comps = cal.dateComponents([.year, .month, .day], from: day)
-            comps.hour = progress.reminderHour
-            comps.minute = progress.reminderMinute
+            comps.hour = data.reminderHour
+            comps.minute = data.reminderMinute
             guard let fireDate = cal.date(from: comps), fireDate > now else { continue }
+            let ref = TaskRef.date(day)
+            if progress.isHandled(ref) { continue }
 
-            let entry = calendar.entry(for: day)
-            if progress.done[entry.id] != nil { continue }
+            let task = library.task(ref)
 
             let content = UNMutableNotificationContent()
-            content.title = "Today: \(entry.task.title)"
-            content.body = "\(entry.task.minutes) minutes, nothing to buy. Let's knock it out."
+            content.title = "Today: \(task.title)"
+            content.body = "\(task.minutes) minutes, nothing to buy. Let's knock it out."
             content.sound = .default
 
             let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
-            center.add(UNNotificationRequest(identifier: "daily-\(entry.id)", content: content, trigger: trigger))
+            center.add(UNNotificationRequest(identifier: "daily-\(DayKey.string(from: day))", content: content, trigger: trigger))
         }
     }
 }

@@ -6,22 +6,54 @@ struct PauseRange: Codable, Hashable {
     var end: Date?
 }
 
-/// Everything we remember about one person's challenge. Saved on the device.
+/// Everything we remember about one person. Saved on the device and mirrored to iCloud.
 struct ProgressData: Codable {
-    var done: [String: Date] = [:]          // day key -> when it was checked off
-    var saved: [String: Date] = [:]         // "Save for later"
+    var done: [String: Date] = [:]            // TaskRef.key -> when it was checked off
+    var saved: [String: Date] = [:]           // "Save for later"
+    var aheadDays: [String] = []              // dates whose task they did early ("Do it now"), "2026-12-07"
+    var firstDay: Date?                       // first day they opened the app; My Tasks lists from here
+    var startedChallenges: [String: Date] = [:]
+    var celebratedChallenges: [String] = []
     var isPaused = false
     var pausedUntil: Date?
     var pauseRanges: [PauseRange] = []
     var streaksOn = AppConfig.streaksOnByDefault
-    var remindersOn = true
+    var remindersOn = false
     var reminderHour = AppConfig.defaultReminderHour
     var reminderMinute = AppConfig.defaultReminderMinute
     var lastOpened: Date?
-    var finalesShown: [String] = []
     var hasOnboarded = false
-    /// Test builds only: pretend today is N days away, to preview other seasons.
+    /// Tapped "Not now" on the free week. Today then shows the calm locked card.
+    var declinedFreeWeek = false
+    var modified = Date.distantPast
+    /// Test builds only: pretend today is N days away.
     var previewDayOffset = 0
+
+    init() {}
+
+    // Missing keys fall back to defaults, so adding a field never wipes anyone's progress.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = ProgressData()
+        done = try c.decodeIfPresent([String: Date].self, forKey: .done) ?? d.done
+        saved = try c.decodeIfPresent([String: Date].self, forKey: .saved) ?? d.saved
+        aheadDays = try c.decodeIfPresent([String].self, forKey: .aheadDays) ?? d.aheadDays
+        firstDay = try c.decodeIfPresent(Date.self, forKey: .firstDay)
+        startedChallenges = try c.decodeIfPresent([String: Date].self, forKey: .startedChallenges) ?? d.startedChallenges
+        celebratedChallenges = try c.decodeIfPresent([String].self, forKey: .celebratedChallenges) ?? d.celebratedChallenges
+        isPaused = try c.decodeIfPresent(Bool.self, forKey: .isPaused) ?? d.isPaused
+        pausedUntil = try c.decodeIfPresent(Date.self, forKey: .pausedUntil)
+        pauseRanges = try c.decodeIfPresent([PauseRange].self, forKey: .pauseRanges) ?? d.pauseRanges
+        streaksOn = try c.decodeIfPresent(Bool.self, forKey: .streaksOn) ?? d.streaksOn
+        remindersOn = try c.decodeIfPresent(Bool.self, forKey: .remindersOn) ?? d.remindersOn
+        reminderHour = try c.decodeIfPresent(Int.self, forKey: .reminderHour) ?? d.reminderHour
+        reminderMinute = try c.decodeIfPresent(Int.self, forKey: .reminderMinute) ?? d.reminderMinute
+        lastOpened = try c.decodeIfPresent(Date.self, forKey: .lastOpened)
+        hasOnboarded = try c.decodeIfPresent(Bool.self, forKey: .hasOnboarded) ?? d.hasOnboarded
+        declinedFreeWeek = try c.decodeIfPresent(Bool.self, forKey: .declinedFreeWeek) ?? d.declinedFreeWeek
+        modified = try c.decodeIfPresent(Date.self, forKey: .modified) ?? d.modified
+        previewDayOffset = try c.decodeIfPresent(Int.self, forKey: .previewDayOffset) ?? d.previewDayOffset
+    }
 }
 
 @Observable
@@ -29,70 +61,267 @@ final class ProgressStore {
     private(set) var data: ProgressData
 
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private let storageKey = "progress.v1"
+    @ObservationIgnored private let cloud = NSUbiquitousKeyValueStore.default
+    @ObservationIgnored private let storageKey = "progress.v2"
     @ObservationIgnored private let cal = Calendar.current
+    @ObservationIgnored private var cloudObserver: NSObjectProtocol?
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        if let raw = defaults.data(forKey: storageKey),
-           let decoded = try? JSONDecoder().decode(ProgressData.self, from: raw) {
-            data = decoded
-        } else {
-            data = ProgressData()
+        let local = Self.decode(defaults.data(forKey: storageKey))
+        let remote = Self.decode(NSUbiquitousKeyValueStore.default.data(forKey: storageKey))
+        data = [local, remote].compactMap { $0 }.max { $0.modified < $1.modified } ?? ProgressData()
+
+        // iCloud sync: progress follows people to a new phone. Needs the iCloud
+        // "Key-value storage" capability in Xcode; without it this quietly does nothing.
+        cloudObserver = NotificationCenter.default.addObserver(
+            forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
+            object: NSUbiquitousKeyValueStore.default, queue: .main
+        ) { [weak self] _ in
+            self?.pullFromCloud()
         }
+        cloud.synchronize()
+    }
+
+    private static func decode(_ raw: Data?) -> ProgressData? {
+        guard let raw else { return nil }
+        return try? JSONDecoder().decode(ProgressData.self, from: raw)
+    }
+
+    private func pullFromCloud() {
+        guard let remote = Self.decode(cloud.data(forKey: storageKey)), remote.modified > data.modified else { return }
+        data = remote
+        defaults.set(cloud.data(forKey: storageKey), forKey: storageKey)
     }
 
     func update(_ change: (inout ProgressData) -> Void) {
         change(&data)
+        data.modified = Date()
         if let raw = try? JSONEncoder().encode(data) {
             defaults.set(raw, forKey: storageKey)
+            cloud.set(raw, forKey: storageKey)
         }
     }
 
-    /// "Today" for the app (real date, unless a preview offset is set in a test build).
-    var today: Date {
-        let real = cal.startOfDay(for: Date())
-        return cal.date(byAdding: .day, value: data.previewDayOffset, to: real) ?? real
+    // MARK: Dates
+
+    /// "Now" for the app (real time, unless a preview offset is set in a test build).
+    var now: Date {
+        cal.date(byAdding: .day, value: data.previewDayOffset, to: Date()) ?? Date()
     }
 
-    // MARK: Done / saved
+    var today: Date { cal.startOfDay(for: now) }
 
-    func isDone(_ entry: DayEntry) -> Bool { data.done[entry.id] != nil }
-    func isSaved(_ entry: DayEntry) -> Bool { data.saved[entry.id] != nil && !isDone(entry) }
+    private func isToday(_ date: Date) -> Bool {
+        cal.isDate(date, inSameDayAs: today)
+    }
 
-    func toggleDone(_ entry: DayEntry) {
+    // MARK: Done and saved
+
+    func isDone(_ ref: TaskRef) -> Bool { data.done[ref.key] != nil }
+    func isSaved(_ ref: TaskRef) -> Bool { data.saved[ref.key] != nil && !isDone(ref) }
+    func doneDate(_ ref: TaskRef) -> Date? { data.done[ref.key] }
+
+    // Read `now` before `update`: reading `data` inside the update closure would
+    // overlap with the write and crash.
+    func markDone(_ ref: TaskRef) {
+        let now = self.now
         update { d in
-            if d.done[entry.id] != nil {
-                d.done[entry.id] = nil
-            } else {
-                d.done[entry.id] = Date()
-                d.saved[entry.id] = nil
-            }
+            d.done[ref.key] = now
+            d.saved[ref.key] = nil
         }
     }
 
-    func toggleSaved(_ entry: DayEntry) {
+    func undo(_ ref: TaskRef) {
+        update { d in d.done[ref.key] = nil }
+    }
+
+    func toggleSaved(_ ref: TaskRef) {
+        let now = self.now
         update { d in
-            d.saved[entry.id] = d.saved[entry.id] == nil ? Date() : nil
+            d.saved[ref.key] = d.saved[ref.key] == nil ? now : nil
         }
     }
 
-    var savedKeys: [String] {
-        data.saved.keys.filter { data.done[$0] == nil }.sorted()
+    /// Saved tasks that aren't done yet, oldest first.
+    var savedRefs: [TaskRef] {
+        data.saved
+            .filter { data.done[$0.key] == nil }
+            .sorted { $0.value < $1.value }
+            .compactMap { Self.ref(from: $0.key) }
     }
 
-    // MARK: Streaks
+    static func ref(from key: String) -> TaskRef? {
+        let parts = key.split(separator: "-")
+        if parts.first == "d", parts.count == 4 { return .dated(parts[1...].joined(separator: "-")) }
+        if parts.first == "c", parts.count >= 3, let day = Int(parts[parts.count - 1]) {
+            return .challenge(parts[1..<(parts.count - 1)].joined(separator: "-"), day)
+        }
+        return nil
+    }
 
-    /// Days in a row with a finished task, counting back from today
-    /// (or yesterday, if today isn't done yet). Paused days never break a streak.
-    func streak(asOf today: Date) -> Int {
-        var day = cal.startOfDay(for: today)
-        if data.done[DayKey.string(from: day)] == nil {
+    // MARK: Today (fixed 365-day calendar)
+
+    /// Done or saved: either way, it's handled for its day.
+    func isHandled(_ ref: TaskRef) -> Bool {
+        data.done[ref.key] != nil || data.saved[ref.key] != nil
+    }
+
+    var todayRef: TaskRef { .date(today) }
+
+    private var tomorrowRef: TaskRef {
+        .date(cal.date(byAdding: .day, value: 1, to: today) ?? today)
+    }
+
+    private var pulledTomorrowAhead: Bool {
+        AppConfig.allowWorkingAhead && data.aheadDays.contains(DayKey.string(from: tomorrowRef.date ?? today))
+    }
+
+    /// The task to show on Today, or nil once it's done (or saved).
+    var currentRef: TaskRef? {
+        if !isHandled(todayRef) { return todayRef }
+        if pulledTomorrowAhead && !isHandled(tomorrowRef) { return tomorrowRef }
+        return nil
+    }
+
+    /// The task just finished (or saved), for the done screen.
+    var lastHandledRef: TaskRef {
+        pulledTomorrowAhead && isHandled(tomorrowRef) ? tomorrowRef : todayRef
+    }
+
+    /// Tomorrow's task, offered early on the done screen. Only when working ahead is switched on.
+    var upNextRef: TaskRef? {
+        guard AppConfig.allowWorkingAhead, !pulledTomorrowAhead, !isHandled(tomorrowRef) else { return nil }
+        return tomorrowRef
+    }
+
+    func doItNow() {
+        guard let next = upNextRef?.date else { return }
+        let key = DayKey.string(from: next)
+        update { $0.aheadDays.append(key) }
+    }
+
+    /// Remembers the first day, so My Tasks starts there.
+    func noteFirstDay() {
+        guard data.firstDay == nil else { return }
+        let first = ([today] + data.done.values.map { cal.startOfDay(for: $0) }).min() ?? today
+        update { $0.firstDay = first }
+    }
+
+    /// Dated tasks for My Tasks: every day since they started (up to a year back), newest first.
+    /// Past days stay open. Nothing ahead shows, except a task done early.
+    var pastRefs: [TaskRef] {
+        let yearAgo = cal.date(byAdding: .day, value: -364, to: today) ?? today
+        var day = today
+        let first = max(cal.startOfDay(for: data.firstDay ?? today), yearAgo)
+        var refs: [TaskRef] = pulledTomorrowAhead && isHandled(tomorrowRef) ? [tomorrowRef] : []
+        while day >= first {
+            refs.append(.date(day))
+            guard let previous = cal.date(byAdding: .day, value: -1, to: day) else { break }
+            day = previous
+        }
+        return refs
+    }
+
+    // MARK: Challenges
+
+    /// Challenges follow this calendar year: before Day 1 it's coming up, after Day 10 it has ended.
+    private var year: Int { cal.component(.year, from: today) }
+
+    /// The task for one day of a challenge: its calendar date this year, or (when
+    /// challenges run anytime) the challenge day itself.
+    func ref(_ challenge: Challenge, day: Int) -> TaskRef {
+        AppConfig.challengesOnlyOnTheirDates
+            ? .date(challenge.date(ofDay: day, year: year, calendar: cal))
+            : .challenge(challenge.id, day)
+    }
+
+    /// Whether a challenge day can be opened yet.
+    func isOpen(_ challenge: Challenge, day: Int) -> Bool {
+        !AppConfig.challengesOnlyOnTheirDates || challenge.date(ofDay: day, year: year, calendar: cal) <= today
+    }
+
+    func isDone(_ challenge: Challenge, day: Int) -> Bool {
+        isDone(ref(challenge, day: day)) || isDone(.date(challenge.date(ofDay: day, year: year, calendar: cal)))
+    }
+
+    enum ChallengeTiming { case upcoming, running, ended }
+
+    func timing(_ challenge: Challenge) -> ChallengeTiming {
+        let first = challenge.firstDate(year: year, calendar: cal)
+        let last = challenge.date(ofDay: challenge.days.count, year: year, calendar: cal)
+        if today < first { return .upcoming }
+        return today > last ? .ended : .running
+    }
+
+    /// "May 22"
+    func startText(_ challenge: Challenge) -> String {
+        challenge.firstDate(year: year, calendar: cal).formatted(.dateTime.month(.abbreviated).day())
+    }
+
+    /// Used to celebrate each challenge once (once a year when they run on their dates).
+    func celebrationKey(_ challenge: Challenge) -> String {
+        AppConfig.challengesOnlyOnTheirDates ? "\(challenge.id)-\(year)" : challenge.id
+    }
+
+    func doneDays(in challenge: Challenge) -> Int {
+        (1...max(1, challenge.days.count)).filter { isDone(challenge, day: $0) }.count
+    }
+
+    func isStarted(_ challenge: Challenge) -> Bool {
+        if AppConfig.challengesOnlyOnTheirDates { return timing(challenge) != .upcoming }
+        return data.startedChallenges[challenge.id] != nil || doneDays(in: challenge) > 0
+    }
+
+    func isComplete(_ challenge: Challenge) -> Bool {
+        !challenge.days.isEmpty && doneDays(in: challenge) == challenge.days.count
+    }
+
+    func start(_ challenge: Challenge) {
+        guard data.startedChallenges[challenge.id] == nil else { return }
+        let now = self.now
+        update { $0.startedChallenges[challenge.id] = now }
+    }
+
+    /// The challenge line on Today, only when challenges run anytime: started, not finished,
+    /// most recent first. (On their dates, Today's task already is the challenge day.)
+    func activeChallenge(in library: ContentLibrary) -> Challenge? {
+        guard !AppConfig.challengesOnlyOnTheirDates else { return nil }
+        return library.challenges
+            .filter { isStarted($0) && !isComplete($0) }
+            .max { (data.startedChallenges[$0.id] ?? .distantPast) < (data.startedChallenges[$1.id] ?? .distantPast) }
+    }
+
+    /// First day of a challenge that isn't done yet.
+    func nextDay(in challenge: Challenge) -> Int {
+        (1...max(1, challenge.days.count)).first { !isDone(challenge, day: $0) } ?? 1
+    }
+
+    // MARK: Stats
+
+    var doneCount: Int { data.done.count }
+
+    func minutesDone(in library: ContentLibrary) -> Int {
+        data.done.keys.compactMap(Self.ref(from:)).reduce(0) { $0 + library.task($1).minutes }
+    }
+
+    /// Days in a row with at least one finished task (daily or challenge), counting back
+    /// from today, or from yesterday if today isn't done yet. Paused days never break a streak.
+    var streak: Int {
+        // A day counts if something was checked off that day, or if its own task is done
+        // (so doing tomorrow's task early still covers tomorrow).
+        let datedDone = data.done.keys.compactMap { key -> String? in
+            if case .dated(let day)? = Self.ref(from: key) { return day }
+            return nil
+        }
+        let days = Set(data.done.values.map { DayKey.string(from: $0) } + datedDone)
+        var day = today
+        if !days.contains(DayKey.string(from: day)) {
             day = cal.date(byAdding: .day, value: -1, to: day) ?? day
         }
         var count = 0
-        for _ in 0..<1000 {
-            if data.done[DayKey.string(from: day)] != nil {
+        for _ in 0..<2000 {
+            if days.contains(DayKey.string(from: day)) {
                 count += 1
             } else if !wasPaused(on: day) {
                 break
@@ -107,7 +336,7 @@ final class ProgressStore {
         let start = cal.startOfDay(for: day)
         return data.pauseRanges.contains { range in
             let s = cal.startOfDay(for: range.start)
-            let e = cal.startOfDay(for: range.end ?? Date())
+            let e = cal.startOfDay(for: range.end ?? now)
             return start >= s && start <= e
         }
     }
@@ -116,42 +345,33 @@ final class ProgressStore {
 
     /// `days == nil` means "until I'm ready".
     func pause(days: Int?) {
-        let now = Date()
+        let start = now
         update { d in
             d.isPaused = true
-            d.pausedUntil = days.flatMap { cal.date(byAdding: .day, value: $0, to: cal.startOfDay(for: now)) }
-            d.pauseRanges.append(PauseRange(start: now, end: nil))
+            d.pausedUntil = days.flatMap { cal.date(byAdding: .day, value: $0, to: cal.startOfDay(for: start)) }
+            d.pauseRanges.append(PauseRange(start: start, end: nil))
         }
     }
 
     func resume() {
+        let end = now
         update { d in
             d.isPaused = false
             d.pausedUntil = nil
             if let last = d.pauseRanges.indices.last, d.pauseRanges[last].end == nil {
-                d.pauseRanges[last].end = Date()
+                d.pauseRanges[last].end = end
             }
         }
     }
 
     /// Ends a dated pause once its date arrives. Returns true if it just ended.
     func resumeIfPauseEnded() -> Bool {
-        guard data.isPaused, let until = data.pausedUntil, Date() >= until else { return false }
+        guard data.isPaused, let until = data.pausedUntil, now >= until else { return false }
         resume()
         return true
     }
 
-    // MARK: Season stats
-
-    func doneEntries(in entries: [DayEntry]) -> [DayEntry] {
-        entries.filter { isDone($0) }
-    }
-
     func resetAll() {
-        let keepOnboarded = data.hasOnboarded
-        update { d in
-            d = ProgressData()
-            d.hasOnboarded = keepOnboarded
-        }
+        update { d in d = ProgressData() }
     }
 }
