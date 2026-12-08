@@ -19,6 +19,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "content" / "calendar-365.csv"
+# "Upgrade Backups" tab as CSV (A product, B other colorway, C same-job product,
+# D line for C, E color-free line for B). Row "HOUSE DEFAULT" = the last-resort pick.
+BACKUPS = ROOT / "content" / "upgrade-backups.csv"
+# Product titles -> url and photo (from the Simplified Shopify catalog).
+CATALOG = ROOT / "content" / "shop-catalog.json"
 OUT = ROOT / "SimplicityChallenge" / "Resources" / "tasks.json"
 LEAD = "give yourself permission "
 
@@ -84,7 +89,43 @@ def main():
                            "days": [{k: v for k, v in t.items() if k not in ("mo", "d", "label")}
                                     for _, t in days]})
 
-    data = {"calendar": calendar, "challenges": challenges}
+    # Sold-out backups: the app tries the day's product, then B, then C, then the house default.
+    catalog = {p["title"]: p for p in json.loads(CATALOG.read_text(encoding="utf-8"))}
+    def product(title, line):
+        p = catalog.get(title)
+        if not p:
+            raise SystemExit(f"Backup product not in catalog: {title}")
+        return {"copy": line, "name": title, "url": p["url"], "img": p.get("image")}
+    backups, fallback = {}, None
+    with open(BACKUPS, newline="", encoding="utf-8") as f:
+        for r in list(csv.reader(f))[1:]:
+            r = (r + [""] * 5)[:5]
+            a, b, c, d, e = (x.strip() for x in r)
+            if a == "HOUSE DEFAULT":
+                fallback = product(c, d)
+            elif a:
+                alts = []
+                if b and e:
+                    alts.append(product(b, e))
+                if c and d:
+                    alts.append(product(c, d))
+                backups[a] = alts
+    missing = set()
+    for t in calendar:
+        name = (t.get("up") or {}).get("name")
+        if name in backups:
+            t["up"]["alts"] = backups[name]
+        elif name:
+            missing.add(name)
+    for c in challenges:
+        for t in c["days"]:
+            name = (t.get("up") or {}).get("name")
+            if name in backups:
+                t["up"]["alts"] = backups[name]
+    if missing:
+        print("note: no backups for", ", ".join(sorted(missing)))
+
+    data = {"calendar": calendar, "challenges": challenges, "fallbackUpgrade": fallback}
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"Wrote {OUT.relative_to(ROOT)}: {len(calendar)} days, "
           + ", ".join(f"{c['name']} {len(c['days'])} (from {c['start'][0]}/{c['start'][1]})" for c in challenges))

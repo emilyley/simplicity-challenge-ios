@@ -124,10 +124,32 @@ struct TaskButtons: View {
 }
 
 /// Optional upgrade, below the buttons: a tiny product photo that links to that exact product.
+/// If it's sold out, a backup shows instead (another colorway, a same-job product, then the
+/// house default), each with its own line.
 struct UpgradeRow: View {
-    let upgrade: Upgrade
+    let primary: Upgrade
+    @Environment(ContentLibrary.self) private var library
+    @State private var shown: Upgrade?
+
+    init(upgrade: Upgrade) { primary = upgrade }
 
     var body: some View {
+        Group {
+            if let upgrade = shown {
+                row(upgrade)
+                    .transition(.opacity)
+            } else {
+                // Hold the space while stock is checked (a second or two at most).
+                Color.clear.frame(height: 56)
+            }
+        }
+        .task(id: primary) {
+            let pick = await ShopStock.shared.pick(primary, fallback: library.fallbackUpgrade)
+            withAnimation(.easeOut(duration: 0.2)) { shown = pick }
+        }
+    }
+
+    private func row(_ upgrade: Upgrade) -> some View {
         Link(destination: upgrade.url.appTracked(campaign: "task-upgrade", content: upgrade.url.lastPathComponent)) {
             HStack(spacing: 12) {
                 AsyncImage(url: upgrade.image) { image in

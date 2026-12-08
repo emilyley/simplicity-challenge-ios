@@ -19,7 +19,7 @@ The screen-by-screen design lives on the screen map board (ask Claude for the li
 
 Tasks come from the Task Calendar sheet ("365 Calendar" tab, one row per date, Jan 1 to Dec 31 plus Feb 29).
 
-1. Download the tab as CSV and save over `content/calendar-365.csv`.
+1. Download the tab as CSV and save over `content/calendar-365.csv` (and the "Upgrade Backups" tab over `content/upgrade-backups.csv`).
 2. Run `python3 tools/build_tasks.py`, then `python3 tools/validate_tasks.py`.
 
 The challenges are read from the calendar (rows labeled "Spring Cleaning · Day 1" and so on). Their colors and blurbs are at the top of `tools/build_tasks.py`.
@@ -44,6 +44,10 @@ The app uses the **iCloud (key-value storage)** capability (file `SimplicityChal
 1. Plug your iPhone into the Mac.
 2. In Xcode, click **SimplicityChallenge** at the top of the left sidebar, then **Signing & Capabilities**, and choose your team under **Team** (sign in with your Apple ID if asked).
 3. Pick your iPhone at the top of the window and press ▶.
+
+## Shop picks when something sells out
+
+Each task's optional upgrade has backups from the sheet's "Upgrade Backups" tab: another colorway first, then a product that does the same job, then the house default (the newest planner). The app checks stock on emilyley.com when the task shows, and if the shop can't be reached it shows the day's product. To update: download the tab as CSV over `content/upgrade-backups.csv` and run `python3 tools/build_tasks.py`. Product links and photos come from `content/shop-catalog.json`. The house default can also be changed without an app update through `remoteConfigURL` in `AppConfig.swift`, once that file is hosted.
 
 ## Notifications
 

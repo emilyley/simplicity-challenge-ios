@@ -75,6 +75,12 @@ enum AppConfig {
     /// Leave "" to hide the "Simplified news" switch in Me.
     static let oneSignalAppID = ""
 
+    // MARK: Remote settings
+
+    /// A small JSON file on the web the team can edit without an app update (today: the
+    /// house-default upgrade, the newest planner, swapped yearly). nil = use the one in tasks.json.
+    static let remoteConfigURL: URL? = nil
+
     // MARK: Shop tracking
 
     /// Tags on every shop link the app opens, so orders from the app show up in

@@ -29,6 +29,7 @@ struct RootView: View {
             PaywallView()
         }
         .task {
+            Task.detached { await RemoteConfig.refresh() }
             await subscriptions.refresh()
             appBecameActive()
         }

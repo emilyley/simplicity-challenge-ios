@@ -3,13 +3,16 @@ import Observation
 import SwiftUI
 
 /// A product link under a task ("Optional upgrade").
-struct Upgrade: Decodable, Hashable {
+struct Upgrade: Codable, Hashable {
     let copy: String
     let name: String?
     let url: URL
     let image: URL?
+    /// Backups if this one is sold out, in order: another colorway, then a product that
+    /// does the same job (from the "Upgrade Backups" tab). Each has its own line.
+    let alternates: [Upgrade]
 
-    enum CodingKeys: String, CodingKey { case copy, name, url, img }
+    enum CodingKeys: String, CodingKey { case copy, name, url, img, alts }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -17,7 +20,20 @@ struct Upgrade: Decodable, Hashable {
         name = try c.decodeIfPresent(String.self, forKey: .name)
         url = try c.decode(URL.self, forKey: .url)
         image = (try? c.decodeIfPresent(String.self, forKey: .img)).flatMap { $0 }.flatMap { URL(string: $0) }
+        alternates = (try? c.decodeIfPresent([Upgrade].self, forKey: .alts)) ?? []
     }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(copy, forKey: .copy)
+        try c.encodeIfPresent(name, forKey: .name)
+        try c.encode(url, forKey: .url)
+        try c.encodeIfPresent(image?.absoluteString, forKey: .img)
+        if !alternates.isEmpty { try c.encode(alternates, forKey: .alts) }
+    }
+
+    /// This product, then its backups.
+    var chain: [Upgrade] { [self] + alternates }
 }
 
 /// One task, as stored in tasks.json (built from the "365 Calendar" tab by tools/build_tasks.py).
@@ -161,17 +177,24 @@ enum TaskRef: Hashable, Identifiable {
 final class ContentLibrary {
     let calendar: [CalendarDay]
     let challenges: [Challenge]
+    /// Last-resort pick when a day's product and its backups are all sold out.
+    /// Ships in tasks.json; RemoteConfig can swap it (the planner changes every year).
+    let bundledFallbackUpgrade: Upgrade?
     private let byDate: [Int: CalendarDay]
 
-    init(calendar: [CalendarDay], challenges: [Challenge]) {
+    var fallbackUpgrade: Upgrade? { RemoteConfig.fallbackUpgrade ?? bundledFallbackUpgrade }
+
+    init(calendar: [CalendarDay], challenges: [Challenge], fallbackUpgrade: Upgrade? = nil) {
         self.calendar = calendar
         self.challenges = challenges
+        self.bundledFallbackUpgrade = fallbackUpgrade
         byDate = Dictionary(calendar.map { ($0.month * 100 + $0.day, $0) }, uniquingKeysWith: { a, _ in a })
     }
 
     private struct File: Decodable {
         let calendar: [CalendarDay]
         let challenges: [Challenge]
+        let fallbackUpgrade: Upgrade?
     }
 
     static func load(bundle: Bundle = .main) -> ContentLibrary {
@@ -183,7 +206,7 @@ final class ContentLibrary {
             assertionFailure("tasks.json is missing or malformed")
             return ContentLibrary(calendar: [], challenges: [])
         }
-        return ContentLibrary(calendar: file.calendar, challenges: file.challenges)
+        return ContentLibrary(calendar: file.calendar, challenges: file.challenges, fallbackUpgrade: file.fallbackUpgrade)
     }
 
     func challenge(_ id: String) -> Challenge? {
