@@ -361,6 +361,10 @@ struct StreakPill: View {
 struct Confetti: View {
     /// The settled ring Emily approved (site story card, app icon): 12 evenly spaced dots.
     var pieces = 12
+    /// Show the settled ring right away, no animation (story card image).
+    var settled = false
+    /// Dot size when settled (6 on screen; the story card scales it).
+    var dot: CGFloat = 6
     @State private var burst = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -375,10 +379,11 @@ struct Confetti: View {
             let r = min(geo.size.width, geo.size.height) / 2 * 0.84
             ZStack {
                 ForEach(0..<pieces, id: \.self) { i in
+                    let burst = burst || settled
                     let angle = Double(i) / Double(pieces) * 2 * .pi - .pi / 2
                     Capsule()
                         .fill(Color(hex: Self.colors[i % Self.colors.count]))
-                        .frame(width: burst ? 6 : 12, height: burst ? 6 : 3)   // dash -> dot
+                        .frame(width: burst ? dot : dot * 2, height: burst ? dot : dot / 2)   // dash -> dot
                         .rotationEffect(.radians(burst ? angle : angle - .pi))
                         .scaleEffect(burst ? 1 : 0.3)
                         .offset(x: burst ? cos(angle) * r : 0, y: burst ? sin(angle) * r : 0)

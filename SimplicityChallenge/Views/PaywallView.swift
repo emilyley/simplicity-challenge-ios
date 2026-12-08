@@ -58,8 +58,7 @@ struct PaywallView: View {
                 }
                 if subscriptions.isPreviewMode {
                     Text("Preview mode: no real charges until RevenueCat is connected.")
-                        .font(Typeface.label(10))
-                        .tracking(1)
+                        .font(Typeface.body(12))
                         .foregroundStyle(Palette.gold)
                         .multilineTextAlignment(.center)
                 }

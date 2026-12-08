@@ -1,8 +1,11 @@
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
+import Photos
 
 /// "Share to Stories" (screen 8b): a story-size card that points friends to the app.
+/// One tap opens Instagram Stories with the card loaded. Until the Facebook App ID is set
+/// (Instagram requires one for that), the tap saves the card to Photos and opens
+/// Instagram's story camera, where it's the newest photo. "Save to Photos" is the backup.
 struct ShareStorySheet: View {
     let ref: TaskRef
     @Environment(ContentLibrary.self) private var library
@@ -10,16 +13,17 @@ struct ShareStorySheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var image: UIImage?
     @State private var showFallback = false
+    @State private var status: String?
 
     var body: some View {
         let card = StoryCard(
             label: storyLabel,
             title: library.task(ref).title,
-            line: "15 minutes well spent.",
+            line: "15 minutes. Done and dusted.",
             streak: progress.data.streaksOn ? progress.streak : 0,
             color: library.color(ref)
         )
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             Eyebrow("Share your win", color: Palette.gold)
                 .padding(.top, 30)
             card
@@ -27,12 +31,16 @@ struct ShareStorySheet: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .shadow(color: Palette.navy.opacity(0.3), radius: 16, y: 10)
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.rule, lineWidth: 1))
-            Button("Share to Instagram Stories") { share(card) }
-                .buttonStyle(PrimaryButtonStyle())
-                .padding(.top, 6)
-            Text("We'll copy your App Store link, so you can add a link sticker for friends.")
+            VStack(spacing: Metrics.buttonGap) {
+                Button("Share to Instagram Stories") { Task { await shareToInstagram(card) } }
+                    .buttonStyle(PrimaryButtonStyle())
+                Button("Save to Photos") { Task { await saveOnly(card) } }
+                    .buttonStyle(OutlineButtonStyle())
+            }
+            .padding(.top, 6)
+            Text(status ?? "We'll copy your App Store link for a link sticker.")
                 .font(Typeface.body(13))
-                .foregroundStyle(Palette.gray)
+                .foregroundStyle(status == nil ? Palette.gray : Palette.doneDeep)
                 .multilineTextAlignment(.center)
             Spacer()
         }
@@ -46,51 +54,87 @@ struct ShareStorySheet: View {
         }
     }
 
+    /// "Day 4 · done" like the approved card; the date when the day has no number.
     private var storyLabel: String {
         switch ref {
         case .dated:
-            library.label(ref).contains("Day")
-                ? library.label(ref)
-                : "\(ref.date?.formatted(.dateTime.month(.abbreviated).day()) ?? "Today") · done"
-        case .challenge(let id, let day): "\(library.challenge(id)?.name ?? "Challenge") · Day \(day)"
+            if let range = library.label(ref).range(of: #"Day \d+"#, options: .regularExpression) {
+                "\(library.label(ref)[range]) · done"
+            } else {
+                "\(ref.date?.formatted(.dateTime.month(.abbreviated).day()) ?? "Today") · done"
+            }
+        case .challenge(_, let day): "Day \(day) · done"
         }
     }
 
-    /// Renders the card at story size (1080 × 1920) and hands it to Instagram.
+    /// The card at story size (1080 × 1920).
     @MainActor
-    private func share(_ card: StoryCard) {
+    private func render(_ card: StoryCard) -> UIImage? {
         let renderer = ImageRenderer(content: card.frame(width: 360, height: 640))
         renderer.scale = 3
-        guard let rendered = renderer.uiImage, let png = rendered.pngData() else { return }
-        image = rendered
+        image = renderer.uiImage
+        return image
+    }
 
-        guard !AppConfig.facebookAppID.isEmpty,
-              let url = URL(string: "instagram-stories://share?source_application=\(AppConfig.facebookAppID)") else {
-            showFallback = true
-            return
-        }
-        UIPasteboard.general.setItems(
-            [[
-                "com.instagram.sharedSticker.backgroundImage": png,
-                UTType.url.identifier: AppConfig.appStoreURL.absoluteString
-            ]],
-            options: [.expirationDate: Date().addingTimeInterval(5 * 60)]
-        )
-        UIApplication.shared.open(url) { opened in
-            if opened {
+    @MainActor
+    private func shareToInstagram(_ card: StoryCard) async {
+        guard let rendered = render(card), let png = rendered.pngData() else { return }
+
+        // Best: straight into Stories with the card as the background (needs the App ID).
+        if !AppConfig.facebookAppID.isEmpty,
+           let url = URL(string: "instagram-stories://share?source_application=\(AppConfig.facebookAppID)") {
+            UIPasteboard.general.setItems(
+                [["com.instagram.sharedSticker.backgroundImage": png]],
+                options: [.expirationDate: Date().addingTimeInterval(5 * 60)]
+            )
+            if await UIApplication.shared.open(url) {
                 dismiss()
                 // After Instagram has the image, leave the link on the clipboard for a link sticker.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                     UIPasteboard.general.url = AppConfig.appStoreURL
                 }
-            } else {
-                showFallback = true
+                return
             }
+        }
+
+        // Until then: save it, then open Instagram's story camera (it's the newest photo).
+        guard await save(rendered) else { showFallback = true; return }
+        UIPasteboard.general.url = AppConfig.appStoreURL
+        if let camera = URL(string: "instagram://story-camera"), await UIApplication.shared.open(camera) {
+            status = "Saved to Photos. In Instagram, swipe up to pick it."
+        } else {
+            status = "Saved to Photos. Instagram isn't installed, so here's the share sheet."
+            showFallback = true
+        }
+    }
+
+    @MainActor
+    private func saveOnly(_ card: StoryCard) async {
+        guard let rendered = render(card) else { return }
+        if await save(rendered) {
+            UIPasteboard.general.url = AppConfig.appStoreURL
+            status = "Saved to Photos ✓ Your App Store link is copied too."
+        } else {
+            status = "To save it, allow Photos in Settings → The Simplicity Challenge."
+        }
+    }
+
+    /// Adds the image to Photos (asks once, add-only: we never see their photos).
+    private func save(_ image: UIImage) async -> Bool {
+        let access = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+        guard access == .authorized || access == .limited else { return false }
+        do {
+            try await PHPhotoLibrary.shared().performChanges {
+                PHAssetChangeRequest.creationRequestForAsset(from: image)
+            }
+            return true
+        } catch {
+            return false
         }
     }
 }
 
-/// When Instagram isn't installed (or before the Facebook App ID is set): the usual share sheet.
+/// When Instagram isn't installed: the usual share sheet.
 private struct ShareFallback: View {
     let image: UIImage
 
@@ -114,8 +158,10 @@ private struct ShareFallback: View {
     }
 }
 
-/// The story card itself. Clean and grown-up: scalloped blue header with the logo,
-/// a check in the day's color, the task between gold hairlines, a navy "Join me" footer.
+/// The story card itself (approved design, screen map "Share to Stories"): scalloped blue
+/// header with the logo, the check in the day's color inside the confetti ring, the label in
+/// the day's color, the task, a playful line, the streak pill, a stripe band in the day's
+/// color, then the navy "Join me" footer.
 struct StoryCard: View {
     let label: String
     let title: String
@@ -127,34 +173,49 @@ struct StoryCard: View {
         GeometryReader { geo in
             let k = geo.size.width / 224   // designed at 224 wide; scales to any size
             VStack(spacing: 0) {
-                SimplifiedLogo(height: 24 * k)
-                    .padding(.top, 22 * k)
-                    .padding(.bottom, 28 * k)
+                SimplifiedLogo(height: 12 * k)
+                    .padding(.top, 20 * k)
+                    .padding(.bottom, 30 * k)
                     .frame(maxWidth: .infinity)
                     .background(Palette.sky)
                     .scallopedBottom(Palette.sky, radius: 5.7 * k)
-                Circle()
-                    .fill(color)
-                    .frame(width: 44 * k, height: 44 * k)
-                    .overlay(Image(systemName: "checkmark").font(.system(size: 20 * k, weight: .bold)).foregroundStyle(.white))
-                    .padding(.top, 58 * k)
-                HairlineLabel(text: label, size: 8.5 * k, line: 22 * k)
-                    .padding(.top, 20 * k)
+                ZStack {
+                    Confetti(settled: true, dot: 4 * k)
+                        .frame(width: 118 * k, height: 118 * k)
+                    Circle()
+                        .fill(color)
+                        .frame(width: 60 * k, height: 60 * k)
+                        .overlay(Image(systemName: "checkmark").font(.system(size: 26 * k, weight: .bold)).foregroundStyle(.white))
+                }
+                .padding(.top, -6 * k)
+                Eyebrow(label, color: color, size: 8 * k)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 14 * k)
                 Text(title)
-                    .font(Typeface.display(26 * k))
+                    .font(Typeface.display(25 * k))
                     .foregroundStyle(Palette.navy)
                     .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.8)
                     .padding(.horizontal, 18 * k)
-                    .padding(.top, 10 * k)
+                    .padding(.top, 6 * k)
                 Text(line)
-                    .font(Typeface.permission(12 * k))
+                    .font(Typeface.permission(11.5 * k))
                     .foregroundStyle(Palette.inkSoft)
-                    .padding(.top, 10 * k)
-                if streak > 1 {
-                    Eyebrow("\(streak) days in a row", size: 8 * k)
-                        .padding(.top, 14 * k)
+                    .padding(.top, 8 * k)
+                if streak > 0 {
+                    Text("♥ \(streak) DAY STREAK")
+                        .font(Typeface.label(7.5 * k))
+                        .tracking(0.75 * k)
+                        .foregroundStyle(Palette.doneDeep)
+                        .padding(.horizontal, 10 * k)
+                        .padding(.vertical, 5 * k)
+                        .background(Palette.doneSoft, in: Capsule())
+                        .padding(.top, 12 * k)
                 }
-                Spacer(minLength: 0)
+                Spacer(minLength: 8 * k)
+                Stripes(color: color, line: 1.5 * k, gap: 1.5 * k)   // equal lines and gaps
+                    .frame(height: 7 * k)
                 VStack(spacing: 5 * k) {
                     (Text("Join me on\nThe Simplicity Challenge")
                      + Text("®").font(Typeface.display(7 * k)).baselineOffset(6 * k))
@@ -162,13 +223,13 @@ struct StoryCard: View {
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.white)
                     Text("ONE 15-MIN TASK A DAY · APP STORE")
-                        .font(Typeface.label(7.5 * k))
+                        .font(Typeface.label(6.5 * k))
                         .tracking(1.2 * k)
                         .foregroundStyle(Palette.carolina)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.top, 14 * k)
-                .padding(.bottom, 15 * k)
+                .padding(.top, 13 * k)
+                .padding(.bottom, 14 * k)
                 .background(Palette.navy)
             }
             .frame(width: geo.size.width, height: geo.size.height)
