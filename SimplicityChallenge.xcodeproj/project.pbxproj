@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		5C0000000000000000000010 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0000000000000000000020 /* RevenueCat */; };
+		5C0000000000000000000030 /* OneSignalFramework in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0000000000000000000031 /* OneSignalFramework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -28,6 +29,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5C0000000000000000000010 /* RevenueCat in Frameworks */,
+				5C0000000000000000000030 /* OneSignalFramework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -71,6 +73,7 @@
 			name = SimplicityChallenge;
 			packageProductDependencies = (
 				5C0000000000000000000020 /* RevenueCat */,
+				5C0000000000000000000031 /* OneSignalFramework */,
 			);
 			productName = SimplicityChallenge;
 			productReference = 5C0000000000000000000001 /* SimplicityChallenge.app */;
@@ -102,6 +105,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				5C0000000000000000000021 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
+				5C0000000000000000000032 /* XCRemoteSwiftPackageReference "OneSignal-XCFramework" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 5C0000000000000000000005 /* Products */;
@@ -196,6 +200,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = SimplicityChallenge.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
@@ -226,6 +231,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = SimplicityChallenge.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
@@ -283,6 +289,14 @@
 				minimumVersion = 5.0.0;
 			};
 		};
+		5C0000000000000000000032 /* XCRemoteSwiftPackageReference "OneSignal-XCFramework" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/OneSignal/OneSignal-XCFramework.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.0.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -290,6 +304,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5C0000000000000000000021 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
 			productName = RevenueCat;
+		};
+		5C0000000000000000000031 /* OneSignalFramework */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5C0000000000000000000032 /* XCRemoteSwiftPackageReference "OneSignal-XCFramework" */;
+			productName = OneSignalFramework;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

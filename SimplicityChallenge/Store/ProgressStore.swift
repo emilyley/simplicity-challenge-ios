@@ -19,6 +19,8 @@ struct ProgressData: Codable {
     var pauseRanges: [PauseRange] = []
     var streaksOn = AppConfig.streaksOnByDefault
     var remindersOn = false
+    /// Said yes to "Simplified news" (launch and new-challenge pushes). Off unless they switch it on.
+    var newsOn = false
     var reminderHour = AppConfig.defaultReminderHour
     var reminderMinute = AppConfig.defaultReminderMinute
     var lastOpened: Date?
@@ -46,6 +48,7 @@ struct ProgressData: Codable {
         pauseRanges = try c.decodeIfPresent([PauseRange].self, forKey: .pauseRanges) ?? d.pauseRanges
         streaksOn = try c.decodeIfPresent(Bool.self, forKey: .streaksOn) ?? d.streaksOn
         remindersOn = try c.decodeIfPresent(Bool.self, forKey: .remindersOn) ?? d.remindersOn
+        newsOn = try c.decodeIfPresent(Bool.self, forKey: .newsOn) ?? d.newsOn
         reminderHour = try c.decodeIfPresent(Int.self, forKey: .reminderHour) ?? d.reminderHour
         reminderMinute = try c.decodeIfPresent(Int.self, forKey: .reminderMinute) ?? d.reminderMinute
         lastOpened = try c.decodeIfPresent(Date.self, forKey: .lastOpened)
@@ -81,6 +84,11 @@ final class ProgressStore {
             self?.pullFromCloud()
         }
         cloud.synchronize()
+    }
+
+    /// The saved news choice, readable at launch before the store exists.
+    static func savedNewsChoice(defaults: UserDefaults = .standard) -> Bool {
+        decode(defaults.data(forKey: "progress.v2"))?.newsOn ?? false
     }
 
     private static func decode(_ raw: Data?) -> ProgressData? {

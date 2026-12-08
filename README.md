@@ -43,6 +43,19 @@ It starts in **Preview mode**: the membership screen shows, and "Start my free w
 2. In Xcode, click **SimplicityChallenge** at the top of the left sidebar, then **Signing & Capabilities**, and choose your team under **Team** (sign in with your Apple ID if asked).
 3. Pick your iPhone at the top of the window and press ▶.
 
+## Notifications
+
+- **Daily reminder** (Me → Daily reminder): a note on the phone each morning naming that day's task. On a challenge's Day 1 it says "Spring Cleaning starts today!" instead.
+- **Simplified news** (Me → Simplified news): opt-in pushes for launches and new challenges, sent from the OneSignal dashboard. Nobody gets these unless they switch it on (Apple's rule). People with the daily reminder off but news on still get the challenge start-day note.
+
+To turn on Simplified news (one time, about 20 minutes):
+1. Make a free account at onesignal.com, then **New App**, name it "The Simplicity Challenge", and pick **Apple iOS (APNs)**.
+2. In Apple's developer site (Account Holder login), go to **Certificates, Identifiers & Profiles → Keys → +**, tick **Apple Push Notifications service (APNs)**, and download the .p8 key. You can download it only once, so keep it safe.
+3. Upload that .p8 to OneSignal with the **Key ID**, your **Team ID** and the bundle ID `com.emilyley.simplicitychallenge`.
+4. Copy the **OneSignal App ID** into `oneSignalAppID` in `AppConfig.swift`. The switch appears in Me.
+
+To send one: in OneSignal, go to **Messages → New Push**, choose **Subscribed Users**, write a title and message, then **Send** or schedule it.
+
 ## Before it can go in the App Store
 
 1. **Apple Developer Program** ($99/year) at developer.apple.com, enrolled as Simplified/Emily Ley.

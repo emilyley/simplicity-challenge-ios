@@ -69,6 +69,12 @@ enum AppConfig {
     static let facebookAppID = ""
     static let instagramURL = URL(string: "https://www.instagram.com/simplified/")!
 
+    // MARK: Simplified news (opt-in pushes)
+
+    /// From OneSignal (free): onesignal.com → your app → Settings → Keys & IDs → "OneSignal App ID".
+    /// Leave "" to hide the "Simplified news" switch in Me.
+    static let oneSignalAppID = ""
+
     // MARK: Shop tracking
 
     /// Tags on every shop link the app opens, so orders from the app show up in

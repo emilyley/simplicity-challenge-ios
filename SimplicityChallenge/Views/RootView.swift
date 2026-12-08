@@ -75,7 +75,7 @@ struct RootView: View {
     /// Changes whenever something that affects reminders changes.
     private var reminderSignature: String {
         let d = progress.data
-        return "\(d.remindersOn)-\(d.reminderHour):\(d.reminderMinute)-\(d.isPaused)-\(String(describing: d.pausedUntil))-\(d.done.count)-\(d.saved.count)"
+        return "\(d.remindersOn)-\(d.newsOn)-\(d.reminderHour):\(d.reminderMinute)-\(d.isPaused)-\(String(describing: d.pausedUntil))-\(d.done.count)-\(d.saved.count)"
     }
 }
 

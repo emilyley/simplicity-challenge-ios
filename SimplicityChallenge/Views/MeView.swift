@@ -40,7 +40,28 @@ struct MeView: View {
                                     value: progress.data.isPaused ? "Paused" : "Anytime")
                     }
                     .buttonStyle(.plain)
-                    SettingsRow(title: "iCloud sync", value: "On ✓")
+                    if NewsPush.isAvailable {
+                        Toggle(isOn: Binding(
+                            get: { progress.data.newsOn },
+                            set: { on in
+                                progress.update { $0.newsOn = on }
+                                Task {
+                                    let subscribed = await NewsPush.set(on)
+                                    if on && !subscribed { progress.update { $0.newsOn = false } }
+                                }
+                            }
+                        )) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Simplified news").font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
+                                Text("New challenges and launches. A few a year.").font(Typeface.body(13)).foregroundStyle(Palette.gray)
+                            }
+                        }
+                        .tint(Palette.cobalt)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                    } else {
+                        SettingsRow(title: "iCloud sync", value: "On ✓")
+                    }
                 }
 
                 SettingsGroup {

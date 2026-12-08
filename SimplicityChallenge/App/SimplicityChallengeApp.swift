@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct SimplicityChallengeApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var library = ContentLibrary.load()
     @State private var progress = ProgressStore()
     @State private var subscriptions = SubscriptionManager()
