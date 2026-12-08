@@ -26,6 +26,11 @@ enum AppConfig {
     static let fallbackAnnualPerMonth = "about $2.50 a month"
     static let freeTrialDays = 7
 
+    /// Preview tools (time jump, Start over) in Xcode and TestFlight builds.
+    /// SET TO false (and bump the build number) for the App Store submission build:
+    /// Apple's reviewers also run in the sandbox and must not see test tools.
+    static let showTestTools = true
+
     static var revenueCatIsConfigured: Bool {
         revenueCatAPIKey.hasPrefix("appl_") || revenueCatAPIKey.hasPrefix("test_")
     }

@@ -79,6 +79,8 @@ To send one: in OneSignal, go to **Messages → New Push**, choose **Subscribed 
 
 ## Before it can go in the App Store
 
+**Submission build:** in `AppConfig.swift` set `showTestTools = false` and bump the build number. Apple's reviewers run in the test environment too, so otherwise they'd see the Preview tools. (TestFlight builds keep it `true`, which gives Me → Preview tools → **Start over** to replay the first-time journey.)
+
 1. **Apple Developer Program** ($99/year) at developer.apple.com, enrolled as Simplified/Emily Ley.
 2. **App Store Connect**: create the app, then two auto-renewing subscriptions in one group: annual ($29.99) and monthly ($3.99), each with a **1-week free trial** introductory offer. Prices people pay are set here, not in the code.
 3. **RevenueCat** (free to start): create a project, connect it to App Store Connect, add both products, entitlement `the_simplicity_challenge_pro`, default offering with `$rc_annual` (sc_yearly) and `$rc_monthly` (sc_monthly). `SimplicityChallenge/App/AppConfig.swift` uses the Test Store key (`test_...`) in Debug builds and the App Store key (`appl_...`) in Release (TestFlight/App Store).

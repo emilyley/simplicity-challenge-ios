@@ -316,6 +316,7 @@ struct PreviewTools: View {
                     // Clears progress here and in iCloud, and hides a test membership until
                     // "Start my free week" or "Restore" is tapped again.
                     progress.resetAll()
+                    UserDefaults.standard.removeObject(forKey: "today.later")
                     subscriptions.signOutOfPreview()
                     subscriptions.startReplay()
                     router.tab = .today
@@ -331,6 +332,7 @@ struct PreviewTools: View {
 /// Xcode and TestFlight builds (sandbox), never the App Store version.
 enum BuildInfo {
     static func isTestBuild() async -> Bool {
+        guard AppConfig.showTestTools else { return false }
         #if DEBUG
         return true
         #else
