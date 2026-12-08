@@ -248,7 +248,7 @@ struct ChallengeCompleteSheet: View {
                 (Text("Treat yourself for finishing. ") + Text("Shop Simplified ›").foregroundStyle(Palette.cobalt))
                     .font(Typeface.body(13))
                     .foregroundStyle(Palette.gray)
-                    .onTapGesture { openURL(AppConfig.shopURL) }
+                    .onTapGesture { openURL(AppConfig.shopURL.appTracked(campaign: "challenge-done")) }
             }
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 36)

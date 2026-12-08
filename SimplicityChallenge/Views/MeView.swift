@@ -45,7 +45,7 @@ struct MeView: View {
 
                 SettingsGroup {
                     Link(destination: AppConfig.supportURL) { SettingsRow(title: "Help", value: "Ask Simplified ›") }
-                    Link(destination: AppConfig.shopURL) { SettingsRow(title: "Shop Simplified", value: "Planners & more ›") }
+                    Link(destination: AppConfig.shopURL.appTracked(campaign: "me-shop")) { SettingsRow(title: "Shop Simplified", value: "Planners & more ›") }
                     ShareLink(item: AppConfig.appStoreURL,
                               message: Text("Join me on The Simplicity Challenge® from @simplified: one 15-minute task a day.")) {
                         SettingsRow(title: "Invite a friend", value: "Share")

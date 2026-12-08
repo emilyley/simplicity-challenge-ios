@@ -128,7 +128,7 @@ struct UpgradeRow: View {
     let upgrade: Upgrade
 
     var body: some View {
-        Link(destination: upgrade.url) {
+        Link(destination: upgrade.url.appTracked(campaign: "task-upgrade", content: upgrade.url.lastPathComponent)) {
             HStack(spacing: 12) {
                 AsyncImage(url: upgrade.image) { image in
                     image.resizable().scaledToFill()

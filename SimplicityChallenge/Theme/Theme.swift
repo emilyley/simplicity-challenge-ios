@@ -344,38 +344,52 @@ struct StreakPill: View {
 
 /// Happy Stripe confetti for celebration screens.
 struct Confetti: View {
+    /// Pieces in the ring. Even numbers keep the dot / dash pattern tidy.
+    var pieces = 16
+    @State private var burst = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let colors: [UInt32] = [0x1E3F6E, 0x5B8BD0, 0x8ED3D0, 0x5FB38A, 0xC9DB6B, 0xF2D35B, 0xF4B9C8, 0xE46A9A, 0xC2336F]
+
+    // Neat version (kickoff feedback, Dec 7): pieces are evenly spaced on one oval,
+    // dots and dashes alternate, and each dash points outward. On appear they pop out
+    // from behind the check and settle into the ring, like the confetti on the sales page.
     var body: some View {
-        Canvas { context, size in
-            let colors: [UInt32] = [0x1E3F6E, 0x5B8BD0, 0x8ED3D0, 0x5FB38A, 0xC9DB6B, 0xF2D35B, 0xF4B9C8, 0xE46A9A, 0xC2336F]
-            var rng = SeededGenerator(seed: 7)
-            for i in 0..<16 {
-                let angle = Double(i) / 16 * 2 * .pi + Double.random(in: -0.2...0.2, using: &rng)
-                let r = min(size.width, size.height) / 2 * CGFloat.random(in: 0.72...0.98, using: &rng)
-                let p = CGPoint(x: size.width / 2 + cos(angle) * r, y: size.height / 2 + sin(angle) * r)
-                let color = Color(hex: colors[i % colors.count])
-                if i % 2 == 0 {
-                    context.fill(Path(ellipseIn: CGRect(x: p.x - 3, y: p.y - 3, width: 6, height: 6)), with: .color(color))
-                } else {
-                    var piece = context
-                    piece.translateBy(x: p.x, y: p.y)
-                    piece.rotate(by: .radians(angle + .pi / 4))
-                    piece.fill(Path(roundedRect: CGRect(x: -6, y: -1.5, width: 12, height: 3), cornerRadius: 1.5), with: .color(color))
+        GeometryReader { geo in
+            let rx = geo.size.width / 2 * 0.86
+            let ry = geo.size.height / 2 * 0.86
+            ZStack {
+                ForEach(0..<pieces, id: \.self) { i in
+                    let angle = Double(i) / Double(pieces) * 2 * .pi - .pi / 2
+                    piece(i, angle: angle)
+                        .scaleEffect(burst ? 1 : 0.2)
+                        .offset(x: burst ? cos(angle) * rx : 0, y: burst ? sin(angle) * ry : 0)
+                        .opacity(burst ? 1 : 0)
                 }
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .onAppear {
+            guard !burst else { return }
+            if reduceMotion {
+                burst = true
+            } else {
+                withAnimation(.spring(response: 0.55, dampingFraction: 0.6).delay(0.08)) { burst = true }
             }
         }
         .accessibilityHidden(true)
     }
-}
 
-/// Same confetti every time.
-struct SeededGenerator: RandomNumberGenerator {
-    private var state: UInt64
-    init(seed: UInt64) { state = seed &+ 0x9E3779B97F4A7C15 }
-    mutating func next() -> UInt64 {
-        state &+= 0x9E3779B97F4A7C15
-        var z = state
-        z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9
-        z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
-        return z ^ (z >> 31)
+    @ViewBuilder
+    private func piece(_ i: Int, angle: Double) -> some View {
+        let color = Color(hex: Self.colors[i % Self.colors.count])
+        if i % 2 == 0 {
+            Circle().fill(color).frame(width: 6, height: 6)
+        } else {
+            // A little twirl on the way out, ending pointed away from the center.
+            Capsule().fill(color).frame(width: 12, height: 3)
+                .rotationEffect(.radians(burst ? angle : angle - .pi))
+        }
     }
 }
+

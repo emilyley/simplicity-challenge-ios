@@ -68,4 +68,26 @@ enum AppConfig {
     /// Until it's set, sharing uses the regular iPhone share sheet with the story image.
     static let facebookAppID = ""
     static let instagramURL = URL(string: "https://www.instagram.com/simplified/")!
+
+    // MARK: Shop tracking
+
+    /// Tags on every shop link the app opens, so orders from the app show up in
+    /// Shopify (Analytics → Reports → Sessions/Sales by UTM). Emily asked for this Dec 7.
+    static let utmSource = "simplicity-app"
+    static let utmMedium = "app"
+}
+
+extension URL {
+    /// The same link with the app's shop tracking tags added.
+    /// `campaign` says where in the app it was tapped: "task-upgrade", "me-shop", "challenge-done".
+    func appTracked(campaign: String, content: String? = nil) -> URL {
+        guard var parts = URLComponents(url: self, resolvingAgainstBaseURL: false) else { return self }
+        var items = (parts.queryItems ?? []).filter { !$0.name.hasPrefix("utm_") }
+        items += [URLQueryItem(name: "utm_source", value: AppConfig.utmSource),
+                  URLQueryItem(name: "utm_medium", value: AppConfig.utmMedium),
+                  URLQueryItem(name: "utm_campaign", value: campaign)]
+        if let content { items.append(URLQueryItem(name: "utm_content", value: content)) }
+        parts.queryItems = items
+        return parts.url ?? self
+    }
 }
