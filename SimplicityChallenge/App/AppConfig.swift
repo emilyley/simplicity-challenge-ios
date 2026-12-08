@@ -56,14 +56,14 @@ enum AppConfig {
 
     // MARK: Links (fill in before App Store submission)
 
-    static let termsURL = URL(string: "https://emilyley.com/terms")!
-    static let privacyURL = URL(string: "https://emilyley.com/privacy")!
+    static let termsURL = URL(string: "https://www.emilyley.com/pages/simplicity-challenge-terms")!
+    static let privacyURL = URL(string: "https://www.emilyley.com/pages/simplicity-challenge-privacy")!
     /// The App Store page. Replace with the real link (apps.apple.com/app/id...) once the app exists.
     static let appStoreURL = URL(string: "https://www.emilyley.com")!
     static let shopURL = URL(string: "https://www.emilyley.com")!
     /// Me → Help opens the Support page with the "Ask Simplified" chat already open.
-    /// Final once the support page is published. Email fallback: hello@emilyley.com.
-    static let supportURL = URL(string: "https://emilyley.com/simplicity-challenge/support?chat=1")!
+    /// Live (hidden page on emilyley.com). Email fallback: hello@emilyley.com.
+    static let supportURL = URL(string: "https://www.emilyley.com/pages/simplicity-challenge-support?chat=1")!
     /// Instagram requires a Facebook App ID for "Share to Stories" (developers.facebook.com, free).
     /// Until it's set, sharing uses the regular iPhone share sheet with the story image.
     static let facebookAppID = ""
