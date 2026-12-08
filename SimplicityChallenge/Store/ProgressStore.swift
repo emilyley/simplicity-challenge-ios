@@ -257,8 +257,10 @@ final class ProgressStore {
         !AppConfig.challengesOnlyOnTheirDates || challenge.date(ofDay: day, year: year, calendar: cal) <= today
     }
 
+    /// Pack days count only themselves: packs aren't on the 365 calendar, so doing that
+    /// date's everyday task never ticks a pack day.
     func isDone(_ challenge: Challenge, day: Int) -> Bool {
-        isDone(ref(challenge, day: day)) || isDone(.date(challenge.date(ofDay: day, year: year, calendar: cal)))
+        isDone(ref(challenge, day: day))
     }
 
     enum ChallengeTiming { case upcoming, running, ended }

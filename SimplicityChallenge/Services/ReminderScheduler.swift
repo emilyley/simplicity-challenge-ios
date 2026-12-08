@@ -9,7 +9,6 @@ enum ReminderScheduler {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
     }
 
-    /// The challenge whose Day 1 falls on this date on the calendar, if any.
     /// The pack whose "join everyone" opening day this is (Spring Cleaning Mar 1, Summer Prep
     /// Jun 1, Back to School Aug 1, Holiday Prep Dec 1). Packs start anytime; this is just the
     /// day we invite everyone in. Comes from the pack's own start date, not the calendar.
