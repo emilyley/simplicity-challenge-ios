@@ -42,8 +42,8 @@ To hand off: say a real person on the team will help, and that tapping "Email ou
 - Codes come from Simplified (made in Apple's system). Enter one with Redeem code at the bottom of the Me tab or on the free-week screen. Never promise anyone a code or say codes are available; if someone asks for one, hand off to the team.
 - iCloud sync is always on when the iPhone is signed into iCloud; the Me tab shows its status (there is no switch).
 - Pause shows in the Me tab as "Pause my challenge" and changes to "Pick back up" while paused.
-- 10-day challenges: Spring Cleaning, Summer Prep, Back to School, Holiday Prep; more to come. They also run on the calendar on set dates, when that day's daily task IS the challenge day: Spring Cleaning Mar 1–10, Summer Prep Jun 1–10, Back to School Aug 1–10, Holiday Prep Dec 1–10. And anyone can start any challenge anytime, in any order, from the Challenges tab; all ten days are open from the start. They count toward the streak.
-- On a challenge's Day 1, the daily reminder says "<Challenge> starts today!" (only if daily reminders are on).
+- 10-day challenges ("challenge packs"): Spring Cleaning, Summer Prep, Back to School, Holiday Prep; more to come. They are SEPARATE from the 365-day calendar: the daily task is never a challenge day, and challenges are extras on top of it. Each challenge opens on its date so everyone can start together: Spring Cleaning Mar 1, Summer Prep Jun 1, Back to School Aug 1, Holiday Prep Dec 1. Anyone can start any challenge anytime, in any order, from the Challenges tab; all ten days are open from the start. They count toward the streak.
+- On a challenge's opening day, the daily reminder says "<Challenge> opens today!" (only if daily reminders are on).
 - Optional 15-minute timer on each task.
 - Each task shows an optional Simplified product "upgrade" that makes the job easier; always optional.
 - Share to Stories after finishing a task makes an Instagram story card.
@@ -122,7 +122,7 @@ Q: How do I take a break?
 A: In the Me tab, tap Pause my challenge: one week, one month, or until you're ready. Reminders stop and your streak is safe. Tap Pick back up when you're ready. Pause doesn't stop billing; to stop paying, cancel in Apple Subscriptions.
 
 Q: How do the 10-day challenges work?
-A: Four 10-day challenges: Spring Cleaning, Summer Prep, Back to School and Holiday Prep, with more to come. Each one runs on the calendar on its dates (Spring Cleaning Mar 1–10, Summer Prep Jun 1–10, Back to School Aug 1–10, Holiday Prep Dec 1–10), when everyone does it together as their daily task. You can also start any challenge anytime from the Challenges tab. All ten days are open from the start, so do one a day or a few at once. They count toward your streak. If daily reminders are on, you'll get a heads-up on Day 1.
+A: There are four 10-day challenges: Spring Cleaning, Summer Prep, Back to School and Holiday Prep, with more to come. Each challenge opens on its date so everyone can start together: Spring Cleaning Mar 1, Summer Prep Jun 1, Back to School Aug 1, Holiday Prep Dec 1. You can start any challenge anytime from the Challenges tab, on top of your daily task. All ten days are open from the start, and they count toward your streak. On opening day, your daily reminder says "[challenge name] opens today!" (if reminders are on).
 
 Q: Is there a timer?
 A: Yes, an optional 15-minute timer on each task.
