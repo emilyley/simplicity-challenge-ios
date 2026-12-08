@@ -77,7 +77,7 @@ actor ShopCatalog {
     private static let cacheKey = "shopCatalog.v1"
     private static let cacheDateKey = "shopCatalog.v1.date"
     private static let maxAge: TimeInterval = 24 * 3600
-    private static let feed = URL(string: "https://www.emilyley.com/products.json?limit=250")!
+    private static let feed = URL(string: "https://www.emilyley.com/products.json")!
 
     private var products: [Product] = ShopCatalog.loadCache()
 
@@ -89,12 +89,21 @@ actor ShopCatalog {
     func refresh(force: Bool = false) async {
         let last = UserDefaults.standard.object(forKey: Self.cacheDateKey) as? Date ?? .distantPast
         guard force || Date().timeIntervalSince(last) > Self.maxAge else { return }
-        var request = URLRequest(url: Self.feed, timeoutInterval: 15)
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200,
-              let fresh = Self.parse(data), !fresh.isEmpty
-        else { return }
+        // The store has more than one page (250 per page): read until a short page, max 6.
+        var fresh: [Product] = []
+        for page in 1...6 {
+            guard var parts = URLComponents(url: Self.feed, resolvingAgainstBaseURL: false) else { return }
+            parts.queryItems = [URLQueryItem(name: "limit", value: "250"), URLQueryItem(name: "page", value: "\(page)")]
+            var request = URLRequest(url: parts.url!, timeoutInterval: 15)
+            request.setValue("application/json", forHTTPHeaderField: "Accept")
+            guard let (data, response) = try? await URLSession.shared.data(for: request),
+                  (response as? HTTPURLResponse)?.statusCode == 200,
+                  let (kept, count) = Self.parse(data)
+            else { return }  // keep the old copy rather than save half a list
+            fresh += kept
+            if count < 250 { break }
+        }
+        guard !fresh.isEmpty else { return }
         products = fresh
         if let encoded = try? JSONEncoder().encode(fresh) {
             UserDefaults.standard.set(encoded, forKey: Self.cacheKey)
@@ -103,11 +112,12 @@ actor ShopCatalog {
     }
 
     /// Keeps only what the app uses: dated products and anything tagged "app-default".
-    static func parse(_ data: Data) -> [Product]? {
+    /// Returns the kept products and how many were on the page.
+    static func parse(_ data: Data) -> (kept: [Product], count: Int)? {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let list = root["products"] as? [[String: Any]] else { return nil }
         let iso = ISO8601DateFormatter()
-        return list.compactMap { p in
+        let kept: [Product] = list.compactMap { p in
             guard let handle = p["handle"] as? String, let title = p["title"] as? String else { return nil }
             let tags = p["tags"] as? [String] ?? []
             let product = Product(
@@ -120,6 +130,7 @@ actor ShopCatalog {
                 published: (p["published_at"] as? String).flatMap(iso.date(from:)))
             return product.edition != nil || product.isOverride ? product : nil
         }
+        return (kept, list.count)
     }
 
     private static func loadCache() -> [Product] {

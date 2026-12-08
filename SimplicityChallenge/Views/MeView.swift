@@ -79,7 +79,7 @@ struct MeView: View {
                         .disabled(subscriptions.isPreviewMode)
                 }
 
-                HStack(spacing: 18) {
+                HStack(spacing: 14) {
                     Button("Restore") { Task { await subscriptions.restore() } }
                     Button("Redeem code") { showRedeem = true }
                         .disabled(subscriptions.isPreviewMode)
