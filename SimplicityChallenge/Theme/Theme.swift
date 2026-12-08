@@ -344,26 +344,29 @@ struct StreakPill: View {
 
 /// Happy Stripe confetti for celebration screens.
 struct Confetti: View {
-    /// Pieces in the ring. Even numbers keep the dot / dash pattern tidy.
-    var pieces = 16
+    /// The settled ring Emily approved (site story card, app icon): 12 evenly spaced dots.
+    var pieces = 12
     @State private var burst = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Happy Stripe order: navy, blues, aqua, green, lime, yellow, blush, pinks, magenta.
     private static let colors: [UInt32] = [0x1E3F6E, 0x5B8BD0, 0x8ED3D0, 0x5FB38A, 0xC9DB6B, 0xF2D35B, 0xF4B9C8, 0xE46A9A, 0xC2336F]
 
-    // Neat version (kickoff feedback, Dec 7): pieces are evenly spaced on one oval,
-    // dots and dashes alternate, and each dash points outward. On appear they pop out
-    // from behind the check and settle into the ring, like the confetti on the sales page.
+    // On appear, little dashes pop out from behind the check with a spring and a twirl
+    // (like the confetti on the sales page), then settle into a circle of 12 dots,
+    // all the same distance apart. With Reduce Motion on, the ring just appears.
     var body: some View {
         GeometryReader { geo in
-            let rx = geo.size.width / 2 * 0.86
-            let ry = geo.size.height / 2 * 0.86
+            let r = min(geo.size.width, geo.size.height) / 2 * 0.84
             ZStack {
                 ForEach(0..<pieces, id: \.self) { i in
                     let angle = Double(i) / Double(pieces) * 2 * .pi - .pi / 2
-                    piece(i, angle: angle)
-                        .scaleEffect(burst ? 1 : 0.2)
-                        .offset(x: burst ? cos(angle) * rx : 0, y: burst ? sin(angle) * ry : 0)
+                    Capsule()
+                        .fill(Color(hex: Self.colors[i % Self.colors.count]))
+                        .frame(width: burst ? 6 : 12, height: burst ? 6 : 3)   // dash -> dot
+                        .rotationEffect(.radians(burst ? angle : angle - .pi))
+                        .scaleEffect(burst ? 1 : 0.3)
+                        .offset(x: burst ? cos(angle) * r : 0, y: burst ? sin(angle) * r : 0)
                         .opacity(burst ? 1 : 0)
                 }
             }
@@ -374,22 +377,10 @@ struct Confetti: View {
             if reduceMotion {
                 burst = true
             } else {
-                withAnimation(.spring(response: 0.55, dampingFraction: 0.6).delay(0.08)) { burst = true }
+                withAnimation(.spring(response: 0.6, dampingFraction: 0.6).delay(0.08)) { burst = true }
             }
         }
         .accessibilityHidden(true)
-    }
-
-    @ViewBuilder
-    private func piece(_ i: Int, angle: Double) -> some View {
-        let color = Color(hex: Self.colors[i % Self.colors.count])
-        if i % 2 == 0 {
-            Circle().fill(color).frame(width: 6, height: 6)
-        } else {
-            // A little twirl on the way out, ending pointed away from the center.
-            Capsule().fill(color).frame(width: 12, height: 3)
-                .rotationEffect(.radians(burst ? angle : angle - .pi))
-        }
     }
 }
 
