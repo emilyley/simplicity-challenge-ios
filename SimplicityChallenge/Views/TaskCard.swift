@@ -130,6 +130,7 @@ struct UpgradeRow: View {
     let primary: Upgrade
     @Environment(ContentLibrary.self) private var library
     @State private var shown: Upgrade?
+    @State private var checked = false
 
     init(upgrade: Upgrade) { primary = upgrade }
 
@@ -138,14 +139,17 @@ struct UpgradeRow: View {
             if let upgrade = shown {
                 row(upgrade)
                     .transition(.opacity)
+            } else if checked {
+                // Nothing current to suggest (only past-year planners): no row.
+                EmptyView()
             } else {
                 // Hold the space while stock is checked (a second or two at most).
                 Color.clear.frame(height: 56)
             }
         }
         .task(id: primary) {
-            let pick = await ShopStock.shared.pick(primary, fallback: library.fallbackUpgrade)
-            withAnimation(.easeOut(duration: 0.2)) { shown = pick }
+            let pick = await ShopStock.shared.pick(primary, bundledFallback: library.bundledFallbackUpgrade)
+            withAnimation(.easeOut(duration: 0.2)) { shown = pick; checked = true }
         }
     }
 

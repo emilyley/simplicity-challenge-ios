@@ -90,6 +90,16 @@ final class SubscriptionManager {
         }
     }
 
+    /// After Apple's "Redeem code" sheet closes (influencer and promo codes made in App Store
+    /// Connect as Offer Codes). RevenueCat sees the purchase on its own; this re-reads it so
+    /// the paywall closes right away.
+    @MainActor
+    func codeRedeemed() async {
+        guard !isPreviewMode else { return }
+        try? await Task.sleep(for: .seconds(1))
+        await refresh()
+    }
+
     /// Test builds: lets you see the paywall again.
     func signOutOfPreview() {
         guard isPreviewMode else { return }

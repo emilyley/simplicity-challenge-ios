@@ -14,6 +14,14 @@ struct Upgrade: Codable, Hashable {
 
     enum CodingKeys: String, CodingKey { case copy, name, url, img, alts }
 
+    init(copy: String, name: String?, url: URL, image: URL?, alternates: [Upgrade] = []) {
+        self.copy = copy
+        self.name = name
+        self.url = url
+        self.image = image
+        self.alternates = alternates
+    }
+
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         copy = try c.decode(String.self, forKey: .copy)
@@ -177,12 +185,11 @@ enum TaskRef: Hashable, Identifiable {
 final class ContentLibrary {
     let calendar: [CalendarDay]
     let challenges: [Challenge]
-    /// Last-resort pick when a day's product and its backups are all sold out.
-    /// Ships in tasks.json; RemoteConfig can swap it (the planner changes every year).
+    /// Last-resort pick when a day's product and its backups are all sold out. Ships in
+    /// tasks.json; at run time ShopCatalog.houseDefault swaps in the newest planner (or a
+    /// Shopify "app-default" tag, or RemoteConfig), so this only matters offline.
     let bundledFallbackUpgrade: Upgrade?
     private let byDate: [Int: CalendarDay]
-
-    var fallbackUpgrade: Upgrade? { RemoteConfig.fallbackUpgrade ?? bundledFallbackUpgrade }
 
     init(calendar: [CalendarDay], challenges: [Challenge], fallbackUpgrade: Upgrade? = nil) {
         self.calendar = calendar

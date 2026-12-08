@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 
 /// Free week (screen 5): the win and the offer in the scalloped blue, then two plans and one button.
 struct PaywallView: View {
@@ -6,6 +7,7 @@ struct PaywallView: View {
     @Environment(ProgressStore.self) private var progress
     @Environment(AppRouter.self) private var router
     @State private var plan: MembershipPlan = .annual
+    @State private var showRedeem = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -78,6 +80,9 @@ struct PaywallView: View {
                 HStack(spacing: 6) {
                     Button("Restore") { Task { await subscriptions.restore() } }
                     Text("·")
+                    Button("Redeem code") { showRedeem = true }
+                        .disabled(subscriptions.isPreviewMode)
+                    Text("·")
                     Link("Terms", destination: AppConfig.termsURL)
                     Text("·")
                     Link("Privacy", destination: AppConfig.privacyURL)
@@ -89,6 +94,9 @@ struct PaywallView: View {
             .padding(.bottom, 16)
         }
         .background(Color.white)
+        .offerCodeRedemption(isPresented: $showRedeem) { _ in
+            Task { await subscriptions.codeRedeemed() }
+        }
     }
 }
 

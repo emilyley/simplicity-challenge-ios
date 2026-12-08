@@ -7,6 +7,7 @@ struct MeView: View {
     @Environment(SubscriptionManager.self) private var subscriptions
     @Environment(AppRouter.self) private var router
     @State private var showManage = false
+    @State private var showRedeem = false
 
     var body: some View {
         ScrollView {
@@ -80,6 +81,8 @@ struct MeView: View {
 
                 HStack(spacing: 18) {
                     Button("Restore") { Task { await subscriptions.restore() } }
+                    Button("Redeem code") { showRedeem = true }
+                        .disabled(subscriptions.isPreviewMode)
                     Link("Terms", destination: AppConfig.termsURL)
                     Link("Privacy", destination: AppConfig.privacyURL)
                 }
@@ -98,6 +101,9 @@ struct MeView: View {
             .padding(.bottom, 32)
         }
         .background(Color.white)
+        .offerCodeRedemption(isPresented: $showRedeem) { _ in
+            Task { await subscriptions.codeRedeemed() }
+        }
         .manageSubscriptionsSheet(isPresented: $showManage)
     }
 

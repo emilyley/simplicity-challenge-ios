@@ -30,6 +30,7 @@ struct RootView: View {
         }
         .task {
             Task.detached { await RemoteConfig.refresh() }
+            Task.detached { await ShopCatalog.shared.refresh() }
             await subscriptions.refresh()
             appBecameActive()
         }

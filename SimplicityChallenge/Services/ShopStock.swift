@@ -3,20 +3,27 @@ import Foundation
 /// Picks which product to show under a task: the day's product if it's in stock, otherwise
 /// its backups in order, otherwise the house default. Stock comes from the shop's public
 /// product page data (emilyley.com/products/<handle>.js → "available").
-/// If the shop can't be reached, we show the day's product (never a blank).
+/// Dated planners and calendars are first rolled to their newest edition (ShopCatalog), so a
+/// past year is never recommended. If the shop can't be reached, we show the day's product.
 actor ShopStock {
     static let shared = ShopStock()
 
     private var cache: [String: (available: Bool, checked: Date)] = [:]
     private let maxAge: TimeInterval = 6 * 3600
 
-    func pick(_ upgrade: Upgrade, fallback: Upgrade?) async -> Upgrade {
-        let options = upgrade.chain + (fallback.map { [$0] } ?? [])
+    func pick(_ upgrade: Upgrade, bundledFallback: Upgrade?, on date: Date = Date()) async -> Upgrade? {
+        let products = await ShopCatalog.shared.current()
+        let house = ShopCatalog.houseDefault(in: products, on: date,
+                                             remote: RemoteConfig.fallbackUpgrade, bundled: bundledFallback)
+        let options = (upgrade.chain + (house.map { [$0] } ?? []))
+            .compactMap { ShopCatalog.current($0, in: products, on: date) }
         for option in options {
             // nil = couldn't tell: show it rather than guess.
             if await isAvailable(option.url) != false { return option }
         }
-        return upgrade
+        // Shop unreachable for all of them: show the first current one. Nil only when every
+        // option is a past-year planner or calendar, so the row stays hidden.
+        return options.first
     }
 
     private func isAvailable(_ url: URL) async -> Bool? {

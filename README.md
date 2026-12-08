@@ -47,7 +47,21 @@ The app uses the **iCloud (key-value storage)** capability (file `SimplicityChal
 
 ## Shop picks when something sells out
 
-Each task's optional upgrade has backups from the sheet's "Upgrade Backups" tab: another colorway first, then a product that does the same job, then the house default (the newest planner). The app checks stock on emilyley.com when the task shows, and if the shop can't be reached it shows the day's product. To update: download the tab as CSV over `content/upgrade-backups.csv` and run `python3 tools/build_tasks.py`. Product links and photos come from `content/shop-catalog.json`. The house default can also be changed without an app update through `remoteConfigURL` in `AppConfig.swift`, once that file is hosted.
+Each task's optional upgrade has backups from the sheet's "Upgrade Backups" tab: another colorway first, then a product that does the same job, then the house default (the newest planner). The app checks stock on emilyley.com when the task shows, and if the shop can't be reached it shows the day's product. To update: download the tab as CSV over `content/upgrade-backups.csv` and run `python3 tools/build_tasks.py`. Product links and photos come from `content/shop-catalog.json`.
+
+**Dated planners and calendars stay current on their own.** Once a day the app reads the shop's public product list (emilyley.com/products.json). A product whose link starts with a year ("2027-…" for January to December, "2027-2028-…" for a school year, July to June) is never suggested once its year is over or more than half gone. Instead the app shows the newest edition of the same planner, the same print if there is one, otherwise the same planner in a new print. A school-year planner rolls to the next school-year planner, so the task's line still fits.
+
+**House default** (shown when everything else is sold out), first match wins:
+1. Any in-stock product tagged `app-default` in Shopify (as long as its year isn't more than half gone). Add or remove the tag to change it, no app update needed.
+2. The file at `remoteConfigURL` in `AppConfig.swift`, if one is ever hosted.
+3. The newest in-stock Simplified planner for today's date: Spiral Weekly first, then any weekly, then any. Between a calendar-year and a school-year edition, it picks the one starting closest to today (next year's planner in December, the new school-year planner in summer).
+4. The planner in tasks.json (only used offline).
+
+New planners need their links to start with the year, as they do now (e.g. `2028-spiral-weekly-simplified-planner-…`).
+
+## Promo codes
+
+Me and the paywall have a small "Redeem code" link that opens Apple's own code screen. Make codes in App Store Connect → the app → Subscriptions → a subscription → Offer Codes (e.g. a custom code like SIMPLIFIED30 for an influencer, or one-time codes). RevenueCat picks up the redemption automatically.
 
 ## Notifications
 
