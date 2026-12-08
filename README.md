@@ -22,7 +22,7 @@ Tasks come from the Task Calendar sheet ("365 Calendar" tab, one row per date, J
 1. Download the tab as CSV and save over `content/calendar-365.csv` (and the "Upgrade Backups" tab over `content/upgrade-backups.csv`).
 2. Run `python3 tools/build_tasks.py`, then `python3 tools/validate_tasks.py`.
 
-The challenges are read from the calendar (rows labeled "Spring Cleaning · Day 1" and so on). Their colors and blurbs are at the top of `tools/build_tasks.py`.
+The 365 days are only Simplicity Challenge tasks. The four challenge packs (Spring Cleaning, Summer Prep, Back to School, Holiday Prep) are separate: they live in `content/challenge-packs.csv` (same columns, label "Holiday Prep · Day 1" and so on), start anytime from the Challenges tab, and never show on Today or as the free first task. The build stops if a pack day is still on the 365 calendar. Pack colors and blurbs are at the top of `tools/build_tasks.py`.
 
 ## Try it on your Mac (about 15 minutes the first time)
 

@@ -9,8 +9,10 @@
 Columns are read by position (A = date ... S = upgrade image), so renaming a
 header in the sheet is fine; moving a column is not.
 
-The challenges are the dated runs on the calendar (label "Spring Cleaning · Day N"
-and so on). Their colors, blurbs and order live in CHALLENGES below.
+The challenge packs are separate from the 365 days (Emily, Dec 8): they live in
+content/challenge-packs.csv (same columns, label "Spring Cleaning · Day N" and so
+on; the date columns are ignored). Packs start anytime from the Challenges tab and
+never show on Today. Their colors, blurbs and order live in CHALLENGES below.
 """
 import csv
 import json
@@ -19,6 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "content" / "calendar-365.csv"
+PACKS = ROOT / "content" / "challenge-packs.csv"
 # "Upgrade Backups" tab as CSV (A product, B other colorway, C same-job product,
 # D line for C, E color-free line for B). Row "HOUSE DEFAULT" = the last-resort pick.
 BACKUPS = ROOT / "content" / "upgrade-backups.csv"
@@ -27,16 +30,17 @@ CATALOG = ROOT / "content" / "shop-catalog.json"
 OUT = ROOT / "SimplicityChallenge" / "Resources" / "tasks.json"
 LEAD = "give yourself permission "
 
-# Order here is the order of the year (all run the 1st to 10th: Mar, Jun, Aug, Dec).
+# Order here is the order of the year. "start" = its season (for ordering and the
+# "best in" hint); packs can be started any day.
 CHALLENGES = [
     {"id": "spring", "name": "Spring Cleaning", "blurb": "closets and fresh air",
-     "color": "14796B", "tint": "D0E6E3", "ink": "14796B"},
+     "color": "14796B", "tint": "D0E6E3", "ink": "14796B", "start": [3, 1]},
     {"id": "summer", "name": "Summer Prep", "blurb": "beach bags to the fridge",
-     "color": "E0D470", "tint": "F6F2D3", "ink": "7A6F16"},
+     "color": "E0D470", "tint": "F6F2D3", "ink": "7A6F16", "start": [6, 1]},
     {"id": "school", "name": "Back to School", "blurb": "get the family ready",
-     "color": "022857", "tint": "E6EDF8", "ink": "022857"},
+     "color": "022857", "tint": "E6EDF8", "ink": "022857", "start": [8, 1]},
     {"id": "holiday", "name": "Holiday Prep", "blurb": "simplify the season",
-     "color": "A33F63", "tint": "FAD8E6", "ink": "A33F63"},
+     "color": "A33F63", "tint": "FAD8E6", "ink": "A33F63", "start": [12, 1]},
 ]
 
 # Column positions (A = 0).
@@ -73,19 +77,25 @@ def task(row):
 
 
 def main():
-    with open(SRC, newline="", encoding="utf-8") as f:
-        rows = [r for r in list(csv.reader(f))[1:] if len(r) > TASK and r[TASK].strip()]
-    calendar = sorted((task(r) for r in rows), key=lambda t: (t["mo"], t["d"]))
+    def read(path):
+        with open(path, newline="", encoding="utf-8") as f:
+            return [task(r) for r in list(csv.reader(f))[1:] if len(r) > TASK and r[TASK].strip()]
+    calendar = sorted(read(SRC), key=lambda t: (t["mo"], t["d"]))
+    pack_rows = read(PACKS)
 
     challenges = []
     for meta in CHALLENGES:
         pattern = re.compile(re.escape(meta["name"]) + r"\s*·\s*Day\s*(\d+)$")
-        days = sorted(((int(m.group(1)), t) for t in calendar
+        on_calendar = [t for t in calendar if pattern.match(t["label"])]
+        if on_calendar:
+            dates = ", ".join("%d/%d" % (t["mo"], t["d"]) for t in on_calendar)
+            raise SystemExit(meta["name"] + " days are still on the 365 calendar (" + dates + "). "
+                             "Packs belong in content/challenge-packs.csv only.")
+        days = sorted(((int(m.group(1)), t) for t in pack_rows
                        if (m := pattern.match(t["label"]))), key=lambda x: x[0])
         if not days:
             continue
-        first = days[0][1]
-        challenges.append({**meta, "start": [first["mo"], first["d"]],
+        challenges.append({**meta,
                            "days": [{k: v for k, v in t.items() if k not in ("mo", "d", "label")}
                                     for _, t in days]})
 

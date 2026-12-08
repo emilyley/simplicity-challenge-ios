@@ -55,10 +55,13 @@ def main() -> int:
     for md in set(have) - set(want):
         problems.append(f"{md}: not a real date")
 
+    pack_names = [c.get("name") for c in data.get("challenges") or []]
     for t in calendar:
         where = f"{t.get('mo')}/{t.get('d')}"
         if not (t.get("label") or "").strip():
             problems.append(f"{where}: no label")
+        if any((t.get("label") or "").startswith(f"{n} ·") for n in pack_names):
+            problems.append(f"{where}: challenge-pack day on the 365 calendar ({t.get('label')})")
         check(where, t, problems, warnings)
     for c in data.get("challenges") or []:
         if len(c.get("days") or []) != 10:

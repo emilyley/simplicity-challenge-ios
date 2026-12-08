@@ -113,7 +113,7 @@ struct ShareStorySheet: View {
         guard let rendered = render(card) else { return }
         if await save(rendered) {
             UIPasteboard.general.url = AppConfig.appStoreURL
-            status = "Saved to Photos ✓ Your App Store link is copied too."
+            status = "Saved to Photos. Your App Store link is copied too."
         } else {
             status = "To save it, allow Photos in Settings → The Simplicity Challenge."
         }
@@ -187,7 +187,7 @@ struct StoryCard: View {
                         .frame(width: 60 * k, height: 60 * k)
                         .overlay(Image(systemName: "checkmark").font(.system(size: 26 * k, weight: .bold)).foregroundStyle(.white))
                 }
-                .padding(.top, -6 * k)
+                .padding(.top, 2 * k)   // top dot clears the scallops
                 Eyebrow(label, color: color, size: 8 * k)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 14 * k)
