@@ -262,7 +262,7 @@ final class ProgressStore {
         return today > last ? .ended : .running
     }
 
-    /// "May 22"
+    /// "Mar 1"
     func startText(_ challenge: Challenge) -> String {
         challenge.firstDate(year: year, calendar: cal).formatted(.dateTime.month(.abbreviated).day())
     }

@@ -45,7 +45,7 @@ enum AppConfig {
     /// Emily's pick (2026-12-06): challenges anytime, working ahead allowed.
     /// Today always shows the dated task, the same for everyone.
     ///
-    /// SWITCH: true = challenges run only on their dates (Spring Cleaning May 22-31, Summer Prep
+    /// SWITCH: true = challenges run only on their dates (Spring Cleaning Mar 1-10, Summer Prep
     /// Jun 1-10, Back to School Aug 1-10, Holiday Prep Dec 1-10). Days ahead stay locked.
     /// false = people can start any challenge anytime and do the days in any order.
     static let challengesOnlyOnTheirDates = false

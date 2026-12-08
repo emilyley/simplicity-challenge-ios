@@ -9,7 +9,7 @@ The native iPhone app for The Simplicity Challenge® by Simplified. One task a d
 - **Day 1 is free**: a real task before any payment, then the free week offer. "Not now" shows a calm locked Today, no pop-ups.
 - **Today**: the task for today's date, the same for everyone (a fixed 365-day calendar; Feb 29 only in leap years). The small label comes from the calendar ("Simplicity Challenge", "Spring Cleaning · Day 3"). Save for later, an optional 15-minute timer, and an optional product upgrade under the buttons. After it's done: a cheer, tomorrow's task offered early ("Do it now", if switched on), plus Share to Stories.
 - **My Tasks**: done, streak and minutes, saved tasks, and every day's task since you started, all open.
-- **Challenges**: 10-day challenges (Spring Cleaning May 22, Summer Prep Jun 1, Back to School Aug 1, Holiday Prep Dec 1). They're on the calendar on those dates, and (switch) people can also start any of them anytime, any order. A celebration when all 10 are done.
+- **Challenges**: 10-day challenges (Spring Cleaning Mar 1, Summer Prep Jun 1, Back to School Aug 1, Holiday Prep Dec 1). They're on the calendar on those dates, and (switch) people can also start any of them anytime, any order. A celebration when all 10 are done.
 - **Me**: membership, reminder time, streak on/off, pause (1 week, 1 month or until I'm ready), iCloud sync, Shop Simplified, invite a friend.
 - **Welcome back** after 3+ days away: "no catching up required."
 
@@ -37,6 +37,8 @@ It starts in **Preview mode**: the membership screen shows, and "Start my free w
 
 **Preview tools.** In test builds, the bottom of the **Me** tab has buttons to pretend it's a different date, show the welcome back and free week screens, end the preview membership, replay onboarding, and reset everything.
 
+The app uses the **iCloud (key-value storage)** capability (file `SimplicityChallenge.entitlements`). With **Automatically manage signing** on, Xcode turns it on for the App ID by itself. If signing shows an error about it, go to **Signing & Capabilities** and click **Try Again**.
+
 ### On your own iPhone
 
 1. Plug your iPhone into the Mac.
@@ -48,7 +50,8 @@ It starts in **Preview mode**: the membership screen shows, and "Start my free w
 - **Daily reminder** (Me → Daily reminder): a note on the phone each morning naming that day's task. On a challenge's Day 1 it says "Spring Cleaning starts today!" instead.
 - **Simplified news** (Me → Simplified news): opt-in pushes for launches and new challenges, sent from the OneSignal dashboard. Nobody gets these unless they switch it on (Apple's rule). People with the daily reminder off but news on still get the challenge start-day note.
 
-To turn on Simplified news (one time, about 20 minutes):
+Simplified news is built but switched off in v1: the OneSignal package isn't added yet, so the toggle stays hidden and nothing extra is in the app. Before turning it on, update the privacy policy and the App Privacy answers in App Store Connect (OneSignal stores a device ID for people who opt in). To turn it on (about 20 minutes):
+0. In Xcode, go to **File → Add Package Dependencies**, paste `https://github.com/OneSignal/OneSignal-XCFramework`, and add **OneSignalFramework**. Then go to **Signing & Capabilities → + Capability → Push Notifications**.
 1. Make a free account at onesignal.com, then **New App**, name it "The Simplicity Challenge", and pick **Apple iOS (APNs)**.
 2. In Apple's developer site (Account Holder login), go to **Certificates, Identifiers & Profiles → Keys → +**, tick **Apple Push Notifications service (APNs)**, and download the .p8 key. You can download it only once, so keep it safe.
 3. Upload that .p8 to OneSignal with the **Key ID**, your **Team ID** and the bundle ID `com.emilyley.simplicitychallenge`.

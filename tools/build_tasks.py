@@ -22,7 +22,7 @@ SRC = ROOT / "content" / "calendar-365.csv"
 OUT = ROOT / "SimplicityChallenge" / "Resources" / "tasks.json"
 LEAD = "give yourself permission "
 
-# Order here is the order of the year (the Challenges tab sorts by what's next).
+# Order here is the order of the year (all run the 1st to 10th: Mar, Jun, Aug, Dec).
 CHALLENGES = [
     {"id": "spring", "name": "Spring Cleaning", "blurb": "closets and fresh air",
      "color": "14796B", "tint": "D0E6E3", "ink": "14796B"},
