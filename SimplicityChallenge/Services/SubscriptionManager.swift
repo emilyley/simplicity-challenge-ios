@@ -21,6 +21,18 @@ final class SubscriptionManager {
     private var monthlyPackage: Package?
 
     @ObservationIgnored private let previewKey = "preview.subscribed"
+    /// Test builds, "Start over": act as not subscribed (even with a sandbox membership)
+    /// until they tap "Start my free week" or "Restore", so the paywall shows again.
+    @ObservationIgnored private let replayKey = "replay.hideMembership"
+    private var hidingForReplay: Bool { UserDefaults.standard.bool(forKey: replayKey) }
+
+    func startReplay() {
+        UserDefaults.standard.set(true, forKey: replayKey)
+        isSubscribed = false
+        activePlanName = nil
+    }
+
+    private func endReplay() { UserDefaults.standard.removeObject(forKey: replayKey) }
 
     var isPreviewMode: Bool { !AppConfig.revenueCatIsConfigured }
 
@@ -54,6 +66,7 @@ final class SubscriptionManager {
     @MainActor
     func purchase(_ plan: MembershipPlan) async {
         errorMessage = nil
+        endReplay()
         if isPreviewMode {
             setPreviewSubscribed(true, plan: plan)
             return
@@ -75,6 +88,7 @@ final class SubscriptionManager {
     @MainActor
     func restore() async {
         errorMessage = nil
+        endReplay()
         if isPreviewMode {
             setPreviewSubscribed(true, plan: .annual)
             return
@@ -128,7 +142,7 @@ final class SubscriptionManager {
         let entitlement = info.entitlements[AppConfig.entitlementID]?.isActive == true
             ? info.entitlements[AppConfig.entitlementID]
             : info.entitlements.active.values.first
-        isSubscribed = entitlement?.isActive == true
+        isSubscribed = entitlement?.isActive == true && !hidingForReplay
         if isSubscribed, let id = entitlement?.productIdentifier {
             activePlanName = id.localizedCaseInsensitiveContains("month") ? "Monthly" : "Annual"
         } else {

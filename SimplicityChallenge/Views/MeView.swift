@@ -8,6 +8,7 @@ struct MeView: View {
     @Environment(AppRouter.self) private var router
     @State private var showManage = false
     @State private var showRedeem = false
+    @State private var isTestBuild = false
 
     var body: some View {
         ScrollView {
@@ -94,15 +95,17 @@ struct MeView: View {
                 .foregroundStyle(Palette.gray)
                 .frame(maxWidth: .infinity)
 
-                #if DEBUG
-                PreviewTools()
-                #endif
+                // Xcode and TestFlight builds only; never in the App Store version.
+                if isTestBuild {
+                    PreviewTools()
+                }
             }
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 18)
             .padding(.bottom, 32)
         }
         .background(Color.white)
+        .task { isTestBuild = await BuildInfo.isTestBuild() }
         .offerCodeRedemption(isPresented: $showRedeem) { _ in
             Task { await subscriptions.codeRedeemed() }
         }
@@ -277,8 +280,7 @@ struct WelcomeBackSheet: View {
     }
 }
 
-#if DEBUG
-/// Only in test builds from Xcode: jump around in time and replay big moments.
+/// Only in test builds (Xcode and TestFlight): jump around in time and replay big moments.
 struct PreviewTools: View {
     @Environment(ProgressStore.self) private var progress
     @Environment(SubscriptionManager.self) private var subscriptions
@@ -303,19 +305,38 @@ struct PreviewTools: View {
                     .buttonStyle(.plain)
                 Button { router.showPaywall = true } label: { SettingsRow(title: "Show free week", value: "›") }
                     .buttonStyle(.plain)
-                Button { subscriptions.signOutOfPreview() } label: { SettingsRow(title: "End preview membership", value: "›") }
-                    .buttonStyle(.plain)
+                if subscriptions.isPreviewMode {
+                    Button { subscriptions.signOutOfPreview() } label: { SettingsRow(title: "End preview membership", value: "›") }
+                        .buttonStyle(.plain)
+                }
                 Button { progress.update { $0.hasOnboarded = false } } label: { SettingsRow(title: "Replay onboarding", value: "›") }
                     .buttonStyle(.plain)
                 Button {
+                    // The whole first-time journey again: welcome, reminder time, Day 1, free week.
+                    // Clears progress here and in iCloud, and hides a test membership until
+                    // "Start my free week" or "Restore" is tapped again.
                     progress.resetAll()
                     subscriptions.signOutOfPreview()
+                    subscriptions.startReplay()
+                    router.tab = .today
                 } label: {
-                    SettingsRow(title: "Reset everything", value: "Clears progress")
+                    SettingsRow(title: "Start over", value: "First-time journey")
                 }
                 .buttonStyle(.plain)
             }
         }
     }
 }
-#endif
+
+/// Xcode and TestFlight builds (sandbox), never the App Store version.
+enum BuildInfo {
+    static func isTestBuild() async -> Bool {
+        #if DEBUG
+        return true
+        #else
+        guard let result = try? await AppTransaction.shared,
+              case .verified(let transaction) = result else { return false }
+        return transaction.environment != .production
+        #endif
+    }
+}
