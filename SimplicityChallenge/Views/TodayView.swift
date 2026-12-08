@@ -89,7 +89,7 @@ struct FirstTaskView: View {
     @Environment(AppRouter.self) private var router
 
     var body: some View {
-        let ref = progress.todayRef
+        let ref = progress.firstTaskRef
         let color = library.color(ref)
         VStack(spacing: 0) {
             ScallopHeader(date: progress.today)
@@ -100,6 +100,7 @@ struct FirstTaskView: View {
                         Spacer()
                         StreakPill(days: 0)
                     }
+                    .padding(.bottom, 6)   // room under "Start your streak" (Emily, Dec 8)
                     TaskCard(task: library.task(ref), color: color)
                     TaskButtons(ref: ref, color: color, showSave: false) {
                         router.showPaywall = true
@@ -107,7 +108,7 @@ struct FirstTaskView: View {
                     .padding(.top, 6)
                 }
                 .padding(.horizontal, Metrics.margin)
-                .padding(.top, 16)
+                .padding(.top, 26)   // room under the scallop (Emily, Dec 8)
                 .padding(.bottom, 24)
             }
             .scrollBounceBehavior(.basedOnSize)

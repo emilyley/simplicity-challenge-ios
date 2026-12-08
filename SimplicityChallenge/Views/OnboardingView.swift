@@ -38,7 +38,7 @@ private struct WelcomeStep: View {
             .scallopedBottom(Palette.sky)
 
             VStack(spacing: 10) {
-                PromiseTile(value: "1", label: "Task a day", note: "just one!", edge: DayColor.color(for: 0))
+                PromiseTile(value: "1", label: "Task a day", note: "just one", edge: DayColor.color(for: 0))
                 PromiseTile(value: "15", label: "Minutes", note: "or less", edge: DayColor.color(for: 1))
                 PromiseTile(value: "$0", label: "Required", note: "really.", edge: DayColor.color(for: 2))
             }
@@ -55,7 +55,10 @@ private struct WelcomeStep: View {
     }
 }
 
-/// White card with a thin edge in a daily color: "1 · TASK A DAY · just one!"
+/// White card with a thin edge in a daily color: "1 · TASK A DAY · just one".
+/// Each piece is centered by what you see (the numbers' height, the capitals, the
+/// handwriting's small letters), not by the font's line box. Butler's line box sits
+/// high, so plain centering left the numbers looking high in the row.
 private struct PromiseTile: View {
     let value: String
     let label: String
@@ -64,15 +67,20 @@ private struct PromiseTile: View {
 
     var body: some View {
         HStack(spacing: 0) {
+            // Ratios from the font files: where the middle of what you see sits, as a share of
+            // the distance from the top of the line to the baseline (works at any text size).
             Text(value)
                 .font(Typeface.display(42))
                 .foregroundStyle(Palette.navy)
+                .alignmentGuide(VerticalAlignment.center) { $0[.firstTextBaseline] * 0.521 }  // Butler: numbers 0.704 em, ascent 0.735
                 .frame(width: 92, alignment: .leading)
             Eyebrow(label, color: Palette.navy, size: 12)
+                .alignmentGuide(VerticalAlignment.center) { $0[.firstTextBaseline] * 0.667 }  // Brandon: caps 0.70 em, ascent 1.05
             Spacer()
             Text(note)
                 .font(Typeface.hand(24))
                 .foregroundStyle(Palette.cobalt)
+                .alignmentGuide(VerticalAlignment.center) { $0[.firstTextBaseline] * 0.77 }   // Caveat: small letters 0.40 em, ascent 0.96
         }
         .padding(.leading, 20)
         .padding(.trailing, 16)
@@ -102,7 +110,7 @@ private struct ReminderStep: View {
                     .font(Typeface.display(Metrics.heroTitle))
                     .foregroundStyle(Palette.navy)
                     .multilineTextAlignment(.center)
-                Text("Before coffee, at lunch or after bedtime. You can change it anytime.")
+                Text("Before coffee, at lunch or after bedtime.\nYou can change it anytime.")
                     .font(Typeface.body(15))
                     .foregroundStyle(Palette.inkSoft)
                     .multilineTextAlignment(.center)

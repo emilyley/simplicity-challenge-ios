@@ -48,8 +48,7 @@ struct PaywallView: View {
                     progress.update { $0.declinedFreeWeek = true }
                     router.showPaywall = false
                 }
-                .font(Typeface.label(12))
-                .tracking(2.2)
+                .font(Typeface.body(15, medium: true))   // plain words, no wide letter spacing
                 .foregroundStyle(Palette.navy)
                 .frame(minHeight: 36)
 

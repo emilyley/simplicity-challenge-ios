@@ -177,6 +177,14 @@ final class ProgressStore {
 
     var todayRef: TaskRef { .date(today) }
 
+    /// The free first task before sign-up is always Day 1 of the Original Simplicity Challenge
+    /// (Jan 1 of this year, a day already past or today), never today's dated task (Emily, Dec 8).
+    /// After sign-up the normal calendar applies.
+    var firstTaskRef: TaskRef {
+        let year = cal.component(.year, from: today)
+        return .date(cal.date(from: DateComponents(year: year, month: 1, day: 1)) ?? today)
+    }
+
     private var tomorrowRef: TaskRef {
         .date(cal.date(byAdding: .day, value: 1, to: today) ?? today)
     }
