@@ -26,7 +26,7 @@ actor ShopStock {
         parts.query = nil
         parts.path += ".js"
         guard let jsURL = parts.url else { return nil }
-        var request = URLRequest(url: jsURL, timeoutInterval: 3)
+        var request = URLRequest(url: jsURL, timeoutInterval: 1.5)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         guard let (data, response) = try? await URLSession.shared.data(for: request),
               (response as? HTTPURLResponse)?.statusCode == 200,
