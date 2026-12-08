@@ -195,9 +195,7 @@ struct DoneToday: View {
                     if wasSaved { progress.toggleSaved(finishedRef) } else { progress.undo(finishedRef) }
                 }
             }
-            .font(Typeface.label(11))
-            .tracking(2)
-            .foregroundStyle(Palette.gray)
+            .buttonStyle(TextLinkStyle())
             .frame(maxWidth: .infinity)
         }
         .sheet(isPresented: $showShare) {

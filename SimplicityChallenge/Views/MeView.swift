@@ -79,16 +79,18 @@ struct MeView: View {
                         .disabled(subscriptions.isPreviewMode)
                 }
 
-                HStack(spacing: 14) {
+                // Same footer as the free-week screen: plain words, small dots between.
+                HStack(spacing: 6) {
                     Button("Restore") { Task { await subscriptions.restore() } }
+                    Text("·")
                     Button("Redeem code") { showRedeem = true }
                         .disabled(subscriptions.isPreviewMode)
+                    Text("·")
                     Link("Terms", destination: AppConfig.termsURL)
+                    Text("·")
                     Link("Privacy", destination: AppConfig.privacyURL)
                 }
-                .font(Typeface.label(11))
-                .tracking(1.8)
-                .textCase(.uppercase)
+                .font(Typeface.body(12))
                 .foregroundStyle(Palette.gray)
                 .frame(maxWidth: .infinity)
 

@@ -257,6 +257,21 @@ struct SmallFilledButtonStyle: ButtonStyle {
     }
 }
 
+/// Small text button under the big buttons ("Undo", "Not now"): plain words in Brandon
+/// Text Medium, no wide letter spacing (Emily, Dec 8). One style everywhere.
+struct TextLinkStyle: ButtonStyle {
+    var minHeight: CGFloat = 0
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Typeface.body(15, medium: true))
+            .foregroundStyle(Palette.navy)
+            .frame(minHeight: minHeight)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
 struct SimplifiedLogo: View {
     var white = false
     var height: CGFloat = 40
