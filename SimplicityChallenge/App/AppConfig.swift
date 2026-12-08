@@ -58,8 +58,8 @@ enum AppConfig {
 
     static let termsURL = URL(string: "https://www.emilyley.com/pages/simplicity-challenge-terms")!
     static let privacyURL = URL(string: "https://www.emilyley.com/pages/simplicity-challenge-privacy")!
-    /// The App Store page. Replace with the real link (apps.apple.com/app/id...) once the app exists.
-    static let appStoreURL = URL(string: "https://www.emilyley.com")!
+    /// The App Store page (Apple ID 6842181164). Live once the app is approved and released.
+    static let appStoreURL = URL(string: "https://apps.apple.com/app/id6842181164")!
     static let shopURL = URL(string: "https://www.emilyley.com")!
     /// Me → Help opens the Support page with the "Ask Simplified" chat already open.
     /// Live (hidden page on emilyley.com). Email fallback: hello@emilyley.com.
