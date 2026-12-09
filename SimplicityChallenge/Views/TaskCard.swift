@@ -42,6 +42,7 @@ struct TaskCard: View {
         .frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil, alignment: .topLeading)
         .background(wash)
         .overlay(alignment: .bottomTrailing) { Peel(card: wash, color: color) }
+        .stripeSnapped()
         .accessibilityElement(children: .combine)
     }
 

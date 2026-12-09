@@ -313,6 +313,7 @@ struct PausedCard: View {
         }
         .frame(maxWidth: .infinity)
         .background(Palette.brand.tint(0.10))
+        .stripeSnapped()
     }
 
     private var detail: String {

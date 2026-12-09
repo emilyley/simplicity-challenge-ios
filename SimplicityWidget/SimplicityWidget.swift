@@ -116,63 +116,77 @@ struct TodayWidgetView: View {
         .containerBackground(for: .widget) { Color.clear }
     }
 
-    /// 10% day-color wash, solid day-color bar, our flag + gold TODAY, a big Helvetica title,
-    /// and an empty check circle (it's there to be checked off) with a dainty
-    /// THE SIMPLICITY CHALLENGE® on the medium size. Done: check, "Done!", "See you tomorrow."
+    /// 10% day-color wash, solid day-color bar, our flag + gold TODAY, a Helvetica title.
+    /// Small: the check circle sits top right, level with the flag; nothing at the bottom.
+    /// Medium: circle bottom left with a dainty THE SIMPLICITY CHALLENGE (no ®), centered on
+    /// the circle by cap height. Done: same top row with a filled circle, then "Done!" and
+    /// "See you tomorrow.", all left-aligned (Emily, Dec 9).
     private var homeScreen: some View {
         let navy = Color(hex: "14466C")
         let small = family == .systemSmall
         return VStack(alignment: .leading, spacing: 0) {
             Rectangle().fill(entry.color).frame(height: 5)   // solid bar, no stripes (Emily, Dec 9)
-            Group {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 5) {
+                    WidgetFlag().fill(entry.color).frame(width: 9, height: 12)
+                    Text("TODAY")
+                        .font(WidgetFonts.brandon(11))
+                        .tracking(2)
+                        .foregroundStyle(Color(hex: "B8963E"))
+                    Spacer(minLength: 0)
+                    if small || entry.done { checkCircle }
+                }
                 if entry.done {
-                    VStack(spacing: 6) {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 38, height: 38)
-                            .background(Circle().fill(entry.color))
-                        Text("Done!")
-                            .font(WidgetFonts.butler(small ? 28 : 30))
-                            .foregroundStyle(navy)
-                        Text("See you tomorrow.")
-                            .font(.custom("HelveticaNeue", size: 13))
-                            .foregroundStyle(navy.opacity(0.75))
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    Text("Done!")
+                        .font(.custom("HelveticaNeue", size: small ? 17 : 20))
+                        .foregroundStyle(navy)
+                    Text("See you tomorrow.")
+                        .font(.custom("HelveticaNeue", size: 13))
+                        .foregroundStyle(Color(hex: "5E6E82"))
+                    Spacer(minLength: 0)
                 } else {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 5) {
-                            WidgetFlag().fill(entry.color).frame(width: 9, height: 12)
-                            Text("TODAY")
-                                .font(WidgetFonts.brandon(11))
-                                .tracking(2)
-                                .foregroundStyle(Color(hex: "B8963E"))
-                        }
-                        Text(entry.title)
-                            .font(.custom("HelveticaNeue", size: small ? 19 : 22))   // regular (Emily, Dec 9)
-                            .foregroundStyle(navy)
-                            .lineLimit(small ? 4 : 3)
-                            .minimumScaleFactor(0.75)
-                        Spacer(minLength: 0)
-                        HStack(spacing: 7) {
-                            Circle().strokeBorder(entry.color, lineWidth: 1.6).frame(width: 18, height: 18)
-                            if !small {
-                                Text("THE SIMPLICITY CHALLENGE®")
-                                    .font(WidgetFonts.brandon(8.5))
-                                    .tracking(1.5)
-                                    .foregroundStyle(navy.opacity(0.6))
-                            }
+                    Text(entry.title)
+                        .font(.custom("HelveticaNeue", size: small ? 17 : 20))   // regular (Emily, Dec 9)
+                        .foregroundStyle(navy)
+                        .lineLimit(small ? 4 : 3)
+                        .minimumScaleFactor(0.75)
+                    Spacer(minLength: 0)
+                    if !small {
+                        HStack(alignment: .center, spacing: 7) {
+                            checkCircle
+                            Text("THE SIMPLICITY CHALLENGE")
+                                .font(WidgetFonts.brandon(8.5))
+                                .tracking(1.5)
+                                .foregroundStyle(navy.opacity(0.6))
+                                // Center the CAPS (not the line box) on the circle.
+                                .alignmentGuide(VerticalAlignment.center) { d in
+                                    d[.firstTextBaseline] - WidgetFonts.brandonCapHeight(8.5) / 2
+                                }
                         }
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(.horizontal, 15)
             .padding(.top, 12)
             .padding(.bottom, 13)
         }
         .containerBackground(for: .widget) { entry.color.wash(0.10) }
+    }
+
+    /// Empty ring to check off; filled day-color circle with a white check once done.
+    private var checkCircle: some View {
+        ZStack {
+            if entry.done {
+                Circle().fill(entry.color)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(.white)
+            } else {
+                Circle().strokeBorder(entry.color, lineWidth: 1.6)
+            }
+        }
+        .frame(width: 18, height: 18)
     }
 }
 
@@ -207,6 +221,10 @@ enum WidgetFonts {
 
     static func butler(_ size: CGFloat) -> Font {
         UIFont(name: "Butler-Light", size: size) != nil ? .custom("Butler-Light", size: size) : .system(size: size, design: .serif)
+    }
+
+    static func brandonCapHeight(_ size: CGFloat) -> CGFloat {
+        (UIFont(name: "BrandonGrotesque-Bold", size: size) ?? .systemFont(ofSize: size, weight: .bold)).capHeight
     }
 
     static func brandon(_ size: CGFloat) -> Font {

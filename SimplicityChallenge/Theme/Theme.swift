@@ -223,7 +223,7 @@ struct Stripes: View {
             let px = 1 / scale
             let l = max(px, (line * scale).rounded() / scale)
             let g = max(px, (gap * scale).rounded() / scale)
-            let count = max(1, Int(((size.width + g) / (l + g)).rounded(.down)))
+            let count = max(1, Int(((size.width + g) / (l + g) + 0.0001).rounded(.down)))
             let run = CGFloat(count) * l + CGFloat(count - 1) * g
             var x = (((size.width - run) / 2) * scale).rounded(.down) / scale   // centered, on a pixel
             for _ in 0..<count {
@@ -233,6 +233,50 @@ struct Stripes: View {
         }
         .accessibilityHidden(true)
     }
+}
+
+/// Narrows a stripe-topped card to a whole number of stripe periods plus one line,
+/// centered, so its Stripes start AND end with a line exactly at the card's edges
+/// (Emily, Dec 9: no empty sliver on either side). Lines and gaps stay equal whole pixels.
+struct StripeSnapLayout: Layout {
+    var scale: CGFloat
+    var line: CGFloat = 2
+    var gap: CGFloat = 3
+
+    func snapped(_ width: CGFloat) -> CGFloat {
+        let px = 1 / scale
+        let l = max(px, (line * scale).rounded() / scale)
+        let g = max(px, (gap * scale).rounded() / scale)
+        let n = max(0, ((width - l) / (l + g) + 0.0001).rounded(.down))
+        return n * (l + g) + l
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let child = subviews.first else { return .zero }
+        guard let w = proposal.width, w.isFinite else { return child.sizeThatFits(proposal) }
+        let size = child.sizeThatFits(ProposedViewSize(width: snapped(w), height: proposal.height))
+        return CGSize(width: w, height: size.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let child = subviews.first else { return }
+        let w = snapped(bounds.width)
+        let x = ((bounds.minX + (bounds.width - w) / 2) * scale).rounded(.down) / scale
+        child.place(at: CGPoint(x: x, y: bounds.minY), anchor: .topLeading,
+                    proposal: ProposedViewSize(width: w, height: bounds.height))
+    }
+}
+
+private struct StripeSnapped: ViewModifier {
+    @Environment(\.displayScale) private var scale
+    func body(content: Content) -> some View {
+        StripeSnapLayout(scale: scale) { content }
+    }
+}
+
+extension View {
+    /// Use on any card with a `Stripes` top (default 2 pt line, 3 pt gap).
+    func stripeSnapped() -> some View { modifier(StripeSnapped()) }
 }
 
 /// A row of half circles hanging below an edge. The bumps stretch a little so a
