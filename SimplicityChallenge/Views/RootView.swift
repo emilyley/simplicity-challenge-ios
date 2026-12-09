@@ -175,7 +175,8 @@ struct FlatTabBar: View {
 
     private func item<Icon: View>(_ tab: AppTab, _ title: String, @ViewBuilder icon: () -> Icon) -> some View {
         let on = selection == tab
-        let color: Color = on ? (tab == .today ? todayColor : Palette.brand) : Palette.tabGray
+        // Navy is the action color; day colors are decorative only (Emily, Dec 9 pm).
+        let color: Color = on ? Palette.navy : Palette.tabGray
         return Button {
             selection = tab
         } label: {

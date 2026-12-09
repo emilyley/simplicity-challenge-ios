@@ -15,6 +15,7 @@ enum Palette {
     static let cream = Color(hex: 0xFBF7F4)       // upgrade strip, challenge cards (not ivory)
     static let paper = Color(hex: 0xF6F8FB)
     static let inkSoft = Color(hex: 0x4D6283)
+    static let muted = Color(hex: 0x5E6E82)       // quiet lines ("Already did it?")
     static let gray = Color(hex: 0x7B818B)
     static let tabGray = Color(hex: 0x999999)
     static let rule = Color(hex: 0x375173).opacity(0.16)
@@ -268,15 +269,19 @@ struct StripeSnapLayout: Layout {
 }
 
 private struct StripeSnapped: ViewModifier {
+    var line: CGFloat
+    var gap: CGFloat
     @Environment(\.displayScale) private var scale
     func body(content: Content) -> some View {
-        StripeSnapLayout(scale: scale) { content }
+        StripeSnapLayout(scale: scale, line: line, gap: gap) { content }
     }
 }
 
 extension View {
-    /// Use on any card with a `Stripes` top (default 2 pt line, 3 pt gap).
-    func stripeSnapped() -> some View { modifier(StripeSnapped()) }
+    /// Use on any card with a `Stripes` top; pass the same line and gap as its Stripes.
+    func stripeSnapped(line: CGFloat = 2, gap: CGFloat = 3) -> some View {
+        modifier(StripeSnapped(line: line, gap: gap))
+    }
 }
 
 /// A row of half circles hanging below an edge. The bumps stretch a little so a
@@ -345,6 +350,26 @@ struct PrimaryButtonStyle: ButtonStyle {
             .foregroundStyle(ink)
             .padding(.top, 1)
             .frame(maxWidth: .infinity, minHeight: 52)
+            .background(fill.opacity(configuration.isPressed ? 0.85 : 1),
+                        in: RoundedRectangle(cornerRadius: Metrics.buttonRadius))
+            .contentShape(RoundedRectangle(cornerRadius: Metrics.buttonRadius))
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+/// The main action on a task (Emily, Dec 9 pm): full-width navy, 54 pt, sentence case
+/// Helvetica Medium 18 in white.
+struct ActionButtonStyle: ButtonStyle {
+    var fill: Color = Palette.navy
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Typeface.body(18, medium: true))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 54)
             .background(fill.opacity(configuration.isPressed ? 0.85 : 1),
                         in: RoundedRectangle(cornerRadius: Metrics.buttonRadius))
             .contentShape(RoundedRectangle(cornerRadius: Metrics.buttonRadius))

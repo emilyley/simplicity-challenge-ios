@@ -1,56 +1,66 @@
 import SwiftUI
 
-/// The daily task card (approved Dec 9): a stripe top in the task's color, a 10% wash of it,
-/// chips, the task in Butler, bullet steps in Helvetica, and a post-it peel at the bottom right.
-/// Square corners. With `fill`, the card grows to fill the space it's given (Today).
+/// The daily task card (Emily, Dec 9 pm): a bolder stripe top in the task's color, a 10% wash,
+/// chips, the task in Butler 30, roomy bullet steps in Helvetica 17, then a hairline and the
+/// note in navy Georgia italic. The card hugs its content so the buttons sit right under it.
 struct TaskCard: View {
     let task: TaskItem
     let color: Color
-    var titleSize: CGFloat = 29
+    var titleSize: CGFloat = 30
     var fill = false
-    /// Long tasks only: 2 pt smaller title and closer steps, so every day fits one screen.
+    /// Long tasks only: smaller type and closer steps, so every day fits one screen.
     var compact = false
+    /// Middle step before compact: same type, closer steps.
+    var snug = false
+
+    static let stripeLine: CGFloat = 3   // line = gap, 7 pt tall
+    @Environment(\.displayScale) private var scale
 
     var body: some View {
         let wash = color.tint(0.10)
         VStack(alignment: .leading, spacing: 0) {
-            Stripes(color: color).frame(height: 5)
+            Stripes(color: color, line: Self.stripeLine, gap: Self.stripeLine).frame(height: 7)
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 6) {
                     Chip("\(task.minutes) min")
                     Chip("$0")
                 }
                 Text(task.title.noWidow)
-                    .font(Typeface.display(compact ? titleSize - 2 : titleSize))
+                    .font(Typeface.display(compact ? titleSize - 3 : titleSize))
                     .foregroundStyle(Palette.navy)
                     .lineSpacing(-1)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, compact ? 4 : 6)
-                    .padding(.bottom, compact ? 0 : 2)
-                VStack(alignment: .leading, spacing: compact ? 7 : 9) {
-                    ForEach(Array(bullets.enumerated()), id: \.offset) { _, step in
-                        StepRow(text: step)
+                    .padding(.top, compact ? 2 : snug ? 4 : 6)
+                    .padding(.bottom, compact ? 0 : snug ? 2 : 6)
+                VStack(alignment: .leading, spacing: compact ? 7 : snug ? 11 : 17) {
+                    ForEach(Array(task.steps.enumerated()), id: \.offset) { _, step in
+                        StepRow(text: step, size: compact ? 15.5 : 17)
                     }
                 }
                 .padding(.leading, 8)
+                if let note = task.permission, !note.isEmpty {
+                    Rectangle()
+                        .fill(Palette.navy.opacity(0.18))
+                        .frame(height: 1 / scale)
+                        .padding(.top, compact ? 2 : snug ? 6 : 10)
+                    Text(note.noWidow)
+                        .font(.custom("Georgia-Italic", size: compact ? 15.5 : 17, relativeTo: .body))
+                        .lineSpacing(3)
+                        .foregroundStyle(Palette.navy)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, compact ? 2 : 4)
+                }
                 if fill { Spacer(minLength: 0) }
             }
             .padding(.horizontal, 18)
-            .padding(.top, compact ? 13 : 15)
-            .padding(.bottom, compact ? 22 : 24)   // the peel sits in this corner
+            .padding(.top, compact ? 13 : 16)
+            .padding(.bottom, compact ? 22 : 26)   // the peel sits in this corner
         }
         .frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil, alignment: .topLeading)
         .background(wash)
         .overlay(alignment: .bottomTrailing) { Peel(card: wash, color: color) }
-        .stripeSnapped()
+        .stripeSnapped(line: Self.stripeLine, gap: Self.stripeLine)
         .accessibilityElement(children: .combine)
-    }
-
-    /// The steps, then (until the content rewrite folds it into the steps) the
-    /// "Give yourself permission" line as the last bullet.
-    private var bullets: [String] {
-        guard let p = task.permission, !p.isEmpty else { return task.steps }
-        return task.steps + ["Give yourself permission " + p]
     }
 }
 
@@ -91,15 +101,16 @@ struct Peel: View {
 /// One step: a small round bullet and the text in Helvetica.
 struct StepRow: View {
     let text: String
+    var size: CGFloat = 17
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
             Circle()
                 .fill(Palette.navy)
                 .frame(width: 5, height: 5)
-                .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 3.2 }   // centered on the first line's small letters
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] + size * 0.21 }   // centered on the first line's small letters
             Text(text.noWidow)
-                .font(Typeface.body(15.5))
+                .font(Typeface.body(size))
                 .lineSpacing(4)
                 .foregroundStyle(Palette.navy)
                 .fixedSize(horizontal: false, vertical: true)
@@ -107,7 +118,8 @@ struct StepRow: View {
     }
 }
 
-/// Mark it done (in the task's color), then Save for later and the 15-minute timer.
+/// One navy "Start 15-min timer" button, then a quiet "Already did it? Mark it done" line
+/// (Emily, Dec 9 pm). Navy is the action color; the day color stays on the card.
 struct TaskButtons: View {
     let ref: TaskRef
     let color: Color
@@ -122,28 +134,36 @@ struct TaskButtons: View {
     @State private var saveTaps = 0
 
     var body: some View {
-        VStack(spacing: Metrics.buttonGap) {
+        VStack(spacing: 6) {
           if progress.isDone(ref) && showSave {
             // An old task already checked off (from My Tasks or a challenge).
             Button("Mark as not done") { progress.undo(ref) }
-                .buttonStyle(OutlineButtonStyle(color: color, tall: true))
+                .buttonStyle(OutlineButtonStyle(color: Palette.navy, tall: true))
           } else {
-            Button("Mark it done") { finish() }
-                .buttonStyle(PrimaryButtonStyle(fill: color))
-            // Save for later and the timer share one line, on the free first task too (Dec 9).
-            HStack(spacing: Metrics.buttonGap) {
+            Button {
+                showTimer = true
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "timer").font(.system(size: 16, weight: .medium))
+                    Text("Start 15-min timer")
+                }
+            }
+            .buttonStyle(ActionButtonStyle())
+            Button { finish() } label: {
+                Text(markDoneLine)
+                    .font(Typeface.body(15))
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Already did it? Mark it done")
+            if AppConfig.showSaveForLater {
                 let saveTitle: String = progress.isSaved(ref) ? "Saved" : "Save for later"
                 Button(saveTitle) {
                     saveTaps += 1
                     if showSave { progress.toggleSaved(ref) } else { onSaveInstead?() }
                 }
-                .buttonStyle(OutlineButtonStyle(color: color))
-                Button {
-                    showTimer = true
-                } label: {
-                    Label("15-min timer", systemImage: "timer")
-                }
-                .buttonStyle(TintButtonStyle(color: color))
+                .buttonStyle(OutlineButtonStyle(color: Palette.navy))
             }
           }
         }
@@ -152,6 +172,16 @@ struct TaskButtons: View {
         .fullScreenCover(isPresented: $showTimer) {
             TimerView(ref: ref) { finish() }
         }
+    }
+
+    /// "Already did it?" in muted navy, "Mark it done" underlined in navy.
+    private var markDoneLine: AttributedString {
+        var lead = AttributedString("Already did it? ")
+        lead.foregroundColor = Palette.muted
+        var link = AttributedString("Mark it done")
+        link.foregroundColor = Palette.navy
+        link.underlineStyle = .single
+        return lead + link
     }
 
     private func finish() {
@@ -205,7 +235,7 @@ struct UpgradeRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.trailing, 8)
             Button("Shop") { openURL(url) }
-                .buttonStyle(PillButtonStyle())
+                .buttonStyle(PillButtonStyle(fill: Palette.navy))   // navy = action color (Dec 9 pm)
         }
         .padding(.horizontal, Metrics.margin)
         .padding(.vertical, 7)

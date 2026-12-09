@@ -97,24 +97,27 @@ struct TaskScreen<Top: View>: View {
         VStack(spacing: 0) {
             // Approved spacing first; a long task gets a slightly tighter card (smaller title,
             // closer steps) so it still fits with no scrolling. Scrolling is a last resort.
+            // The card hugs its content and the buttons sit right under it (Emily, Dec 9 pm).
             ViewThatFits(in: .vertical) {
-                column(task, fill: true)
-                column(task, fill: true, compact: true)
-                ScrollView { column(task, fill: false, compact: true) }
+                column(task)
+                column(task, snug: true)
+                column(task, compact: true)
+                ScrollView { column(task, compact: true) }
                     .scrollIndicators(.hidden)
             }
+            .frame(maxHeight: .infinity, alignment: .top)
             if showUpgrade, let upgrade = task.upgrade {
                 UpgradeRow(upgrade: upgrade)
             }
         }
     }
 
-    private func column(_ task: TaskItem, fill: Bool, compact: Bool = false) -> some View {
+    private func column(_ task: TaskItem, snug: Bool = false, compact: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             top
-            TaskCard(task: task, color: color, fill: fill, compact: compact)
+            TaskCard(task: task, color: color, compact: compact, snug: snug)
             TaskButtons(ref: ref, color: color, showSave: showSave, onSaveInstead: onSaveInstead, onDone: onDone)
-                .padding(.top, 6)
+                .padding(.top, 8)
         }
         .padding(.horizontal, Metrics.margin)
         .padding(.top, compact ? max(12, topPadding - 14) : topPadding)

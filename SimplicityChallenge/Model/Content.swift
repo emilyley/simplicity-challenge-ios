@@ -72,7 +72,7 @@ struct TaskItem: Decodable, Hashable {
     let title: String
     let minutes: Int
     let steps: [String]
-    /// "Give yourself permission..." line, stored without the lead-in.
+    /// The italic note under the bullets, word for word (Emily, Dec 9 pm).
     let permission: String?
     let why: String?
     let upgrade: Upgrade?

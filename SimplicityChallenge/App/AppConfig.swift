@@ -31,6 +31,10 @@ enum AppConfig {
     /// Apple's reviewers also run in the sandbox and must not see test tools.
     static let showTestTools = true
 
+    /// "Save for later" on task screens. Hidden while Emily decides (her Dec 9 pm Today
+    /// mock-up left it out). The feature stays: skipped days still land in My Tasks.
+    static let showSaveForLater = false
+
     static var revenueCatIsConfigured: Bool {
         revenueCatAPIKey.hasPrefix("appl_") || revenueCatAPIKey.hasPrefix("test_")
     }
