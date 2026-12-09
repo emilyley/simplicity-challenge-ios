@@ -266,6 +266,7 @@ struct LockedDayRow: View {
 /// tile, the treat-yourself coupon, Share, and a gold Close.
 struct ChallengeCompleteSheet: View {
     let challengeID: String
+    @State private var showShare = false
     @Environment(ContentLibrary.self) private var library
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -299,11 +300,8 @@ struct ChallengeCompleteSheet: View {
                     openURL(AppConfig.challengeCouponURL.appTracked(campaign: "challenge-done", content: challenge.id))
                 }
                 .padding(.top, 14)
-                ShareLink(item: AppConfig.appStoreURL,
-                          message: Text("I just finished \(challenge.name) on The Simplicity Challenge®. Join me!")) {
-                    Text("Share my challenge")
-                }
-                .buttonStyle(PrimaryButtonStyle())
+                Button("Share to Instagram Stories") { showShare = true }
+                    .buttonStyle(PrimaryButtonStyle())
                 .padding(.top, 20)
                 Button("Close") { dismiss() }
                     .buttonStyle(OutlineButtonStyle(color: Palette.gold, tall: true))
@@ -313,6 +311,9 @@ struct ChallengeCompleteSheet: View {
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 30)
             .presentationDragIndicator(.visible)
+            .sheet(isPresented: $showShare) {
+                ShareStorySheet(ref: .challenge(challenge.id, challenge.days.count), packName: challenge.name)
+            }
         }
     }
 }
@@ -367,6 +368,7 @@ struct CouponTicket: View {
                 .padding(.leading, 16)
                 .padding(.trailing, 22)
         }
+        .fixedSize(horizontal: false, vertical: true)   // hug the words; the perforation line was stretching it
         .background(Palette.carolina.tint(0.22))
         .mask(TicketShape(notch: 10).fill(style: FillStyle(eoFill: true)))
         .accessibilityElement(children: .combine)

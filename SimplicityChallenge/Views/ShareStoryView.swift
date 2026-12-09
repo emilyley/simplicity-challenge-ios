@@ -8,6 +8,8 @@ import Photos
 /// Instagram's story camera, where it's the newest photo. "Save to Photos" is the backup.
 struct ShareStorySheet: View {
     let ref: TaskRef
+    /// A finished challenge pack: "Summer Prep · done" / "Finished Summer Prep" (Dec 9).
+    var packName: String? = nil
     @Environment(ContentLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
     @Environment(\.dismiss) private var dismiss
@@ -18,8 +20,8 @@ struct ShareStorySheet: View {
     var body: some View {
         let task = library.task(ref)
         let card = StoryCard(
-            label: storyLabel,
-            title: (task.doneLine ?? task.title).noWidow,
+            label: packName.map { "\($0) · done" } ?? storyLabel,
+            title: (packName.map { "Finished \($0)" } ?? task.doneLine ?? task.title).noWidow,
             streak: progress.data.streaksOn ? progress.streak : 0
         )
         VStack(spacing: 16) {

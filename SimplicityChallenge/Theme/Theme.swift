@@ -513,8 +513,8 @@ extension String {
         let tailStart = text[..<space.lowerBound].range(of: " ", options: .backwards)?.upperBound ?? text.startIndex
         let tail = text[tailStart...]
             .replacingOccurrences(of: " ", with: "\u{00A0}")
-            .replacingOccurrences(of: "-", with: "-\u{2060}")
-        return String(text[..<tailStart]) + tail
+        // Hyphenated words never split across lines ("10-day", "15-minute"; Emily, Dec 9).
+        return (String(text[..<tailStart]) + tail).replacingOccurrences(of: "-", with: "-\u{2060}")
     }
 }
 
