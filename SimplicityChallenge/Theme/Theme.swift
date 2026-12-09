@@ -25,7 +25,7 @@ enum Palette {
     /// Light Carolina wash for tiles on non-day screens.
     static let carolinaWash = Color(hex: 0x94CBE9).tint(0.18)
     /// Free first task and its "Day one, done" check (Emily, Dec 9).
-    static let firstTask = Color(hex: 0xF49CC3)
+    static let firstTask = Color(hex: 0xF077AD)   // deepened Medium Pink (Dec 9 pm)
 
     // Kept for older code paths: checks are navy now.
     static let done = brand
@@ -470,17 +470,30 @@ struct PillButtonStyle: ButtonStyle {
     var ink: Color = .white
     var outline = false
 
+    static let size: CGFloat = 10
+    static let tracking: CGFloat = 1.6   // 0.16em
+    /// Moves the line so the cap height sits in the middle: (capHeight − ascender − descender) / 2
+    /// (descender is negative). About +0.15 pt for Brandon Bold at 10.
+    static let capOffset: CGFloat = {
+        guard let f = UIFont(name: "BrandonGrotesque-Bold", size: size) else { return 0 }
+        return (f.capHeight - f.ascender - f.descender) / 2
+    }()
+
     func makeBody(configuration: Configuration) -> some View {
+        // Optically centered both ways (Emily, Dec 9 pm): fixed 30 pt height with the CAPS
+        // centered (not the line box), and the leading edge padded by the tracking so the
+        // space after the last letter doesn't push the word right.
         configuration.label
-            .font(Typeface.label(10))
-            .tracking(1.6)
+            .font(Typeface.label(Self.size))
+            .tracking(Self.tracking)
             .textCase(.uppercase)
             .lineLimit(1)
             .fixedSize()
+            .offset(y: Self.capOffset)
             .foregroundStyle(outline ? fill : ink)
-            .padding(.horizontal, 13)
-            .padding(.top, 10.5)
-            .padding(.bottom, 9.5)
+            .padding(.leading, 13 + Self.tracking)
+            .padding(.trailing, 13)
+            .frame(height: 30)
             .background(outline ? .clear : fill, in: RoundedRectangle(cornerRadius: Metrics.pillRadius))
             .overlay {
                 if outline { RoundedRectangle(cornerRadius: Metrics.pillRadius).strokeBorder(fill, lineWidth: 1.5) }

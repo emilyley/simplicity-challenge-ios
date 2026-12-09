@@ -39,17 +39,18 @@ EXCLUDED_WORDS = ("printable", "prinable", "digital", "frame-tv", "tv-art", "tum
 # them "fulfilledBy": "printful", from the Shopify tag "printful". The app also checks the tag live.
 
 # Pack colors (approved Dec 9): Spring Chartreuse, Summer Carolina, BTS Azure, Holiday Medium Pink.
+# Pack colors = the deepened day colors (Emily, Dec 9 pm).
 # Order here is the order of the year. "start" = its season (for ordering and the
 # "best in" hint); packs can be started any day.
 CHALLENGES = [
     {"id": "spring", "name": "Spring Cleaning", "blurb": "closets and fresh air",
-     "color": "A2CF5F", "tint": "F1F8E7", "ink": "A2CF5F", "start": [3, 1]},
+     "color": "7EAF35", "tint": "F2F7EB", "ink": "7EAF35", "start": [3, 1]},
     {"id": "summer", "name": "Summer Prep", "blurb": "beach bags to the fridge",
-     "color": "94CBE9", "tint": "EFF7FC", "ink": "94CBE9", "start": [6, 1]},
+     "color": "3E9FD6", "tint": "ECF5FB", "ink": "3E9FD6", "start": [6, 1]},
     {"id": "school", "name": "Back to School", "blurb": "get the family ready",
      "color": "1280BC", "tint": "E7F2F8", "ink": "1280BC", "start": [8, 1]},
     {"id": "holiday", "name": "Holiday Prep", "blurb": "simplify the season",
-     "color": "F49CC3", "tint": "FEF5F9", "ink": "F49CC3", "start": [12, 1]},
+     "color": "F077AD", "tint": "FEF1F7", "ink": "F077AD", "start": [12, 1]},
 ]
 
 # Column positions (A = 0).

@@ -23,11 +23,12 @@ enum Sticker: String, CaseIterable, Identifiable {
     /// on the Bonus tab (Emily, Dec 9; repeats are fine as more packs arrive).
     var color: Color {
         switch self {
-        case .holiday: return Color(hex: 0xF49CC3)
-        case .spring: return Color(hex: 0xA2CF5F)
-        case .summer: return Color(hex: 0x94CBE9)
+        case .holiday: return Color(hex: 0xF077AD)
+        case .spring: return Color(hex: 0x7EAF35)
+        case .summer: return Color(hex: 0x3E9FD6)
         case .school: return Color(hex: 0x1280BC)
-        default: return HappyStripe.all[Self.allCases.firstIndex(of: self) ?? 0]
+        // The deepened day colors, in rainbow order (Emily, Dec 9 pm).
+        default: return DayColor.all[(Self.allCases.firstIndex(of: self) ?? 0) % DayColor.all.count]
         }
     }
 
