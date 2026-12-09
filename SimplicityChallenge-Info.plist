@@ -8,5 +8,17 @@
 		<string>instagram-stories</string>
 		<string>instagram</string>
 	</array>
+	<!-- The widget opens Today with simplicitychallenge://today. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.emilyley.simplicitychallenge</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>simplicitychallenge</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

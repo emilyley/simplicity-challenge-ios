@@ -50,12 +50,20 @@ struct RootView: View {
         }
         .onChange(of: reminderSignature) { _, _ in reschedule() }
         // Stickers are earned the moment a task is checked off.
-        .onChange(of: progress.data.done.count) { _, _ in progress.refreshStickers(library) }
+        .onChange(of: progress.data.done.count) { _, _ in
+            progress.refreshStickers(library)
+            WidgetBridge.update(library: library, progress: progress)
+        }
+        // The widget opens Today.
+        .onOpenURL { url in
+            if url.host() == "today" { router.tab = .today }
+        }
     }
 
     /// Runs every time the app comes to the front.
     private func appBecameActive() {
         Task { await NewsSignup.sendPending() }
+        WidgetBridge.update(library: library, progress: progress)
         guard progress.data.hasOnboarded else { return }
 
         var showWelcome = progress.resumeIfPauseEnded()
