@@ -17,7 +17,7 @@ struct PaywallView: View {
                     .font(Typeface.display(Metrics.heroTitle))
                     .foregroundStyle(Palette.navy)
                     .multilineTextAlignment(.center)
-                Text("A brand-new task every day for 365 days, never a repeat. Plus 10-day challenges whenever you want more.".noWidow)
+                Text("A new task every day of the year, 365 in all. Plus 10-day challenges whenever you want more.".noWidow)
                     .font(Typeface.body(15))
                     .foregroundStyle(Palette.inkSoft)
                     .multilineTextAlignment(.center)
