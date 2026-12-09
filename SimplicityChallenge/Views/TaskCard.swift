@@ -103,12 +103,17 @@ struct StepRow: View {
     let text: String
     var size: CGFloat = 17
 
+    private var dot: CGFloat { (size * 0.32 * 2).rounded() / 2 }
+    private var xHeight: CGFloat { UIFont(name: "HelveticaNeue", size: size)?.xHeight ?? size * 0.52 }
+
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
+            // The dot scales with the text (about 5.5 pt at 17) and sits centered on the
+            // first line's x-height (Emily, Dec 9 pm).
             Circle()
                 .fill(Palette.navy)
-                .frame(width: 5, height: 5)
-                .alignmentGuide(.firstTextBaseline) { $0[.bottom] + size * 0.21 }   // centered on the first line's small letters
+                .frame(width: dot, height: dot)
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] + (xHeight - dot) / 2 }
             Text(text.noWidow)
                 .font(Typeface.body(size))
                 .lineSpacing(4)
