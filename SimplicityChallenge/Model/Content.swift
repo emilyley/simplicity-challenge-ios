@@ -42,6 +42,23 @@ struct Upgrade: Codable, Hashable {
 
     /// This product, then its backups.
     var chain: [Upgrade] { [self] + alternates }
+
+    /// A real thing to hold (Emily, Dec 9): never a printable, digital planner or gift card.
+    var isPhysical: Bool { ProductRule.isPhysical(handle: url.lastPathComponent) }
+}
+
+/// Task upgrades are always physical products (Emily, Dec 9). One rule for the build script's
+/// data, the shop feed, backups, the Shopify-tagged default and the remote file alike.
+enum ProductRule {
+    /// Shopify product types that are never shown under a task.
+    static let excludedTypes: Set<String> = ["printables", "digital planners", "gift cards"]
+
+    static func isPhysical(handle: String, type: String? = nil) -> Bool {
+        if let type, excludedTypes.contains(type.lowercased()) { return false }
+        let h = handle.lowercased()
+        // "prinable" is a real misspelled link in the shop.
+        return !["printable", "prinable", "digital"].contains { h.contains($0) }
+    }
 }
 
 /// One task, as stored in tasks.json (built from the "365 Calendar" tab by tools/build_tasks.py).

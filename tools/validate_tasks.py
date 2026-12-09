@@ -34,6 +34,15 @@ def check(where, t, problems, warnings):
     up = t.get("up")
     if up and not str(up.get("url") or "").startswith("https://"):
         problems.append(f"{where}: upgrade link should start with https://")
+    physical_only(where, up, problems)
+
+
+def physical_only(where, up, problems):
+    """Upgrades are physical products only (Emily, Dec 9): no printables or digital."""
+    for u in ([up] + (up.get("alts") or [])) if up else []:
+        handle = str(u.get("url") or "").split("?")[0].rstrip("/").rsplit("/", 1)[-1].lower()
+        if any(w in handle for w in ("printable", "prinable", "digital")):
+            problems.append(f"{where}: not a physical product ({u.get('name')})")
 
 
 def main() -> int:
@@ -68,6 +77,9 @@ def main() -> int:
             problems.append(f"{c.get('name')}: {len(c.get('days') or [])} days, needs 10")
         if not c.get("start"):
             problems.append(f"{c.get('name')}: no start date")
+        for i, t in enumerate(c.get("days") or [], 1):
+            physical_only(f"{c.get('name')} {i}", t.get("up"), problems)
+    physical_only("house default", data.get("fallbackUpgrade"), problems)
     for w in warnings:
         print("note:", w)
     for p in problems:

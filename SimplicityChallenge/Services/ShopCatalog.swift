@@ -72,6 +72,7 @@ actor ShopCatalog {
         var url: URL { URL(string: "https://www.emilyley.com/products/\(handle)")! }
         var edition: Edition? { Edition(handle: handle) }
         var isOverride: Bool { tags.contains { $0.caseInsensitiveCompare(ShopCatalog.overrideTag) == .orderedSame } }
+        var isPhysical: Bool { ProductRule.isPhysical(handle: handle, type: type) }
     }
 
     private static let cacheKey = "shopCatalog.v1"
@@ -111,7 +112,9 @@ actor ShopCatalog {
         }
     }
 
-    /// Keeps only what the app uses: dated products and anything tagged "app-default".
+    /// Keeps only what the app uses: dated products and anything tagged "app-default", and
+    /// only physical ones (no printables, digital planners or gift cards), so nothing can
+    /// roll over to, or default to, a download.
     /// Returns the kept products and how many were on the page.
     static func parse(_ data: Data) -> (kept: [Product], count: Int)? {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -128,6 +131,7 @@ actor ShopCatalog {
                 type: p["product_type"] as? String ?? "",
                 tags: tags,
                 published: (p["published_at"] as? String).flatMap(iso.date(from:)))
+            guard product.isPhysical else { return nil }
             return product.edition != nil || product.isOverride ? product : nil
         }
         return (kept, list.count)
@@ -160,6 +164,7 @@ actor ShopCatalog {
     /// so the next backup is tried. Undated products come back unchanged.
     static func current(_ upgrade: Upgrade, in products: [Product], on date: Date) -> Upgrade? {
         let handle = upgrade.url.lastPathComponent
+        guard upgrade.isPhysical else { return nil }
         guard let edition = Edition(handle: handle) else { return upgrade }
         let known = products.first { $0.handle == handle }
         if edition.isFresh(on: date), known?.available ?? true { return upgrade }
@@ -181,7 +186,7 @@ actor ShopCatalog {
         if let tagged = products.first(where: { $0.isOverride && $0.available && ($0.edition?.isFresh(on: date) ?? true) }) {
             return upgrade(tagged)
         }
-        if let remote { return remote }
+        if let remote, remote.isPhysical { return remote }
 
         let preferStyle = bundled.flatMap { Edition(handle: $0.url.lastPathComponent)?.style }
         let planners = products.filter { $0.type == "Planners" && ($0.edition?.style.contains("simplified-planner") ?? false) }
@@ -194,6 +199,6 @@ actor ShopCatalog {
         for tier in tiers {
             if let pick = best(planners.filter(tier), on: date, preferStyle: preferStyle) { return upgrade(pick) }
         }
-        return bundled
+        return bundled?.isPhysical == true ? bundled : nil
     }
 }

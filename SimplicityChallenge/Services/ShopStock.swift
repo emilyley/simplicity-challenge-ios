@@ -15,14 +15,18 @@ actor ShopStock {
         let products = await ShopCatalog.shared.current()
         let house = ShopCatalog.houseDefault(in: products, on: date,
                                              remote: RemoteConfig.fallbackUpgrade, bundled: bundledFallback)
+        // Physical products only, before and after rolling a dated one to its newest edition.
         let options = (upgrade.chain + (house.map { [$0] } ?? []))
+            .filter(\.isPhysical)
             .compactMap { ShopCatalog.current($0, in: products, on: date) }
+            .filter(\.isPhysical)
         for option in options {
             // nil = couldn't tell: show it rather than guess.
             if await isAvailable(option.url) != false { return option }
         }
         // Shop unreachable for all of them: show the first current one. Nil only when every
-        // option is a past-year planner or calendar, so the row stays hidden.
+        // option is a past-year planner or calendar (or not a physical product), so the row
+        // stays hidden.
         return options.first
     }
 

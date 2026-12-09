@@ -29,6 +29,10 @@ BACKUPS = ROOT / "content" / "upgrade-backups.csv"
 CATALOG = ROOT / "content" / "shop-catalog.json"
 OUT = ROOT / "SimplicityChallenge" / "Resources" / "tasks.json"
 LEAD = "give yourself permission "
+# Task upgrades are always physical products (Emily, Dec 9): never these Shopify types,
+# and never a link that says printable or digital. The app applies the same rule.
+EXCLUDED_TYPES = {"printables", "digital planners", "gift cards"}
+EXCLUDED_WORDS = ("printable", "prinable", "digital")  # "prinable" is a real shop link
 
 # Order here is the order of the year. "start" = its season (for ordering and the
 # "best in" hint); packs can be started any day.
@@ -100,7 +104,16 @@ def main():
                                     for _, t in days]})
 
     # Sold-out backups: the app tries the day's product, then B, then C, then the house default.
-    catalog = {p["title"]: p for p in json.loads(CATALOG.read_text(encoding="utf-8"))}
+    catalog_list = json.loads(CATALOG.read_text(encoding="utf-8"))
+    catalog = {p["title"]: p for p in catalog_list}
+    types_by_url = {p["url"].rstrip("/").rsplit("/", 1)[-1]: p.get("type", "") for p in catalog_list}
+
+    def physical(up):
+        handle = up["url"].split("?")[0].rstrip("/").rsplit("/", 1)[-1].lower()
+        if types_by_url.get(handle, "").lower() in EXCLUDED_TYPES:
+            return False
+        return not any(w in handle for w in EXCLUDED_WORDS)
+
     def product(title, line):
         p = catalog.get(title)
         if not p:
@@ -134,6 +147,30 @@ def main():
                 t["up"]["alts"] = backups[name]
     if missing:
         print("note: no backups for", ", ".join(sorted(missing)))
+
+    # Physical products only. A printable day falls to its first physical backup (with that
+    # backup's own line); with none, the day has no upgrade until CONTENT swaps it.
+    if fallback and not physical(fallback):
+        raise SystemExit(f"House default must be a physical product, not {fallback['name']}")
+    dropped = []
+    def keep_physical(t, where):
+        up = t.get("up")
+        if not up:
+            return
+        chain = [u for u in [{k: v for k, v in up.items() if k != "alts"}] + up.get("alts", []) if physical(u)]
+        if len(chain) < 1 + len(up.get("alts", [])):
+            dropped.append(f"{where} ({up['name']})")
+        if not chain:
+            del t["up"]
+            return
+        t["up"] = {**chain[0], **({"alts": chain[1:]} if chain[1:] else {})}
+    for t in calendar:
+        keep_physical(t, "%d/%d" % (t["mo"], t["d"]))
+    for c in challenges:
+        for i, t in enumerate(c["days"], 1):
+            keep_physical(t, f"{c['name']} {i}")
+    if dropped:
+        print(f"note: left out {len(dropped)} printable/digital upgrades:", "; ".join(dropped))
 
     data = {"calendar": calendar, "challenges": challenges, "fallbackUpgrade": fallback}
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
