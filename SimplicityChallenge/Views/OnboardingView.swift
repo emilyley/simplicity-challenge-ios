@@ -31,9 +31,12 @@ private struct WelcomeStep: View {
                 SimplifiedLogo(height: 44)
                 GoldPill(text: "Viral on Instagram for 10 years")
                 ChallengeTitle(size: 44)
-                Text("Declutter in 15 minutes a day.")
-                    .font(Typeface.display(22))
+                Text("A new task every day, all year.\nEach takes 15 minutes or less and costs $0.")
+                    .font(Typeface.display(19))
                     .foregroundStyle(Palette.navy)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 22)
@@ -42,10 +45,12 @@ private struct WelcomeStep: View {
             .background(Palette.sky.ignoresSafeArea(edges: .top))
             .scallopedBottom(Palette.sky)
 
-            HStack(spacing: 10) {
-                PromiseTile(value: "365", label: "New tasks")
-                PromiseTile(value: "15", label: "Minutes")
-                PromiseTile(value: "$0", label: "Required")
+            HStack(spacing: 0) {       // infographic row (Emily, Dec 9)
+                PromiseStat(icon: "calendar.badge.checkmark", color: HappyStripe.all[1], value: "365", label: "New tasks")
+                Rectangle().fill(Palette.rule).frame(width: 1, height: 70)
+                PromiseStat(icon: "stopwatch", color: HappyStripe.all[5], value: "15", label: "Minutes")
+                Rectangle().fill(Palette.rule).frame(width: 1, height: 70)
+                PromiseStat(icon: "tag", color: HappyStripe.all[10], value: "$0", label: "Required")
             }
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 40)
@@ -60,23 +65,29 @@ private struct WelcomeStep: View {
     }
 }
 
-/// One of three matching promise tiles (same style as the finish screen's tile).
-private struct PromiseTile: View {
+/// One column of the welcome infographic: tinted circle with a line icon, number, caps label.
+private struct PromiseStat: View {
+    let icon: String
+    let color: Color
     let value: String
     let label: String
 
     var body: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: 6) {
+            Image(systemName: icon)
+                .font(.system(size: 26, weight: .light))
+                .foregroundStyle(color)
+                .frame(width: 58, height: 58)
+                .background(Circle().fill(color.tint(0.14)))
+                .padding(.bottom, 4)
             Text(value)
-                .font(Typeface.display(32))
+                .font(Typeface.label(20))
                 .foregroundStyle(Palette.navy)
             Eyebrow(label, color: Palette.navy, size: 9.5)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 14)
-        .background(Palette.sky)   // same blue as the scallop above
         .accessibilityElement(children: .combine)
     }
 }

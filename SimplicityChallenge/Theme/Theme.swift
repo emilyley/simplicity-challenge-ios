@@ -441,7 +441,7 @@ struct ChallengeTitle: View {
 
     var body: some View {
         (Text("The Simplicity Challenge")
-         + Text("®").font(Typeface.display(size * 0.18)).baselineOffset(size * 0.55))   // half size (Emily, Dec 9)
+         + Text("®").font(Typeface.display(size * 0.18)).baselineOffset(size * 0.34))   // half size, at the top right of the "e" (Emily, Dec 9)
             .font(Typeface.display(size))
             .foregroundStyle(color)
             .multilineTextAlignment(.center)
