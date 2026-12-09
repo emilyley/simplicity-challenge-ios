@@ -1,128 +1,177 @@
 import SwiftUI
 
-/// Challenges (screen 12): optional 10-day challenges, each its own little brand.
+/// Challenges (screen 12, approved Dec 9): optional 10-day packs, separate from the 365.
+/// Cream cards with a solid bar on top in the pack's color and a star (outline = not started,
+/// soft fill = in progress, solid = done). Navy Keep going, gold Start, outline Do it again.
 struct ChallengesView: View {
     @Environment(ContentLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
+    @Environment(AppRouter.self) private var router
+    @State private var path: [String] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Eyebrow("Want more?")
-                        Text("Challenges")
-                            .font(Typeface.display(Metrics.pageTitle))
-                            .foregroundStyle(Palette.navy)
-                        Text(AppConfig.challengesOnlyOnTheirDates
-                             ? "Ten quick tasks, one theme, built right into the calendar."
-                             : "Ten quick tasks, one theme. One a day or a few at once.")
-                            .font(Typeface.body(15))
-                            .foregroundStyle(Palette.inkSoft)
-                    }
+                VStack(alignment: .leading, spacing: 0) {
+                    Eyebrow("Want more?")
+                    Text("Challenges")
+                        .font(Typeface.display(Metrics.pageTitle))
+                        .foregroundStyle(Palette.navy)
+                        .padding(.top, 6)
+                    Text("Ten quick tasks, one theme.\nOne a day or a few at once.")
+                        .font(Typeface.body(15))
+                        .foregroundStyle(Palette.inkSoft)
+                        .lineSpacing(2)
+                        .padding(.top, 6)
 
                     let inProgress = library.challenges.filter { progress.isStarted($0) && !progress.isComplete($0) }
-                    let others = library.challenges.filter { !(progress.isStarted($0) && !progress.isComplete($0)) }
+                    let notStarted = library.challenges.filter { !progress.isStarted($0) && !progress.isComplete($0) }
+                    let completed = library.challenges.filter { progress.isComplete($0) }
 
-                    if !inProgress.isEmpty {
-                        Eyebrow("In progress")
-                        ForEach(inProgress) { challenge in
-                            NavigationLink(value: challenge.id) { ChallengeCard(challenge: challenge) }
-                                .buttonStyle(.plain)
-                        }
-                    }
-                    if !others.isEmpty {
-                        Eyebrow(AppConfig.challengesOnlyOnTheirDates ? "On the calendar" : "Start one anytime")
-                            .padding(.top, inProgress.isEmpty ? 0 : 4)
-                        ForEach(others) { challenge in
-                            NavigationLink(value: challenge.id) { ChallengeCard(challenge: challenge) }
-                                .buttonStyle(.plain)
-                        }
-                    }
+                    section("In progress", inProgress)
+                    section("Start one anytime", notStarted)
+                    section("Completed", completed)
+
                     Text("More challenges coming.")
                         .font(Typeface.body(13))
                         .foregroundStyle(Palette.gray)
                         .frame(maxWidth: .infinity)
-                        .padding(.top, 4)
+                        .padding(.top, 20)
                 }
                 .padding(.horizontal, Metrics.margin)
                 .padding(.top, 18)
-                .padding(.bottom, 32)
+                .padding(.bottom, 24)
             }
+            .scrollBounceBehavior(.basedOnSize)
             .background(Color.white)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { id in
                 ChallengeDetailView(challengeID: id)
             }
         }
+        // A pack sticker tapped on Me opens that pack here.
+        .onChange(of: router.openChallengeID) { _, id in
+            guard let id else { return }
+            path = [id]
+            router.openChallengeID = nil
+        }
+    }
+
+    @ViewBuilder
+    private func section(_ title: String, _ challenges: [Challenge]) -> some View {
+        if !challenges.isEmpty {
+            Eyebrow(title)
+                .padding(.top, 22)
+                .padding(.bottom, 12)
+            VStack(spacing: 14) {
+                ForEach(challenges) { challenge in
+                    ChallengeCard(challenge: challenge) { path.append(challenge.id) }
+                }
+            }
+        }
     }
 }
 
-/// A challenge card tinted in its own color, with a ribbon in its color on top.
+/// A pack card: cream, solid top bar, star, name, one line, and its button.
 struct ChallengeCard: View {
     let challenge: Challenge
+    var open: () -> Void
     @Environment(ProgressStore.self) private var progress
 
     var body: some View {
         let done = progress.doneDays(in: challenge)
-        let started = progress.isStarted(challenge)
         let complete = progress.isComplete(challenge)
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(challenge.name)
-                    .font(Typeface.display(24))
-                    .foregroundStyle(Palette.navy)
-                Text(subtitle(done: done, started: started, complete: complete))
-                    .font(Typeface.body(13))
-                    .foregroundStyle(challenge.ink)
-                if started && !complete {
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(.white)
-                            Capsule().fill(challenge.color)
-                                .frame(width: geo.size.width * CGFloat(done) / CGFloat(max(1, challenge.days.count)))
+        let started = progress.isStarted(challenge) && !complete
+        Button(action: open) {
+            HStack(spacing: 14) {
+                PackStar(color: challenge.color, state: complete ? .done : started ? .started : .notStarted, size: 22)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(challenge.name)
+                        .font(Typeface.display(24))
+                        .foregroundStyle(Palette.navy)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                    Text(subline(done: done, started: started, complete: complete))
+                        .font(Typeface.body(14))
+                        .foregroundStyle(Palette.inkSoft)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                    if started {
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                Rectangle().fill(.white)
+                                Rectangle().fill(Palette.brand)
+                                    .frame(width: geo.size.width * CGFloat(done) / CGFloat(max(1, challenge.days.count)))
+                            }
                         }
+                        .frame(height: 4)
+                        .padding(.top, 4)
                     }
-                    .frame(height: 4)
-                    .padding(.top, 6)
                 }
+                Spacer(minLength: 6)
+                actionPill(started: started, complete: complete)
             }
-            Spacer()
-            Text(complete ? "DONE" : started ? "KEEP GOING" : AppConfig.challengesOnlyOnTheirDates ? progress.startText(challenge).uppercased() : "START")
-                .font(Typeface.label(9))
-                .tracking(1.6)
-                .foregroundStyle(started && !complete ? .white : challenge.ink)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(started && !complete ? challenge.color : .white, in: Capsule())
+            .padding(.leading, 16)
+            .padding(.trailing, 18)
+            .padding(.top, 24)
+            .padding(.bottom, 18)
+            .background(Palette.cream)
+            .overlay(alignment: .top) { Rectangle().fill(challenge.color).frame(height: 8) }
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 18)
-        .padding(.bottom, 14)
-        .background(challenge.tint)
-        .overlay(alignment: .top) { Stripes(color: challenge.color).frame(height: 6) }
-        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
     }
 
-    private func subtitle(done: Int, started: Bool, complete: Bool) -> String {
-        if complete { return "All \(challenge.days.count) done" }
-        if AppConfig.challengesOnlyOnTheirDates {
-            switch progress.timing(challenge) {
-            case .upcoming: return "Starts \(progress.startText(challenge)) · \(challenge.blurb)"
-            case .running: return "\(done) of \(challenge.days.count) done"
-            case .ended: return "\(done) of \(challenge.days.count) done · back next year"
-            }
+    @ViewBuilder
+    private func actionPill(started: Bool, complete: Bool) -> some View {
+        if complete {
+            Button("Do it again") { progress.restart(challenge); open() }
+                .buttonStyle(PillButtonStyle(fill: Palette.brand, outline: true))
+        } else if started {
+            Button("Keep going", action: open)
+                .buttonStyle(PillButtonStyle(fill: Palette.brand))
+        } else {
+            Button("Start") { progress.start(challenge); open() }
+                .buttonStyle(PillButtonStyle(fill: Palette.gold))
         }
+    }
+
+    /// "Together March 1–10, or anytime" (months spelled out).
+    private func subline(done: Int, started: Bool, complete: Bool) -> String {
+        if complete { return "Done · resets January 1" }
         if started { return "\(done) of \(challenge.days.count) done" }
-        // Its "join everyone" opening date, as a hint only: it can be started any day.
-        return progress.timing(challenge) == .upcoming
-            ? "Opens \(progress.startText(challenge)) · start anytime"
-            : "Open now · \(challenge.blurb)"
+        let year = Calendar.current.component(.year, from: progress.today)
+        let first = challenge.firstDate(year: year)
+        let last = challenge.date(ofDay: challenge.days.count, year: year)
+        let month = first.formatted(.dateTime.month(.wide))
+        let d1 = Calendar.current.component(.day, from: first), d2 = Calendar.current.component(.day, from: last)
+        return "Together \(month) \(d1)–\(d2), or anytime"
     }
 }
 
-/// One challenge (screen 13): all 10 days. Anytime mode: all open, any order.
-/// Dates mode: each day opens on its date.
+/// The pack star: outline (not started), 30% fill (in progress), solid (done).
+struct PackStar: View {
+    enum Phase { case notStarted, started, done }
+    let color: Color
+    let state: Phase
+    var size: CGFloat = 22
+
+    var body: some View {
+        ZStack {
+            Image(systemName: "star.fill")
+                .foregroundStyle(state == .done ? color : state == .started ? color.opacity(0.3) : .clear)
+            if state != .done {
+                Image(systemName: "star").foregroundStyle(color)
+            }
+        }
+        .font(.system(size: size, weight: .light))
+        .accessibilityLabel(state == .done ? "Done" : state == .started ? "In progress" : "Not started")
+    }
+}
+
+/// One pack (screen 13): back button, all 10 days open, any order. Day numbers in the pack
+/// color; done days get a check, the rest a chevron.
 struct ChallengeDetailView: View {
     let challengeID: String
     @Environment(ContentLibrary.self) private var library
@@ -134,21 +183,24 @@ struct ChallengeDetailView: View {
     var body: some View {
         if let challenge = library.challenge(challengeID) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 0) {
+                    BackCircleButton { dismiss() }
+                        .padding(.bottom, 18)
                     Eyebrow("\(challenge.days.count) days · \(progress.doneDays(in: challenge)) done", color: challenge.ink)
                     Text(challenge.name)
-                        .font(Typeface.display(30))
+                        .font(Typeface.display(34))
                         .foregroundStyle(Palette.navy)
+                        .padding(.top, 6)
                     Text("\(challenge.blurb.prefix(1).uppercased() + challenge.blurb.dropFirst()). "
                          + (AppConfig.challengesOnlyOnTheirDates ? "One a day from \(progress.startText(challenge))." : "Any order, any pace."))
                         .font(Typeface.body(15))
                         .foregroundStyle(Palette.inkSoft)
-                        .padding(.bottom, 12)
+                        .padding(.top, 4)
+                        .padding(.bottom, 10)
                     ForEach(1...max(1, challenge.days.count), id: \.self) { day in
                         let ref = progress.ref(challenge, day: day)
                         if progress.isOpen(challenge, day: day) {
-                            let done = progress.isDone(challenge, day: day)
-                            TaskRow(ref: ref, number: day, done: done, detail: done ? "Done" : "Day \(day)") {
+                            TaskRow(ref: ref, number: day, done: progress.isDone(challenge, day: day), detail: "Day \(day)") {
                                 progress.start(challenge)
                                 openDay = ref
                             }
@@ -159,11 +211,12 @@ struct ChallengeDetailView: View {
                     }
                 }
                 .padding(.horizontal, Metrics.margin)
-                .padding(.top, 28)
-                .padding(.bottom, 32)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
+            .scrollBounceBehavior(.basedOnSize)
             .background(Color.white)
-            .overlay(alignment: .top) { Stripes(color: challenge.color).frame(height: 6).ignoresSafeArea(edges: .top) }
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(item: $openDay) { ref in
                 TaskDetailSheet(ref: ref)
             }
@@ -194,7 +247,7 @@ struct LockedDayRow: View {
             Text(String(format: "%02d", day))
                 .font(Typeface.display(22))
                 .foregroundStyle(color.opacity(0.45))
-                .frame(width: 34, alignment: .leading)
+                .frame(width: 30, alignment: .leading)
             Text("Opens \(opens.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
                 .font(Typeface.body(15))
                 .foregroundStyle(Palette.gray)
@@ -208,7 +261,8 @@ struct LockedDayRow: View {
     }
 }
 
-/// Finished all 10 (screen 14).
+/// Finished all 10 (screen 14): the pack's sticker sticks down inside the confetti, one
+/// tile, the treat-yourself coupon, Share, and a gold Close.
 struct ChallengeCompleteSheet: View {
     let challengeID: String
     @Environment(ContentLibrary.self) private var library
@@ -217,46 +271,126 @@ struct ChallengeCompleteSheet: View {
 
     var body: some View {
         if let challenge = library.challenge(challengeID) {
-            let next = library.challenges.drop { $0.id != challenge.id }.dropFirst().first ?? library.challenges.first { $0.id != challenge.id }
-            VStack(spacing: 14) {
+            VStack(spacing: 0) {
                 ZStack {
-                    Confetti().frame(width: 150, height: 96)
-                    Pineapple(height: 40)
+                    ConfettiBurst().frame(width: 190, height: 122)
+                    if let sticker = Sticker.forPack(challenge.id) {
+                        StickDown { StickerView(sticker: sticker, earned: true, size: 88) }
+                    }
                 }
-                Eyebrow("\(challenge.name) · \(challenge.days.count) days", color: challenge.ink)
+                .frame(height: 130)
+                Eyebrow("\(challenge.name) · \(challenge.days.count) days", color: Palette.gold)
+                    .padding(.top, 12)
                 Text("\(challenge.name): done!")
                     .font(Typeface.display(Metrics.heroTitle))
                     .foregroundStyle(Palette.navy)
                     .multilineTextAlignment(.center)
-                Text("Look at everything you checked off. Your home is lighter for it, one drawer at a time.")
+                    .padding(.top, 14)
+                Text("Ten days, ten tasks, all checked off.\nThis is what simplicity feels like.")
                     .font(Typeface.body(15))
                     .foregroundStyle(Palette.inkSoft)
                     .multilineTextAlignment(.center)
-                HStack(spacing: 10) {
-                    StatTile(value: challenge.days.count, label: "Tasks done")
-                    StatTile(value: challenge.totalMinutes, label: "Minutes")
+                    .lineSpacing(2)
+                    .padding(.top, 12)
+                StatTile(value: challenge.days.count, label: "Tasks done")
+                    .padding(.top, 20)
+                CouponTicket {
+                    openURL(AppConfig.challengeCouponURL.appTracked(campaign: "challenge-done", content: challenge.id))
                 }
-                .padding(.top, 6)
-                if let next {
-                    Text("Next up: \(next.name)?")
-                        .font(Typeface.hand(26))
-                        .foregroundStyle(Palette.cobalt)
-                }
+                .padding(.top, 14)
                 ShareLink(item: AppConfig.appStoreURL,
                           message: Text("I just finished \(challenge.name) on The Simplicity Challenge®. Join me!")) {
                     Text("Share my challenge")
                 }
                 .buttonStyle(PrimaryButtonStyle())
+                .padding(.top, 20)
                 Button("Close") { dismiss() }
-                    .buttonStyle(OutlineButtonStyle())
-                (Text("Treat yourself for finishing. ") + Text("Shop Simplified ›").foregroundStyle(Palette.cobalt))
-                    .font(Typeface.body(13))
-                    .foregroundStyle(Palette.gray)
-                    .onTapGesture { openURL(AppConfig.shopURL.appTracked(campaign: "challenge-done")) }
+                    .buttonStyle(OutlineButtonStyle(color: Palette.gold, tall: true))
+                    .padding(.top, 12)
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, Metrics.margin)
-            .padding(.top, 36)
+            .padding(.top, 30)
             .presentationDragIndicator(.visible)
         }
+    }
+}
+
+/// The sticker drops in, turns straight and presses down onto the page.
+struct StickDown<Content: View>: View {
+    @ViewBuilder let content: Content
+    @State private var down = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        content
+            .scaleEffect(down ? 1 : 1.5)
+            .rotationEffect(.degrees(down ? 0 : -14))
+            .offset(y: down ? 0 : -18)
+            .opacity(down ? 1 : 0)
+            .onAppear {
+                if reduceMotion { down = true; return }
+                withAnimation(.spring(response: 0.5, dampingFraction: 0.68).delay(0.15)) { down = true }
+            }
+    }
+}
+
+/// The treat-yourself coupon: a notched ticket with a dashed perforation and a small Shop button.
+struct CouponTicket: View {
+    var shop: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("WE'RE SO PROUD OF YOU")
+                    .font(Typeface.label(9.5))
+                    .tracking(1.5)
+                    .foregroundStyle(Palette.gold)
+                Text("10% off")
+                    .font(Typeface.display(30))
+                    .foregroundStyle(Palette.navy)
+                Text("CODE: \(AppConfig.challengeCouponCode)")
+                    .font(Typeface.label(10))
+                    .tracking(1.2)
+                    .foregroundStyle(Palette.inkSoft)
+                    .textSelection(.enabled)
+            }
+            .padding(.leading, 24)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            VLine()
+                .stroke(.white, style: StrokeStyle(lineWidth: 2, dash: [4, 4]))
+                .frame(width: 2)
+            Button("Shop", action: shop)
+                .buttonStyle(PillButtonStyle(fill: Palette.brand))
+                .padding(.leading, 16)
+                .padding(.trailing, 22)
+        }
+        .background(Palette.carolina.tint(0.22))
+        .mask(TicketShape(notch: 10).fill(style: FillStyle(eoFill: true)))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("10% off, code \(AppConfig.challengeCouponCode)")
+    }
+}
+
+/// A rectangle with a half-circle notch cut from the middle of each side.
+struct TicketShape: Shape {
+    var notch: CGFloat
+
+    func path(in r: CGRect) -> Path {
+        var p = Path(r)
+        p.addEllipse(in: CGRect(x: r.minX - notch, y: r.midY - notch, width: notch * 2, height: notch * 2))
+        p.addEllipse(in: CGRect(x: r.maxX - notch, y: r.midY - notch, width: notch * 2, height: notch * 2))
+        return p
+    }
+}
+
+/// A vertical line down the middle of its frame (the coupon's perforation).
+struct VLine: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.midX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.midX, y: r.maxY))
+        return p
     }
 }

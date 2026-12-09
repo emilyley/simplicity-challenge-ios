@@ -4,13 +4,16 @@ The native iPhone app for The Simplicity Challenge® by Simplified. One task a d
 
 ## What's in it
 
+Design approved Dec 9, 2026 (build 4). Each day has its own Happy Stripe color (12 colors in rainbow order, Jan 1 = navy).
+
 - **Launch**: the logo and a week of checks in the daily colors.
-- **First launch**: Welcome (1 task, 15 minutes, $0) and a reminder time.
-- **Day 1 is free**: a real task before any payment, then the free week offer. "Not now" shows a calm locked Today, no pop-ups.
-- **Today**: the task for today's date, the same for everyone (a fixed 365-day calendar; Feb 29 only in leap years). The small label comes from the calendar ("Simplicity Challenge", "Spring Cleaning · Day 3"). Save for later, an optional 15-minute timer, and an optional product upgrade under the buttons. After it's done: a cheer, tomorrow's task offered early ("Do it now", if switched on), plus Share to Stories.
-- **My Tasks**: done, streak and minutes, saved tasks, and every day's task since you started, all open.
-- **Challenges**: 10-day challenges (Spring Cleaning Mar 1, Summer Prep Jun 1, Back to School Aug 1, Holiday Prep Dec 1). They're on the calendar on those dates, and (switch) people can also start any of them anytime, any order. A celebration when all 10 are done.
-- **Me**: membership, reminder time, streak on/off, pause (1 week, 1 month or until I'm ready), iCloud sync, Shop Simplified, invite a friend.
+- **First launch**: Welcome (365 new tasks, 15 minutes, $0 required), an optional first name ("Hi, Emily" on Me), and a reminder time.
+- **Day 1 is free**: a real task (in medium pink) before any payment, then the free week offer. "Not now" shows a calm locked Today, no pop-ups.
+- **Today**: the task for today's date, the same for everyone (a fixed 365-day calendar; Feb 29 only in leap years). Mark it done, Save for later and a 15-minute timer, with the product strip (navy Shop button) pinned above the tabs. Long tasks get a slightly tighter card so every day fits with no scrolling. After it's done: confetti, "Look at you go.", Share to Stories (an all-navy story card) and "Catch up in My Tasks". Tomorrow stays locked.
+- **My Tasks**: two lists, "Saved for later" (anything not done since you joined) and "Done", oldest first.
+- **Challenges**: four 10-day packs, separate from the 365 (Holiday Prep pink, Spring Cleaning chartreuse, Summer Prep carolina, Back to School azure). "Together March 1–10, or anytime". Finishing one sticks its sticker into your book and shows the TREATYOURSELF10 coupon (10% off, once per customer, 2027). Finished packs reset on January 1 ("Do it again" anytime).
+- **Me**: the sticker book. 12 stickers earned automatically: first task, 7/30/100-day streaks, 10 tasks, two secret fun days (National Pineapple Day Jun 27, National Simplicity Day Jul 12; the day or the next), 2027 Wrapped (coming with the year in review), and one per pack. Settings and Membership below.
+- **Settings**: Shop Simplified, membership, reminder time, streak on/off, pause (1 week, 1 month or until I'm ready), iCloud sync, your name, invite a friend, Follow @simplified, Help (Ask Simplified). Preview tools at the bottom in TestFlight builds.
 - **Welcome back** after 3+ days away: "no catching up required."
 
 The screen-by-screen design lives on the screen map board (ask Claude for the link).

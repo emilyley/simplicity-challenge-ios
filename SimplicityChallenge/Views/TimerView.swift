@@ -37,14 +37,14 @@ struct TimerView: View {
                     .foregroundStyle(Palette.navy)
                     .multilineTextAlignment(.center)
                 ZStack {
-                    Circle().stroke(Palette.sky, lineWidth: 10)
+                    Circle().stroke(Palette.brand.tint(0.10), lineWidth: 10)
                     Circle()
                         .trim(from: 0, to: remaining / total)
-                        .stroke(library.color(ref), style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                        .stroke(Palette.brand, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     VStack(spacing: 2) {
                         Text(timeString)
-                            .font(Typeface.display(52))
+                            .font(Typeface.display(44))
                             .foregroundStyle(Palette.navy)
                             .monospacedDigit()
                         Eyebrow("left", color: Palette.gray, size: 10)
@@ -54,9 +54,9 @@ struct TimerView: View {
                 .padding(.vertical, 12)
                 HStack(spacing: Metrics.buttonGap) {
                     Button(toggleTitle) { toggle() }
-                        .buttonStyle(OutlineButtonStyle())
+                        .buttonStyle(TintButtonStyle(color: Palette.brand))
                     Button("Done early!") { finish() }
-                        .buttonStyle(SmallFilledButtonStyle(fill: Palette.done))
+                        .buttonStyle(SmallFilledButtonStyle(fill: Palette.brand))
                 }
                 Text("A gentle buzz at 0:00. Your screen stays awake.")
                     .font(Typeface.body(13))

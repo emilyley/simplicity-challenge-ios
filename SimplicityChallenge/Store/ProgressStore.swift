@@ -30,6 +30,12 @@ struct ProgressData: Codable {
     var modified = Date.distantPast
     /// Test builds only: pretend today is N days away.
     var previewDayOffset = 0
+    /// Stickers earned (Sticker.id). Once earned, kept for good.
+    var stickers: [String] = []
+    /// Optional, from setup: "Hi, Emily" on Me.
+    var firstName: String?
+    /// The year challenge packs were last reset (they reset on January 1).
+    var packYear = 0
 
     init() {}
 
@@ -56,6 +62,9 @@ struct ProgressData: Codable {
         declinedFreeWeek = try c.decodeIfPresent(Bool.self, forKey: .declinedFreeWeek) ?? d.declinedFreeWeek
         modified = try c.decodeIfPresent(Date.self, forKey: .modified) ?? d.modified
         previewDayOffset = try c.decodeIfPresent(Int.self, forKey: .previewDayOffset) ?? d.previewDayOffset
+        stickers = try c.decodeIfPresent([String].self, forKey: .stickers) ?? d.stickers
+        firstName = try c.decodeIfPresent(String.self, forKey: .firstName)
+        packYear = try c.decodeIfPresent(Int.self, forKey: .packYear) ?? d.packYear
     }
 }
 
@@ -388,6 +397,85 @@ final class ProgressStore {
         resume()
         return true
     }
+
+    // MARK: Packs reset on January 1
+
+    /// Clears a pack's days so it can be done again ("Do it again").
+    func restart(_ challenge: Challenge) {
+        let keys = (1...max(1, challenge.days.count)).map { TaskRef.challenge(challenge.id, $0).key }
+        let id = challenge.id
+        update { d in
+            for k in keys { d.done[k] = nil; d.saved[k] = nil }
+            d.startedChallenges[id] = nil
+            d.celebratedChallenges.removeAll { $0 == id }
+        }
+    }
+
+    /// Call when the app opens: in a new year, finished packs start fresh ("Done · resets
+    /// January 1"). Their stickers stay earned.
+    func resetPacksForNewYear(_ library: ContentLibrary) {
+        let year = cal.component(.year, from: today)
+        guard data.packYear != year else { return }
+        if data.packYear != 0 {
+            for c in library.challenges where isComplete(c) { restart(c) }
+        }
+        update { $0.packYear = year }
+    }
+
+    // MARK: Stickers
+
+    /// Longest run of days in a row with something checked off (paused days never break it).
+    var bestStreak: Int {
+        let datedDone = data.done.keys.compactMap { key -> String? in
+            if case .dated(let day)? = Self.ref(from: key) { return day }
+            return nil
+        }
+        let days = Set(data.done.values.map { DayKey.string(from: $0) } + datedDone)
+            .compactMap { DayKey.date(from: $0) }
+            .sorted()
+        guard var day = days.first, let last = days.last else { return 0 }
+        let set = Set(days.map { DayKey.string(from: $0) })
+        var best = 0, run = 0
+        while day <= last {
+            if set.contains(DayKey.string(from: day)) { run += 1; best = max(best, run) }
+            else if !wasPaused(on: day) { run = 0 }
+            guard let next = cal.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        return best
+    }
+
+    /// A fun-day task counts if it was done on its day or the next (grace day, Emily Dec 9).
+    private func doneOnFunDay(month: Int, day: Int) -> Bool {
+        data.done.contains { key, when in
+            guard case .dated(let k)? = Self.ref(from: key), let date = DayKey.date(from: k) else { return false }
+            let c = cal.dateComponents([.month, .day], from: date)
+            guard c.month == month, c.day == day else { return false }
+            let lag = cal.dateComponents([.day], from: date, to: cal.startOfDay(for: when)).day ?? 99
+            return lag >= 0 && lag <= AppConfig.funDayGraceDays
+        }
+    }
+
+    /// Adds any stickers just earned. Never takes one away.
+    func refreshStickers(_ library: ContentLibrary) {
+        var earned: [Sticker] = []
+        if doneCount >= 1 { earned.append(.firstTask) }
+        let best = max(bestStreak, streak)
+        if best >= 7 { earned.append(.days7) }
+        if best >= 30 { earned.append(.days30) }
+        if best >= 100 { earned.append(.days100) }
+        if doneCount >= 10 { earned.append(.tasks10) }
+        if doneOnFunDay(month: 6, day: 27) { earned.append(.pineappleDay) }
+        if doneOnFunDay(month: 7, day: 12) { earned.append(.simplicityDay) }
+        for c in library.challenges where isComplete(c) {
+            if let s = Sticker.forPack(c.id) { earned.append(s) }
+        }
+        let new = earned.map(\.rawValue).filter { !data.stickers.contains($0) }
+        guard !new.isEmpty else { return }
+        update { $0.stickers.append(contentsOf: new) }
+    }
+
+    func hasSticker(_ s: Sticker) -> Bool { data.stickers.contains(s.rawValue) }
 
     func resetAll() {
         update { d in d = ProgressData() }

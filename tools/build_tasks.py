@@ -36,23 +36,25 @@ EXCLUDED_WORDS = ("printable", "prinable", "digital", "frame-tv", "tv-art", "tum
 # Printful (print-on-demand) items never show either (Emily, Dec 9). shop-catalog.json marks
 # them "fulfilledBy": "printful", from the Shopify tag "printful". The app also checks the tag live.
 
+# Pack colors (approved Dec 9): Spring Chartreuse, Summer Carolina, BTS Azure, Holiday Medium Pink.
 # Order here is the order of the year. "start" = its season (for ordering and the
 # "best in" hint); packs can be started any day.
 CHALLENGES = [
     {"id": "spring", "name": "Spring Cleaning", "blurb": "closets and fresh air",
-     "color": "14796B", "tint": "D0E6E3", "ink": "14796B", "start": [3, 1]},
+     "color": "A2CF5F", "tint": "F1F8E7", "ink": "A2CF5F", "start": [3, 1]},
     {"id": "summer", "name": "Summer Prep", "blurb": "beach bags to the fridge",
-     "color": "E0D470", "tint": "F6F2D3", "ink": "7A6F16", "start": [6, 1]},
+     "color": "94CBE9", "tint": "EFF7FC", "ink": "94CBE9", "start": [6, 1]},
     {"id": "school", "name": "Back to School", "blurb": "get the family ready",
-     "color": "022857", "tint": "E6EDF8", "ink": "022857", "start": [8, 1]},
+     "color": "1280BC", "tint": "E7F2F8", "ink": "1280BC", "start": [8, 1]},
     {"id": "holiday", "name": "Holiday Prep", "blurb": "simplify the season",
-     "color": "A33F63", "tint": "FAD8E6", "ink": "A33F63", "start": [12, 1]},
+     "color": "F49CC3", "tint": "FEF5F9", "ink": "F49CC3", "start": [12, 1]},
 ]
 
 # Column positions (A = 0).
 MONTH, DAY, LABEL, TASK, MINUTES, PERM, WHY = 1, 2, 3, 4, 5, 7, 8
 STEPS = range(9, 15)            # J..O
 UP_COPY, UP_NAME, UP_URL, UP_IMG = 15, 16, 17, 18   # P..S
+DONE_LINE = 24                  # Y: "Edited my holiday decor" for the story card (X is not read)
 
 
 def cell(row, i):
@@ -76,6 +78,8 @@ def task(row):
         t["p"] = perm
     if cell(row, WHY):
         t["why"] = cell(row, WHY)
+    if cell(row, DONE_LINE):
+        t["dn"] = cell(row, DONE_LINE)
     if cell(row, UP_COPY) and cell(row, UP_URL):
         t["up"] = {"copy": cell(row, UP_COPY), "name": cell(row, UP_NAME),
                    "url": cell(row, UP_URL), "img": cell(row, UP_IMG)}

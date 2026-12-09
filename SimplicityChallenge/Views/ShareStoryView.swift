@@ -16,33 +16,27 @@ struct ShareStorySheet: View {
     @State private var status: String?
 
     var body: some View {
+        let task = library.task(ref)
         let card = StoryCard(
             label: storyLabel,
-            title: library.task(ref).title.noWidow,
-            line: "15 minutes. Done and dusted.",
-            streak: progress.data.streaksOn ? progress.streak : 0,
-            color: library.color(ref)
+            title: (task.doneLine ?? task.title).noWidow,
+            streak: progress.data.streaksOn ? progress.streak : 0
         )
-        VStack(spacing: 14) {
+        VStack(spacing: 16) {
             Eyebrow("Share your win", color: Palette.gold)
                 .padding(.top, 30)
             card
-                .frame(width: 224, height: 398)
+                .frame(width: 252, height: 448)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .shadow(color: Palette.navy.opacity(0.3), radius: 16, y: 10)
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.rule, lineWidth: 1))
-            VStack(spacing: Metrics.buttonGap) {
-                Button("Share to Instagram Stories") { Task { await shareToInstagram(card) } }
-                    .buttonStyle(PrimaryButtonStyle())
-                Button("Save to Photos") { Task { await saveOnly(card) } }
-                    .buttonStyle(OutlineButtonStyle())
-            }
-            .padding(.top, 6)
-            Text(status ?? "We'll copy your App Store link for a link sticker.")
-                .font(Typeface.body(13))
-                .foregroundStyle(status == nil ? Palette.gray : Palette.doneDeep)
+                .shadow(color: Palette.navy.opacity(0.45), radius: 17, y: 14)
+            Button("Share to Instagram Stories") { Task { await shareToInstagram(card) } }
+                .buttonStyle(PrimaryButtonStyle())
+                .padding(.top, 6)
+            Text(status ?? "We'll copy the App Store link, so you can add\na link sticker for friends.")
+                .font(Typeface.body(12.5))
+                .foregroundStyle(status == nil ? Palette.gray : Palette.brand)
                 .multilineTextAlignment(.center)
-            Spacer()
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, Metrics.margin)
         .presentationDragIndicator(.visible)
@@ -54,16 +48,14 @@ struct ShareStorySheet: View {
         }
     }
 
-    /// "Day 4 · done" like the approved card; the date when the day has no number.
+    /// "Day 4 · done": the challenge day, or the day of the year for a daily task.
     private var storyLabel: String {
         switch ref {
         case .dated:
-            if let range = library.label(ref).range(of: #"Day \d+"#, options: .regularExpression) {
-                "\(library.label(ref)[range]) · done"
-            } else {
-                "\(ref.date?.formatted(.dateTime.month(.abbreviated).day()) ?? "Today") · done"
-            }
-        case .challenge(_, let day): "Day \(day) · done"
+            let date = ref.date ?? progress.today
+            return "Day \(Calendar.current.ordinality(of: .day, in: .year, for: date) ?? 1) · done"
+        case .challenge(_, let day):
+            return "Day \(day) · done"
         }
     }
 
@@ -158,82 +150,65 @@ private struct ShareFallback: View {
     }
 }
 
-/// The story card itself (approved design, screen map "Share to Stories"): scalloped blue
-/// header with the logo, the check in the day's color inside the confetti ring, the label in
-/// the day's color, the task, a playful line, the streak pill, a stripe band in the day's
-/// color, then the navy "Join me" footer.
+/// The story card (approved Dec 9, screen 8b): all navy, no logo. The app-icon check, a gold
+/// hairline label, the task in white Butler (past tense, first person), the streak pill, then
+/// "Join me on The Simplicity Challenge®" and a quiet @simplified. Instagram's safe zones (top
+/// 15%, bottom 20%) stay empty, which leaves room for a link sticker.
 struct StoryCard: View {
     let label: String
     let title: String
-    let line: String
     let streak: Int
-    let color: Color
 
     var body: some View {
         GeometryReader { geo in
-            let k = geo.size.width / 224   // designed at 224 wide; scales to any size
+            let k = geo.size.width / 252   // designed at 252 × 448; scales to story size
             VStack(spacing: 0) {
-                SimplifiedLogo(height: 12 * k)
-                    .padding(.top, 20 * k)
-                    .padding(.bottom, 30 * k)
-                    .frame(maxWidth: .infinity)
-                    .background(Palette.sky)
-                    .scallopedBottom(Palette.sky, radius: 5.7 * k)
-                ZStack {
-                    Confetti(settled: true, dot: 4 * k)
-                        .frame(width: 118 * k, height: 118 * k)
-                    Circle()
-                        .fill(color)
-                        .frame(width: 60 * k, height: 60 * k)
-                        .overlay(Image(systemName: "checkmark").font(.system(size: 26 * k, weight: .bold)).foregroundStyle(.white))
+                IconCheck(size: 90 * k)
+                    .padding(.top, 78 * k)
+                HStack(spacing: 8 * k) {
+                    Rectangle().fill(Color(hex: 0xC9A24A)).frame(width: 22 * k, height: max(1, k))
+                    Eyebrow(label, color: Color(hex: 0xD9B860), size: 8.5 * k)
+                    Rectangle().fill(Color(hex: 0xC9A24A)).frame(width: 22 * k, height: max(1, k))
                 }
-                .padding(.top, 2 * k)   // top dot clears the scallops
-                Eyebrow(label, color: color, size: 8 * k)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 14 * k)
+                .padding(.top, 16 * k)
                 Text(title)
-                    .font(Typeface.display(25 * k))
-                    .foregroundStyle(Palette.navy)
+                    .font(Typeface.display(24 * k))
+                    .lineSpacing(-1 * k)
+                    .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
                     .minimumScaleFactor(0.8)
-                    .padding(.horizontal, 18 * k)
-                    .padding(.top, 6 * k)
-                Text(line)
-                    .font(Typeface.permission(11.5 * k))
-                    .foregroundStyle(Palette.inkSoft)
-                    .padding(.top, 8 * k)
+                    .padding(.horizontal, 20 * k)
+                    .padding(.top, 11 * k)
                 if streak > 0 {
-                    Text("♥ \(streak) DAY STREAK")
-                        .font(Typeface.label(7.5 * k))
-                        .tracking(0.75 * k)
-                        .foregroundStyle(Palette.doneDeep)
-                        .padding(.horizontal, 10 * k)
-                        .padding(.vertical, 5 * k)
-                        .background(Palette.doneSoft, in: Capsule())
-                        .padding(.top, 12 * k)
+                    HStack(spacing: 4 * k) {
+                        Image(systemName: "trophy.fill").font(.system(size: 8 * k))
+                        Text("\(streak) DAY STREAK")
+                    }
+                    .font(Typeface.label(8 * k))
+                    .tracking(0.8 * k)
+                    .foregroundStyle(Palette.goldInk)
+                    .padding(.horizontal, 9 * k)
+                    .padding(.vertical, 6 * k)
+                    .background(Palette.goldSoft, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color(hex: 0xC9A24A), lineWidth: 1.5 * k))
+                    .padding(.top, 14 * k)
                 }
-                Spacer(minLength: 8 * k)
-                Stripes(color: color, line: 1.5 * k, gap: 1.5 * k)   // equal lines and gaps
-                    .frame(height: 7 * k)
-                VStack(spacing: 5 * k) {
-                    (Text("Join me on\nThe Simplicity Challenge")
-                     + Text("®").font(Typeface.display(7 * k)).baselineOffset(6 * k))
-                        .font(Typeface.display(14 * k))
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(.white)
-                    Text("ONE 15-MIN TASK A DAY · APP STORE")
-                        .font(Typeface.label(6.5 * k))
-                        .tracking(1.2 * k)
-                        .foregroundStyle(Palette.carolina)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 13 * k)
-                .padding(.bottom, 14 * k)
-                .background(Palette.navy)
+                (Text("Join me on\nThe Simplicity Challenge")
+                 + Text("®").font(Typeface.display(7 * k)).baselineOffset(6 * k))
+                    .font(Typeface.display(13.5 * k))
+                    .lineSpacing(2 * k)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Color(hex: 0xC9DFF0))
+                    .padding(.top, 18 * k)
+                Text("@simplified")
+                    .font(Typeface.body(9 * k))
+                    .foregroundStyle(Color(hex: 0x8FB3D3))
+                    .padding(.top, 8 * k)
+                Spacer(minLength: 0)   // the bottom 20% stays empty for a link sticker
             }
             .frame(width: geo.size.width, height: geo.size.height)
-            .background(Color.white)
+            .background(Palette.brand)
         }
     }
 }

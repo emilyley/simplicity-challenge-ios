@@ -1,81 +1,108 @@
 import SwiftUI
 
-/// The task card: colored ribbon on top, chips, title, numbered steps, permission line,
-/// and a scalloped bottom edge.
+/// The daily task card (approved Dec 9): a stripe top in the task's color, a 10% wash of it,
+/// chips, the task in Butler, bullet steps in Helvetica, and a post-it peel at the bottom right.
+/// Square corners. With `fill`, the card grows to fill the space it's given (Today).
 struct TaskCard: View {
     let task: TaskItem
     let color: Color
-    var titleSize: CGFloat = 27
+    var titleSize: CGFloat = 29
+    var fill = false
+    /// Long tasks only: 2 pt smaller title and closer steps, so every day fits one screen.
+    var compact = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 6) {
-                Chip("\(task.minutes) min")
-                Chip("$0")
-            }
-            Text(task.title.noWidow)
-                .font(Typeface.display(titleSize))
-                .foregroundStyle(Palette.navy)
-                .lineSpacing(-2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 4)   // breathing room under the chips
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(Array(task.steps.enumerated()), id: \.offset) { i, step in
-                    StepRow(number: i + 1, text: step)
+        let wash = color.tint(0.10)
+        VStack(alignment: .leading, spacing: 0) {
+            Stripes(color: color).frame(height: 5)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 6) {
+                    Chip("\(task.minutes) min")
+                    Chip("$0")
                 }
+                Text(task.title.noWidow)
+                    .font(Typeface.display(compact ? titleSize - 2 : titleSize))
+                    .foregroundStyle(Palette.navy)
+                    .lineSpacing(-1)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, compact ? 4 : 6)
+                    .padding(.bottom, compact ? 0 : 2)
+                VStack(alignment: .leading, spacing: compact ? 7 : 9) {
+                    ForEach(Array(bullets.enumerated()), id: \.offset) { _, step in
+                        StepRow(text: step)
+                    }
+                }
+                .padding(.leading, 8)
+                if fill { Spacer(minLength: 0) }
             }
-            if let permission = task.permission {
-                PermissionText(permission: permission)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 11)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 8))
-            }
+            .padding(.horizontal, 18)
+            .padding(.top, compact ? 13 : 15)
+            .padding(.bottom, compact ? 22 : 24)   // the peel sits in this corner
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 18)       // tightened 2026-12-06 so long days fit with no scrolling
-        .padding(.bottom, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.paper)
-        .overlay(alignment: .top) {
-            Stripes(color: color).frame(height: 6)
-        }
-        .scallopedBottom(Palette.paper)
-        .padding(.bottom, 10)
+        .frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil, alignment: .topLeading)
+        .background(wash)
+        .overlay(alignment: .bottomTrailing) { Peel(card: wash, color: color) }
         .accessibilityElement(children: .combine)
+    }
+
+    /// The steps, then (until the content rewrite folds it into the steps) the
+    /// "Give yourself permission" line as the last bullet.
+    private var bullets: [String] {
+        guard let p = task.permission, !p.isEmpty else { return task.steps }
+        return task.steps + ["Give yourself permission " + p]
     }
 }
 
+/// Bottom-right folded corner: a slightly darker shade of the card, no shadow.
+struct Peel: View {
+    let card: Color
+    let color: Color
+    var size: CGFloat = 22
+
+    var body: some View {
+        ZStack {
+            Triangle(upperLeft: false).fill(.white)
+            Triangle(upperLeft: true).fill(card.mix(with: color, keep: 0.72))
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+
+    private struct Triangle: Shape {
+        let upperLeft: Bool
+        func path(in r: CGRect) -> Path {
+            var p = Path()
+            if upperLeft {
+                p.move(to: CGPoint(x: r.minX, y: r.minY))
+                p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+                p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+            } else {
+                p.move(to: CGPoint(x: r.maxX, y: r.minY))
+                p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+                p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+            }
+            p.closeSubpath()
+            return p
+        }
+    }
+}
+
+/// One step: a small round bullet and the text in Helvetica.
 struct StepRow: View {
-    let number: Int
     let text: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Text("\(number)")
-                .font(Typeface.display(13, regular: true))
-                .foregroundStyle(Palette.inkSoft)
-                .frame(width: 22, height: 22)
-                .overlay(Circle().stroke(Palette.french, lineWidth: 1))
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
+            Circle()
+                .fill(Palette.navy)
+                .frame(width: 5, height: 5)
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 3.2 }   // centered on the first line's small letters
             Text(text.noWidow)
-                .font(Typeface.body(16))
-                .padding(.top, 1)
+                .font(Typeface.body(15.5))
+                .lineSpacing(4)
                 .foregroundStyle(Palette.navy)
                 .fixedSize(horizontal: false, vertical: true)
         }
-    }
-}
-
-/// "Give yourself permission" in medium weight, then the line in Georgia italic. No box label.
-struct PermissionText: View {
-    let permission: String
-
-    var body: some View {
-        (Text("Give yourself permission ").font(Typeface.body(15, medium: true))
-         + Text(permission.noWidow).font(Typeface.permission(15)))
-            .foregroundStyle(Palette.navy)
-            .lineSpacing(2)
-            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -84,6 +111,8 @@ struct TaskButtons: View {
     let ref: TaskRef
     let color: Color
     var showSave = true
+    /// The free first task: "Save for later" goes on to the free week instead.
+    var onSaveInstead: (() -> Void)? = nil
     var onDone: () -> Void
 
     @Environment(ContentLibrary.self) private var library
@@ -92,24 +121,28 @@ struct TaskButtons: View {
 
     var body: some View {
         VStack(spacing: Metrics.buttonGap) {
+          if progress.isDone(ref) && showSave {
+            // An old task already checked off (from My Tasks or a challenge).
+            Button("Mark as not done") { progress.undo(ref) }
+                .buttonStyle(OutlineButtonStyle(color: color, tall: true))
+          } else {
             Button("Mark it done") { finish() }
                 .buttonStyle(PrimaryButtonStyle(fill: color))
+            // Save for later and the timer share one line, on the free first task too (Dec 9).
             HStack(spacing: Metrics.buttonGap) {
-                if showSave {
-                    let saveTitle: String = progress.isSaved(ref) ? "Saved" : "Save for later"
-                    Button(saveTitle) {
-                        progress.toggleSaved(ref)
-                    }
-                    .buttonStyle(OutlineButtonStyle())
+                let saveTitle: String = progress.isSaved(ref) ? "Saved" : "Save for later"
+                Button(saveTitle) {
+                    if showSave { progress.toggleSaved(ref) } else { onSaveInstead?() }
                 }
+                .buttonStyle(OutlineButtonStyle(color: color))
                 Button {
                     showTimer = true
                 } label: {
-                    let timerTitle: String = showSave ? "15-min timer" : "Start a 15-min timer"
-                    Label(timerTitle, systemImage: "timer")
+                    Label("15-min timer", systemImage: "timer")
                 }
-                .buttonStyle(OutlineButtonStyle())
+                .buttonStyle(TintButtonStyle(color: color))
             }
+          }
         }
         .sensoryFeedback(.success, trigger: progress.isDone(ref))
         .fullScreenCover(isPresented: $showTimer) {
@@ -123,12 +156,14 @@ struct TaskButtons: View {
     }
 }
 
-/// Optional upgrade, below the buttons: a tiny product photo that links to that exact product.
-/// If it's sold out, a backup shows instead (another colorway, a same-job product, then the
-/// house default), each with its own line.
+/// The product under a task (approved Dec 9): a cream strip above the tab bar with the photo,
+/// the product line and a navy SHOP pill. No "optional upgrade" label. If it's sold out, a
+/// backup shows instead (another colorway, a same-job product, then the house default).
+/// Physical products only, never Printful.
 struct UpgradeRow: View {
     let primary: Upgrade
     @Environment(ContentLibrary.self) private var library
+    @Environment(\.openURL) private var openURL
     @State private var shown: Upgrade?
     @State private var checked = false
 
@@ -140,11 +175,10 @@ struct UpgradeRow: View {
                 row(upgrade)
                     .transition(.opacity)
             } else if checked {
-                // Nothing current to suggest (only past-year planners): no row.
                 EmptyView()
             } else {
                 // Hold the space while stock is checked (a second or two at most).
-                Color.clear.frame(height: 56)
+                Palette.cream.frame(height: 90)
             }
         }
         .task(id: primary) {
@@ -154,55 +188,34 @@ struct UpgradeRow: View {
     }
 
     private func row(_ upgrade: Upgrade) -> some View {
-        Link(destination: upgrade.url.appTracked(campaign: "task-upgrade", content: upgrade.url.lastPathComponent)) {
-            HStack(spacing: 12) {
-                AsyncImage(url: upgrade.image) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    Palette.sky
-                }
-                .frame(width: 44, height: 44)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-                VStack(alignment: .leading, spacing: 3) {
-                    Eyebrow("Optional upgrade", size: 9)
-                    // Non-breaking spaces keep "Shop it ›" with the last word, so "›" never sits alone.
-                    (Text(upgrade.copy.trimmingCharacters(in: .whitespaces) + "\u{00A0}").foregroundStyle(Palette.navy)
-                     + Text("Shop\u{00A0}it\u{00A0}›").foregroundStyle(Palette.cobalt))
-                        .font(Typeface.body(13))
-                        .multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 0)
+        let url = upgrade.url.appTracked(campaign: "task-upgrade", content: upgrade.url.lastPathComponent)
+        return HStack(spacing: 12) {
+            AsyncImage(url: upgrade.image) { image in
+                image.resizable().scaledToFill()
+            } placeholder: {
+                Palette.cream
             }
-            .padding(.top, 12)
-            .overlay(alignment: .top) { Rectangle().fill(Palette.rule).frame(height: 1) }
+            .frame(width: 76, height: 76)
+            .clipped()
+            Text(upgrade.copy.noWidow)
+                .font(Typeface.body(13.5))
+                .lineSpacing(2)
+                .foregroundStyle(Palette.navy)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.trailing, 8)
+            Button("Shop") { openURL(url) }
+                .buttonStyle(PillButtonStyle())
         }
+        .padding(.horizontal, Metrics.margin)
+        .padding(.vertical, 7)
+        .frame(maxWidth: .infinity)
+        .background(Palette.cream)
+        .contentShape(Rectangle())
+        .onTapGesture { openURL(url) }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(upgrade.name ?? upgrade.copy)
         .accessibilityHint("Opens the Simplified shop")
-    }
-}
-
-/// White line on Today for a challenge in progress: "Holiday Prep · Day 4 of 10 ›".
-struct ChallengeLine: View {
-    let challenge: Challenge
-    let nextDay: Int
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                Circle().fill(challenge.color).frame(width: 8, height: 8)
-                Text(challenge.name)
-                    .font(Typeface.body(15, medium: true))
-                    .foregroundStyle(Palette.navy)
-                Spacer()
-                Text("Day \(nextDay) of \(challenge.days.count) ›")
-                    .font(Typeface.body(14))
-                    .foregroundStyle(challenge.ink)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 11)
-            .background(.white, in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.rule, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
+        .accessibilityAddTraits(.isLink)
     }
 }

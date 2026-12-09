@@ -1,15 +1,20 @@
 import SwiftUI
 
-/// First launch: Welcome (screen 2), then the reminder time (screen 3).
+/// First launch: Welcome (screen 2), an optional first name (for "Hi, Emily" on Me), then the
+/// reminder time (screen 3).
 struct OnboardingView: View {
     @State private var step = 0
 
     var body: some View {
         ZStack {
-            if step == 0 {
+            switch step {
+            case 0:
                 WelcomeStep { withAnimation(.easeInOut) { step = 1 } }
                     .transition(.move(edge: .leading))
-            } else {
+            case 1:
+                NameStep { withAnimation(.easeInOut) { step = 2 } }
+                    .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
+            default:
                 ReminderStep()
                     .transition(.move(edge: .trailing))
             }
@@ -37,13 +42,13 @@ private struct WelcomeStep: View {
             .background(Palette.sky.ignoresSafeArea(edges: .top))
             .scallopedBottom(Palette.sky)
 
-            VStack(spacing: 10) {
-                PromiseTile(value: "1", label: "Task a day", note: "just one", edge: DayColor.color(for: 0))
-                PromiseTile(value: "15", label: "Minutes", note: "or less", edge: DayColor.color(for: 1))
-                PromiseTile(value: "$0", label: "Required", note: "really.", edge: DayColor.color(for: 2))
+            HStack(spacing: 10) {
+                PromiseTile(value: "365", label: "New tasks")
+                PromiseTile(value: "15", label: "Minutes")
+                PromiseTile(value: "$0", label: "Required")
             }
             .padding(.horizontal, Metrics.margin)
-            .padding(.top, 54)
+            .padding(.top, 40)
 
             Button("Let's go", action: next)
                 .buttonStyle(PrimaryButtonStyle())
@@ -55,40 +60,89 @@ private struct WelcomeStep: View {
     }
 }
 
-/// White card with a thin edge in a daily color: "1 · TASK A DAY · just one".
-/// Each piece is centered by what you see (the numbers' height, the capitals, the
-/// handwriting's small letters), not by the font's line box. Butler's line box sits
-/// high, so plain centering left the numbers looking high in the row.
+/// One of three matching promise tiles (same style as the finish screen's tile).
 private struct PromiseTile: View {
     let value: String
     let label: String
-    let note: String
-    let edge: Color
 
     var body: some View {
-        HStack(spacing: 0) {
-            // Ratios from the font files: where the middle of what you see sits, as a share of
-            // the distance from the top of the line to the baseline (works at any text size).
+        VStack(spacing: 8) {
             Text(value)
-                .font(Typeface.display(42))
+                .font(Typeface.display(32))
                 .foregroundStyle(Palette.navy)
-                .alignmentGuide(VerticalAlignment.center) { $0[.firstTextBaseline] * 0.521 }  // Butler: numbers 0.704 em, ascent 0.735
-                .frame(width: 92, alignment: .leading)
-            Eyebrow(label, color: Palette.navy, size: 12)
-                .alignmentGuide(VerticalAlignment.center) { $0[.firstTextBaseline] * 0.667 }  // Brandon: caps 0.70 em, ascent 1.05
-            Spacer()
-            Text(note)
-                .font(Typeface.hand(24))
-                .foregroundStyle(Palette.cobalt)
-                .alignmentGuide(VerticalAlignment.center) { $0[.firstTextBaseline] * 0.77 }   // Caveat: small letters 0.40 em, ascent 0.96
+            Eyebrow(label, color: Palette.navy, size: 9.5)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
-        .padding(.leading, 20)
-        .padding(.trailing, 16)
-        .frame(height: 56)
-        .background(.white)
-        .overlay(alignment: .leading) { Rectangle().fill(edge).frame(width: 4) }
-        .clipShape(RoundedRectangle(cornerRadius: 4))
-        .overlay(RoundedRectangle(cornerRadius: 4).stroke(Palette.rule, lineWidth: 1))
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 16)
+        .background(Palette.carolinaWash)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Optional first name, so Me can say "Hi, Emily". Skip is fine ("Hi, friend").
+private struct NameStep: View {
+    var next: () -> Void
+    @Environment(ProgressStore.self) private var progress
+    @State private var name = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 18) {
+                Eyebrow("Nice to meet you", color: Palette.gold)
+                Text("What should we call you?")
+                    .font(Typeface.display(Metrics.heroTitle))
+                    .foregroundStyle(Palette.navy)
+                    .multilineTextAlignment(.center)
+                Text("Just your first name, if you like.\nIt stays on your phone.")
+                    .font(Typeface.body(15))
+                    .foregroundStyle(Palette.inkSoft)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, Metrics.margin)
+            .padding(.top, 42)
+            .padding(.bottom, 30)
+            .frame(maxWidth: .infinity)
+            .background(Palette.sky.ignoresSafeArea(edges: .top))
+            .scallopedBottom(Palette.sky)
+
+            TextField("First name", text: $name)
+                .font(Typeface.display(28))
+                .foregroundStyle(Palette.navy)
+                .multilineTextAlignment(.center)
+                .textContentType(.givenName)
+                .textInputAutocapitalization(.words)
+                .autocorrectionDisabled()
+                .submitLabel(.continue)
+                .focused($focused)
+                .onSubmit(save)
+                .padding(.vertical, 10)
+                .overlay(alignment: .bottom) { Rectangle().fill(Palette.carolina).frame(height: 1.5) }
+                .padding(.horizontal, Metrics.margin + 20)
+                .padding(.top, 50)
+
+            Spacer(minLength: 20)
+
+            VStack(spacing: Metrics.buttonGap) {
+                Button("Continue", action: save)
+                    .buttonStyle(PrimaryButtonStyle())
+                Button("Skip") { focused = false; next() }
+                    .buttonStyle(OutlineButtonStyle())
+            }
+            .padding(.horizontal, Metrics.margin)
+            .padding(.bottom, 24)
+        }
+        .background(Color.white)
+        .onAppear { name = progress.data.firstName ?? "" }
+    }
+
+    private func save() {
+        let trimmed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(30))
+        progress.update { $0.firstName = trimmed.isEmpty ? nil : trimmed }
+        focused = false
+        next()
     }
 }
 
@@ -101,10 +155,6 @@ private struct ReminderStep: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 18) {
-                Text("we'll keep it quick")
-                    .font(Typeface.hand(28))
-                    .foregroundStyle(Palette.cobalt)
-                    .rotationEffect(.degrees(-2))
                 Eyebrow("A nudge at your time", color: Palette.gold)
                 Text("When should today's task land?")
                     .font(Typeface.display(Metrics.heroTitle))

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Any task, opened from My Tasks or a challenge (screen 11). Same card and buttons as Today,
-/// so any old task can be done whenever.
+/// Any task, opened from My Tasks (screen 11) or a challenge (screen 13b). Same card, buttons
+/// and product strip as Today, with a back button and the task's own label.
 struct TaskDetailSheet: View {
     let ref: TaskRef
     @Environment(ContentLibrary.self) private var library
@@ -9,54 +9,37 @@ struct TaskDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        let task = library.task(ref)
-        let color = library.color(ref)
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+        TaskScreen(ref: ref, color: library.color(ref), topPadding: 12, onDone: { dismiss() }) {
+            VStack(alignment: .leading, spacing: 14) {
+                BackCircleButton { dismiss() }
                 HStack {
-                    Eyebrow(label)
-                    Spacer()
+                    Eyebrow(label, color: library.labelColor(ref))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Spacer(minLength: 8)
                     if progress.isDone(ref) {
-                        Text("✓ DONE")
-                            .font(Typeface.label(10))
-                            .tracking(1)
-                            .foregroundStyle(Palette.doneDeep)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(Palette.doneSoft, in: Capsule())
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 18))
+                            .foregroundStyle(library.color(ref))
+                            .accessibilityLabel("Done")
                     }
                 }
-                TaskCard(task: task, color: color)
-                if progress.isDone(ref) {
-                    Button("Mark as not done") { progress.undo(ref) }
-                        .buttonStyle(OutlineButtonStyle())
-                        .padding(.top, 6)
-                } else {
-                    TaskButtons(ref: ref, color: color) { dismiss() }
-                        .padding(.top, 6)
-                }
-                if let upgrade = task.upgrade {
-                    UpgradeRow(upgrade: upgrade)
-                        .padding(.top, 4)
-                }
             }
-            .padding(.horizontal, Metrics.margin)
-            .padding(.top, 34)
-            .padding(.bottom, 24)
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .padding(.top, 8)
+        .background(Color.white)
         .presentationDragIndicator(.visible)
     }
 
+    /// "Day 1 · Monday, Dec 14" for a calendar day; "Holiday Prep · Day 4" for a challenge day.
     private var label: String {
-        let base = library.label(ref)
-        if let date = ref.date {
-            // A dated task: show its own date ("Simplicity Challenge · Dec 5").
-            return "\(base) · \(date.formatted(.dateTime.month(.abbreviated).day()))"
+        switch ref {
+        case .dated(_):
+            let date = ref.date ?? progress.today
+            let n = Calendar.current.ordinality(of: .day, in: .year, for: date) ?? 1
+            return "Day \(n) · " + date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
+        case .challenge:
+            return library.label(ref)
         }
-        if let date = progress.doneDate(ref) {
-            return "\(base) · \(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))"
-        }
-        return base
     }
 }

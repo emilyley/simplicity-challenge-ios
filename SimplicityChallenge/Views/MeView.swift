@@ -1,27 +1,123 @@
 import SwiftUI
 import StoreKit
 
-/// Me (screen 15). Fits one screen.
+/// Me (screen 15, approved Dec 9): the sticker book. "Hi, [name]", the 12 stickers, then
+/// Settings and Membership. Fits one screen.
 struct MeView: View {
     @Environment(ProgressStore.self) private var progress
     @Environment(SubscriptionManager.self) private var subscriptions
     @Environment(AppRouter.self) private var router
     @State private var showManage = false
     @State private var showRedeem = false
+    @State private var showSettings = false
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 0) {
+                Eyebrow("The Simplicity Challenge")
+                Text("Hi, \(greetingName)")
+                    .font(Typeface.display(38))
+                    .foregroundStyle(Palette.navy)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .padding(.top, 8)
+                Text(earnedLine)
+                    .font(Typeface.body(15))
+                    .foregroundStyle(Palette.inkSoft)
+                    .padding(.top, 4)
+
+                Eyebrow("Your sticker book")
+                    .padding(.top, 26)
+                    .padding(.bottom, 14)
+                StickerGrid { id in
+                    router.openChallengeID = id
+                    router.tab = .challenges
+                }
+
+                Spacer(minLength: 20)
+
+                HStack(spacing: 12) {
+                    Button("Settings") { showSettings = true }
+                        .buttonStyle(OutlineButtonStyle(tall: true))
+                    Button("Membership") {
+                        if subscriptions.isSubscribed && !subscriptions.isPreviewMode { showManage = true }
+                        else { router.showPaywall = true }
+                    }
+                    .buttonStyle(OutlineButtonStyle(tall: true))
+                }
+                HStack(spacing: 22) {
+                    Link("Help", destination: AppConfig.supportURL)
+                        .foregroundStyle(Palette.navy)
+                    Button("Redeem code") { showRedeem = true }
+                        .disabled(subscriptions.isPreviewMode)
+                    Link("Terms", destination: AppConfig.termsURL)
+                    Link("Privacy", destination: AppConfig.privacyURL)
+                }
+                .font(Typeface.label(10.5))
+                .tracking(1.6)
+                .textCase(.uppercase)
+                .foregroundStyle(Palette.gray)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .padding(.top, 6)
+            }
+            .padding(.horizontal, Metrics.margin)
+            .padding(.top, 18)
+            .padding(.bottom, 8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(Color.white)
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $showSettings) { SettingsView() }
+        }
+        .offerCodeRedemption(isPresented: $showRedeem) { _ in
+            Task { await subscriptions.codeRedeemed() }
+        }
+        .manageSubscriptionsSheet(isPresented: $showManage)
+    }
+
+    private var greetingName: String {
+        let name = progress.data.firstName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return name.isEmpty ? "friend" : name
+    }
+
+    private var earnedLine: String {
+        let n = Sticker.allCases.filter { progress.hasSticker($0) }.count
+        switch n {
+        case 0: return "Your first sticker is one task away."
+        case 1: return "1 sticker earned. These are your gold stars."
+        default: return "\(n) stickers earned. These are your gold stars."
+        }
+    }
+}
+
+/// Settings (screen 15b): the old Me tab, one tap from the sticker book.
+struct SettingsView: View {
+    @Environment(ProgressStore.self) private var progress
+    @Environment(SubscriptionManager.self) private var subscriptions
+    @Environment(AppRouter.self) private var router
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @State private var showManage = false
     @State private var isTestBuild = false
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Eyebrow("Your challenge")
-                    Text("Me")
-                        .font(Typeface.display(Metrics.pageTitle))
-                        .foregroundStyle(Palette.navy)
-                }
+            VStack(alignment: .leading, spacing: 14) {
+                BackCircleButton { dismiss() }
+                Text("Settings")
+                    .font(Typeface.display(Metrics.pageTitle))
+                    .foregroundStyle(Palette.navy)
+                    .padding(.top, 4)
+
+                ShopBlock { openURL(AppConfig.shopURL.appTracked(campaign: "me-shop")) }
 
                 SettingsGroup {
-                    SettingsRow(title: "Membership", value: subscriptions.activePlanName ?? "Not active")
+                    Button {
+                        if subscriptions.isSubscribed && !subscriptions.isPreviewMode { showManage = true }
+                        else { router.showPaywall = true }
+                    } label: {
+                        SettingsRow(title: "Membership", value: subscriptions.activePlanName ?? "Not active")
+                    }
+                    .buttonStyle(.plain)
                     reminderRow
                     Toggle(isOn: Binding(
                         get: { progress.data.streaksOn },
@@ -32,9 +128,9 @@ struct MeView: View {
                             Text("Paused days never break it.").font(Typeface.body(13)).foregroundStyle(Palette.gray)
                         }
                     }
-                    .tint(Palette.cobalt)
+                    .tint(Palette.carolina)
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, 10)
                     Button {
                         if progress.data.isPaused { progress.resume() } else { router.sheet = .pause }
                     } label: {
@@ -42,58 +138,24 @@ struct MeView: View {
                                     value: progress.data.isPaused ? "Paused" : "Anytime")
                     }
                     .buttonStyle(.plain)
-                    if NewsPush.isAvailable {
-                        Toggle(isOn: Binding(
-                            get: { progress.data.newsOn },
-                            set: { on in
-                                progress.update { $0.newsOn = on }
-                                Task {
-                                    let subscribed = await NewsPush.set(on)
-                                    if on && !subscribed { progress.update { $0.newsOn = false } }
-                                }
-                            }
-                        )) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Simplified news").font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
-                                Text("New challenges and launches. A few a year.").font(Typeface.body(13)).foregroundStyle(Palette.gray)
-                            }
-                        }
-                        .tint(Palette.cobalt)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                    } else {
-                        SettingsRow(title: "iCloud sync", value: "On ✓")
-                    }
+                    if NewsPush.isAvailable { newsRow }
+                    SettingsRow(title: "iCloud sync", value: "On ✓")
+                    nameRow
                 }
 
                 SettingsGroup {
-                    Link(destination: AppConfig.supportURL) { SettingsRow(title: "Help", value: "Ask Simplified ›") }
-                    Link(destination: AppConfig.shopURL.appTracked(campaign: "me-shop")) { SettingsRow(title: "Shop Simplified", value: "Planners & more ›") }
                     ShareLink(item: AppConfig.appStoreURL,
                               message: Text("Join me on The Simplicity Challenge® from @simplified: one 15-minute task a day.")) {
                         SettingsRow(title: "Invite a friend", value: "Share")
                     }
                     .buttonStyle(.plain)
                     Link(destination: AppConfig.instagramURL) { SettingsRow(title: "Follow @simplified", value: "›") }
-                    Button { showManage = true } label: { SettingsRow(title: "Manage membership", value: "›") }
-                        .buttonStyle(.plain)
-                        .disabled(subscriptions.isPreviewMode)
+                    Link(destination: AppConfig.supportURL) { SettingsRow(title: "Help", value: "Ask Simplified ›") }
                 }
 
-                // Same footer as the free-week screen: plain words, small dots between.
-                HStack(spacing: 6) {
-                    Button("Restore") { Task { await subscriptions.restore() } }
-                    Text("·")
-                    Button("Redeem code") { showRedeem = true }
-                        .disabled(subscriptions.isPreviewMode)
-                    Text("·")
-                    Link("Terms", destination: AppConfig.termsURL)
-                    Text("·")
-                    Link("Privacy", destination: AppConfig.privacyURL)
-                }
-                .font(Typeface.body(12))
-                .foregroundStyle(Palette.gray)
-                .frame(maxWidth: .infinity)
+                Button("Restore purchases") { Task { await subscriptions.restore() } }
+                    .buttonStyle(TextLinkStyle())
+                    .frame(maxWidth: .infinity)
 
                 // Xcode and TestFlight builds only; never in the App Store version.
                 if isTestBuild {
@@ -101,15 +163,54 @@ struct MeView: View {
                 }
             }
             .padding(.horizontal, Metrics.margin)
-            .padding(.top, 18)
-            .padding(.bottom, 32)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
         }
+        .scrollBounceBehavior(.basedOnSize)
         .background(Color.white)
+        .toolbar(.hidden, for: .navigationBar)
         .task { isTestBuild = await BuildInfo.isTestBuild() }
-        .offerCodeRedemption(isPresented: $showRedeem) { _ in
-            Task { await subscriptions.codeRedeemed() }
-        }
         .manageSubscriptionsSheet(isPresented: $showManage)
+    }
+
+    private var newsRow: some View {
+        Toggle(isOn: Binding(
+            get: { progress.data.newsOn },
+            set: { on in
+                progress.update { $0.newsOn = on }
+                Task {
+                    let subscribed = await NewsPush.set(on)
+                    if on && !subscribed { progress.update { $0.newsOn = false } }
+                }
+            }
+        )) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Simplified news").font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
+                Text("New challenges and launches. A few a year.").font(Typeface.body(13)).foregroundStyle(Palette.gray)
+            }
+        }
+        .tint(Palette.carolina)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+    }
+
+    /// Optional first name for "Hi, Emily" on Me.
+    private var nameRow: some View {
+        HStack {
+            Text("Your name").font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
+            Spacer()
+            TextField("Optional", text: Binding(
+                get: { progress.data.firstName ?? "" },
+                set: { v in progress.update { $0.firstName = v.isEmpty ? nil : String(v.prefix(30)) } }
+            ))
+            .font(Typeface.body(15))
+            .foregroundStyle(Palette.inkSoft)
+            .multilineTextAlignment(.trailing)
+            .textContentType(.givenName)
+            .submitLabel(.done)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 13)
     }
 
     private var reminderRow: some View {
@@ -123,15 +224,15 @@ struct MeView: View {
             )) {
                 Text("Daily reminder").font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
             }
-            .tint(Palette.cobalt)
+            .tint(Palette.carolina)
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.vertical, 10)
             if progress.data.remindersOn {
                 DatePicker("Time", selection: reminderTime, displayedComponents: .hourAndMinute)
                     .font(Typeface.body(15))
                     .foregroundStyle(Palette.navy)
                     .padding(.horizontal, 16)
-                    .padding(.bottom, 10)
+                    .padding(.bottom, 8)
             }
         }
     }
@@ -152,6 +253,47 @@ struct MeView: View {
     }
 }
 
+/// The navy "Shop Simplified" block at the top of Settings, with the gold Pineapple Crest.
+struct ShopBlock: View {
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image("PineappleCrest")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 40, height: 40)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("SHOP SIMPLIFIED")
+                        .font(Typeface.label(17))
+                        .tracking(17 * 0.07)
+                        .foregroundStyle(.white)
+                    Text("Planners and organizational tools")
+                        .font(Typeface.body(13))
+                        .foregroundStyle(Color(hexString: "C9DFF0"))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(Palette.gold, in: Circle())
+            }
+            .padding(.leading, 18)
+            .padding(.trailing, 16)
+            .padding(.vertical, 15)
+            .background(Palette.brand)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Shop Simplified. Planners and organizational tools.")
+    }
+}
+
 struct SettingsGroup<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -166,8 +308,8 @@ struct SettingsGroup<Content: View>: View {
                 }
             }
         }
-        .background(.white, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.rule, lineWidth: 1))
+        .background(.white)
+        .overlay(Rectangle().stroke(Palette.rule, lineWidth: 1))
     }
 }
 
@@ -228,7 +370,7 @@ struct PauseSheet: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.rule, lineWidth: 1))
+            .overlay(Rectangle().stroke(Palette.carolina, lineWidth: 1.5))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -248,10 +390,10 @@ struct WelcomeBackSheet: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            Text("missed you!")
-                .font(Typeface.hand(28))
-                .foregroundStyle(Palette.cobalt)
-                .rotationEffect(.degrees(-2))
+            ZStack {
+                ConfettiBurst().frame(width: 150, height: 96)
+                Pineapple(height: 40)
+            }
             Eyebrow("So good to see you", color: Palette.gold)
             Text("Welcome back.")
                 .font(Typeface.display(Metrics.heroTitle))

@@ -17,7 +17,7 @@ struct PaywallView: View {
                     .font(Typeface.display(Metrics.heroTitle))
                     .foregroundStyle(Palette.navy)
                     .multilineTextAlignment(.center)
-                Text("A new 15-minute task every day, plus challenges whenever you want more.")
+                Text("A brand-new task every day for 365 days, never a repeat. Plus 10-day challenges whenever you want more.".noWidow)
                     .font(Typeface.body(15))
                     .foregroundStyle(Palette.inkSoft)
                     .multilineTextAlignment(.center)
@@ -109,8 +109,10 @@ private struct PlanRow: View {
                 Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
                     .font(.system(size: 20))
                     .foregroundStyle(isSelected ? Palette.navy : Palette.carolina)
-                VStack(alignment: .leading, spacing: 2) {
+                // Name and subline sit tight together, centered in the box (Dec 9).
+                VStack(alignment: .leading, spacing: 0) {
                     Text(title).font(Typeface.display(24)).foregroundStyle(Palette.navy)
+                        .padding(.bottom, -3)
                     Text(detail).font(Typeface.body(13)).foregroundStyle(Palette.inkSoft)
                 }
                 Spacer()
@@ -119,9 +121,10 @@ private struct PlanRow: View {
                     .foregroundStyle(Palette.navy)
                     .monospacedDigit()
             }
-            .padding(16)
-            .background(.white, in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(isSelected ? Palette.navy : Palette.rule, lineWidth: isSelected ? 1.5 : 1))
+            .padding(.horizontal, 16)
+            .frame(minHeight: 66)
+            .background(isSelected ? Palette.sky : .white)
+            .overlay(Rectangle().stroke(isSelected ? Palette.navy : Palette.rule, lineWidth: isSelected ? 1.5 : 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

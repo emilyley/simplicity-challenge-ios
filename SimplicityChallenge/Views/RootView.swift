@@ -48,6 +48,8 @@ struct RootView: View {
             }
         }
         .onChange(of: reminderSignature) { _, _ in reschedule() }
+        // Stickers are earned the moment a task is checked off.
+        .onChange(of: progress.data.done.count) { _, _ in progress.refreshStickers(library) }
     }
 
     /// Runs every time the app comes to the front.
@@ -62,6 +64,8 @@ struct RootView: View {
         let now = progress.now
         progress.update { $0.lastOpened = now }
         progress.noteFirstDay()
+        progress.resetPacksForNewYear(library)
+        progress.refreshStickers(library)
 
         if showWelcome && subscriptions.isSubscribed && router.sheet == nil {
             router.tab = .today
@@ -83,22 +87,21 @@ struct RootView: View {
 
 struct MainTabs: View {
     @Environment(AppRouter.self) private var router
+    @Environment(ContentLibrary.self) private var library
+    @Environment(ProgressStore.self) private var progress
 
     var body: some View {
         @Bindable var router = router
-        TabView(selection: $router.tab) {
-            TodayView()
-                .tabItem { Label("Today", systemImage: "sun.max.fill") }
-                .tag(AppTab.today)
-            MyTasksView()
-                .tabItem { Label("My Tasks", systemImage: "checkmark.circle.fill") }
-                .tag(AppTab.myTasks)
-            ChallengesView()
-                .tabItem { Label("Challenges", systemImage: "rosette") }
-                .tag(AppTab.challenges)
-            MeView()
-                .tabItem { Label("Me", systemImage: "person.fill") }
-                .tag(AppTab.me)
+        // All four tabs stay alive (like a TabView), only the chosen one shows. Our own flat,
+        // full-width tab bar: never the iOS 26 floating glass bar (Dec 9).
+        ZStack {
+            tab(.today) { TodayView() }
+            tab(.myTasks) { MyTasksView() }
+            tab(.challenges) { ChallengesView() }
+            tab(.me) { MeView() }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            FlatTabBar(selection: $router.tab, todayColor: library.color(progress.todayRef))
         }
         .sheet(item: $router.sheet) { sheet in
             switch sheet {
@@ -116,40 +119,106 @@ struct MainTabs: View {
             }
         }
     }
+
+    private func tab<Content: View>(_ t: AppTab, @ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .opacity(router.tab == t ? 1 : 0)
+            .allowsHitTesting(router.tab == t)
+            .accessibilityHidden(router.tab != t)
+    }
 }
 
-/// Launch: the logo, then a week of checks in the daily colors filling in, left to right.
+/// The Simplified flag (Today tab, Simplicity Day sticker): a banner with a notch at the bottom.
+struct FlagShape: Shape {
+    func path(in r: CGRect) -> Path {
+        // From the 24 pt icon: M3.5 .8 h17 v22.4 l-8.5-3.9 -8.5 3.9z
+        let sx = r.width / 17, sy = r.height / 22.4
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.minX + 17 * sx, y: r.minY))
+        p.addLine(to: CGPoint(x: r.minX + 17 * sx, y: r.minY + 22.4 * sy))
+        p.addLine(to: CGPoint(x: r.minX + 8.5 * sx, y: r.minY + 18.5 * sy))
+        p.addLine(to: CGPoint(x: r.minX, y: r.minY + 22.4 * sy))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// Flat, full-width tab bar. Inactive tabs gray; Today wears today's color; the others navy.
+struct FlatTabBar: View {
+    @Binding var selection: AppTab
+    let todayColor: Color
+
+    var body: some View {
+        HStack(spacing: 0) {
+            item(.today, "Today") { FlagShape().frame(width: 18, height: 23.5) }
+            item(.myTasks, "My Tasks") { Image(systemName: "checkmark.circle.fill").font(.system(size: 22)) }
+            item(.challenges, "Challenges") { Image(systemName: "star.fill").font(.system(size: 22)) }
+            item(.me, "Me") { Image(systemName: "person.fill").font(.system(size: 21)) }
+        }
+        .padding(.top, 7)
+        .padding(.bottom, 2)
+        .frame(maxWidth: .infinity)
+        .background(Color(white: 0.98).ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Rectangle().fill(.black.opacity(0.18)).frame(height: 0.5) }
+    }
+
+    private func item<Icon: View>(_ tab: AppTab, _ title: String, @ViewBuilder icon: () -> Icon) -> some View {
+        let on = selection == tab
+        let color: Color = on ? (tab == .today ? todayColor : Palette.brand) : Palette.tabGray
+        return Button {
+            selection = tab
+        } label: {
+            VStack(spacing: 3) {
+                icon().frame(height: 26)
+                Text(title).font(.system(size: 10, weight: .medium))
+            }
+            .foregroundStyle(color)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+    }
+}
+
+/// Launch: the pineapple and logo, then a week of checks in the daily colors filling in,
+/// left to right, then "A brand-new task every day, all year."
 struct LaunchView: View {
     var onFinish: () -> Void
     @State private var filled = 0
     private let days = ["M", "T", "W", "T", "F", "S", "S"]
+    /// Navy, teal, turquoise, kelly, yellow, light pink, raspberry (approved board).
+    private let colors: [Color] = [0, 4, 3, 5, 7, 8, 10].map { HappyStripe.all[$0] }
 
     var body: some View {
         VStack(spacing: 0) {
-            Pineapple(height: 36)
+            Pineapple(height: 30)
             SimplifiedLogo(height: 54)
-                .padding(.top, 12)
-            HStack(spacing: 8) {
+                .padding(.top, 20)
+            HStack(spacing: 10) {
                 ForEach(0..<7, id: \.self) { i in
-                    VStack(spacing: 8) {
+                    VStack(spacing: 10) {
                         ZStack {
                             Circle()
-                                .fill(i < filled ? DayColor.color(for: i) : .white)
-                                .overlay(Circle().stroke(i < filled ? .clear : Palette.rule, lineWidth: 1))
+                                .fill(i < filled ? colors[i] : .white)
+                                .overlay(Circle().strokeBorder(i < filled ? .clear : Palette.rule, lineWidth: 1))
                             Image(systemName: "checkmark")
-                                .font(.system(size: 17, weight: .bold))
+                                .font(.system(size: 15, weight: .bold))
                                 .foregroundStyle(.white)
                                 .opacity(i < filled ? 1 : 0)
                         }
-                        .frame(width: 40, height: 40)
-                        Eyebrow(days[i], color: Palette.inkSoft, size: 10)
+                        .frame(width: 38, height: 38)
+                        Eyebrow(days[i], color: Palette.inkSoft, size: 9)
                     }
                 }
             }
-            .padding(.top, 84)
-            Text("One little task every day.")
+            .padding(.top, 90)
+            Text("A brand-new task\nevery day, all year.")
                 .font(Typeface.display(26))
                 .foregroundStyle(Palette.navy)
+                .multilineTextAlignment(.center)
                 .padding(.top, 28)
         }
         .padding(.horizontal, Metrics.margin)
@@ -164,6 +233,6 @@ struct LaunchView: View {
             onFinish()
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Simplified. The Simplicity Challenge. One little task every day.")
+        .accessibilityLabel("Simplified. A brand-new task every day, all year.")
     }
 }

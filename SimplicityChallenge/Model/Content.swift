@@ -77,13 +77,15 @@ struct TaskItem: Decodable, Hashable {
     let why: String?
     let upgrade: Upgrade?
     let area: String?
+    /// Past tense, first person, for the story card: "Edited my holiday decor" (sheet col Y).
+    let doneLine: String?
 
     enum CodingKeys: String, CodingKey {
-        case title = "t", minutes = "m", steps = "s", permission = "p", why, upgrade = "up", area
+        case title = "t", minutes = "m", steps = "s", permission = "p", why, upgrade = "up", area, doneLine = "dn"
     }
 
     init(title: String, minutes: Int = 15, steps: [String], permission: String? = nil,
-         why: String? = nil, upgrade: Upgrade? = nil, area: String? = nil) {
+         why: String? = nil, upgrade: Upgrade? = nil, area: String? = nil, doneLine: String? = nil) {
         self.title = title
         self.minutes = minutes
         self.steps = steps
@@ -91,6 +93,7 @@ struct TaskItem: Decodable, Hashable {
         self.why = why
         self.upgrade = upgrade
         self.area = area
+        self.doneLine = doneLine
     }
 
     init(from decoder: Decoder) throws {
@@ -102,6 +105,7 @@ struct TaskItem: Decodable, Hashable {
         why = try c.decodeIfPresent(String.self, forKey: .why)
         upgrade = try? c.decodeIfPresent(Upgrade.self, forKey: .upgrade)
         area = try c.decodeIfPresent(String.self, forKey: .area)
+        doneLine = try c.decodeIfPresent(String.self, forKey: .doneLine)
     }
 
     static let placeholder = TaskItem(

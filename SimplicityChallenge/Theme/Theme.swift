@@ -1,42 +1,65 @@
 import SwiftUI
+import UIKit
 import CoreText
 
-/// Brand colors. One blue family, plus the 2027 palette for daily colors and challenges.
-/// Never add the ivory #F7F0E8.
+/// Brand colors (approved Dec 9 2026 design). Text stays Simplified navy; buttons, checks and
+/// everything that isn't the day's task wear the app-logo navy. Never add the ivory #F7F0E8.
 enum Palette {
-    static let navy = Color(hex: 0x375173)
+    static let navy = Color(hex: 0x375173)        // text
+    static let brand = Color(hex: 0x14466C)       // app-logo navy: buttons, checks, active tabs
     static let cobalt = Color(hex: 0x3F6FB6)
     static let french = Color(hex: 0x6D8CB0)      // small labels
-    static let carolina = Color(hex: 0xB8CAE8)
+    static let carolina = Color(hex: 0x94CBE9)    // brand accent: toggles, outlines, chevrons
     static let sky = Color(hex: 0xE4ECF7)         // headers and scallops
-    static let paper = Color(hex: 0xF6F8FB)       // task card
+    static let skyMid = Color(hex: 0xCFDCEF)
+    static let cream = Color(hex: 0xFBF7F4)       // upgrade strip, challenge cards (not ivory)
+    static let paper = Color(hex: 0xF6F8FB)
     static let inkSoft = Color(hex: 0x4D6283)
     static let gray = Color(hex: 0x7B818B)
+    static let tabGray = Color(hex: 0x999999)
     static let rule = Color(hex: 0x375173).opacity(0.16)
-    static let gold = Color(hex: 0xB8963E)        // eyebrow over a big headline only
+    static let gold = Color(hex: 0xB8963E)        // small accents only: eyebrows, streak, Start, crest
+    static let goldInk = Color(hex: 0x8A6B1F)     // text on the gold pills
+    static let goldSoft = Color(hex: 0xB8963E).tint(0.15)
+    /// Light Carolina wash for tiles on non-day screens.
+    static let carolinaWash = Color(hex: 0x94CBE9).tint(0.18)
+    /// Free first task and its "Day one, done" check (Emily, Dec 9).
+    static let firstTask = Color(hex: 0xF49CC3)
 
-    // Green means "done" (checks, streak pill).
-    static let done = Color(hex: 0x5F8F6B)
-    static let doneSoft = Color(hex: 0xE3EDE4)
-    static let doneDeep = Color(hex: 0x3F6B4C)
+    // Kept for older code paths: checks are navy now.
+    static let done = brand
+    static let doneSoft = Color(hex: 0x94CBE9).tint(0.18)
+    static let doneDeep = brand
 }
 
-/// Each day's task wears one color, only on its ribbon and "Mark it done".
-/// Seven colors from the 2027 palette rotate through the week.
-enum DayColor {
-    static let all: [Color] = [
-        Color(hex: 0xA33F63),   // raspberry
-        Color(hex: 0x14796B),   // emerald
-        Color(hex: 0x3F658C),   // chambray
-        Color(hex: 0xB8457A),   // rose
-        Color(hex: 0x6E6414),   // citron
-        Color(hex: 0x64598E),   // lavender
-        Color(hex: 0x022857)    // navy
+/// The 12 official Happy Stripe colors, in rainbow order (Mint and Blush aren't day colors).
+enum HappyStripe {
+    static let hex: [UInt32] = [
+        0x14466C,   // navy
+        0x1280BC,   // azure
+        0x94CBE9,   // carolina
+        0x6AC9C9,   // turquoise
+        0x009CA7,   // teal
+        0x2BB673,   // kelly
+        0xA2CF5F,   // chartreuse
+        0xFED318,   // yellow
+        0xF8C0D9,   // light pink
+        0xF49CC3,   // medium pink
+        0xEE4097,   // raspberry
+        0xE91E76,   // fuchsia
     ]
+    static let all: [Color] = hex.map { Color(hex: $0) }
+}
+
+/// Each daily task wears one Happy Stripe color, rotating in rainbow order: Jan 1 navy,
+/// Jan 2 azure... The color shows only on the task itself (stripe top, wash, buttons, timer).
+enum DayColor {
+    static var all: [Color] { HappyStripe.all }
 
     /// `index` is the day of the year (Jan 1 = 1), so each date keeps its color.
     static func color(for index: Int) -> Color {
-        all[((index % all.count) + all.count) % all.count]
+        let n = HappyStripe.all.count
+        return HappyStripe.all[(((index - 1) % n) + n) % n]
     }
 }
 
@@ -56,6 +79,21 @@ extension Color {
         let clean = hexString.trimmingCharacters(in: CharacterSet(charactersIn: "# "))
         self.init(hex: UInt32(clean, radix: 16) ?? 0x375173)
     }
+
+    /// This color mixed into white: `amount` 0.10 = a 10% wash (like CSS color-mix).
+    func tint(_ amount: Double) -> Color { mix(with: .white, keep: amount) }
+
+    /// Mixes two colors: `keep` of this one, the rest of `other`.
+    func mix(with other: Color, keep: Double) -> Color {
+        let a = UIColor(self), b = UIColor(other)
+        var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
+        var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
+        a.getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
+        b.getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
+        let k = CGFloat(keep)
+        return Color(.sRGB, red: Double(r1 * k + r2 * (1 - k)), green: Double(g1 * k + g2 * (1 - k)),
+                     blue: Double(b1 * k + b2 * (1 - k)), opacity: 1)
+    }
 }
 
 /// Layout numbers shared by every screen, so screens stay uniform.
@@ -64,9 +102,13 @@ enum Metrics {
     static let heroTitle: CGFloat = 34
     static let pageTitle: CGFloat = 38
     static let buttonGap: CGFloat = 10
+    /// Buttons radius 10, small pills 7, boxes square (Emily, Dec 9).
+    static let buttonRadius: CGFloat = 10
+    static let pillRadius: CGFloat = 7
 }
 
-/// Butler (display), Brandon Grotesque (labels), Brandon Text (body), Caveat (hand notes).
+/// Butler (headlines), Brandon Grotesque (caps labels and every number in a circle or
+/// sticker), Helvetica (body and task steps). No handwriting anywhere (Dec 9).
 enum Typeface {
     static func display(_ size: CGFloat, regular: Bool = false) -> Font {
         .custom(regular ? "Butler" : "Butler-Light", size: size, relativeTo: .title)
@@ -75,13 +117,7 @@ enum Typeface {
         .custom("BrandonGrotesque-Bold", size: size, relativeTo: .caption)
     }
     static func body(_ size: CGFloat = 17, medium: Bool = false) -> Font {
-        .custom(medium ? "BrandonText-Medium" : "BrandonText-Regular", size: size, relativeTo: .body)
-    }
-    static func hand(_ size: CGFloat = 26) -> Font {
-        .custom("Caveat-Medium", size: size, relativeTo: .title3)
-    }
-    static func permission(_ size: CGFloat = 16) -> Font {
-        .custom("Georgia-Italic", size: size, relativeTo: .body)
+        .custom(medium ? "HelveticaNeue-Medium" : "HelveticaNeue", size: size, relativeTo: .body)
     }
 }
 
@@ -134,12 +170,13 @@ struct HairlineLabel: View {
     }
 }
 
-/// Fine vertical stripes. Every line and every gap is exactly the same width,
-/// snapped to whole device pixels.
+/// Fine vertical stripes, painted on whole device pixels: every line the same width, every
+/// gap the same width, and each run starts and ends with a whole line (approved Dec 9:
+/// 2 pt lines, 3 pt gaps). Never half-point stripes.
 struct Stripes: View {
     var color: Color
     var line: CGFloat = 2
-    var gap: CGFloat = 2
+    var gap: CGFloat = 3
     @Environment(\.displayScale) private var scale
 
     var body: some View {
@@ -147,8 +184,10 @@ struct Stripes: View {
             let px = 1 / scale
             let l = max(px, (line * scale).rounded() / scale)
             let g = max(px, (gap * scale).rounded() / scale)
-            var x: CGFloat = 0
-            while x < size.width {
+            let count = max(1, Int(((size.width + g) / (l + g)).rounded(.down)))
+            let run = CGFloat(count) * l + CGFloat(count - 1) * g
+            var x = (((size.width - run) / 2) * scale).rounded(.down) / scale   // centered, on a pixel
+            for _ in 0..<count {
                 context.fill(Path(CGRect(x: x, y: 0, width: l, height: size.height)), with: .color(color))
                 x += l + g
             }
@@ -203,70 +242,129 @@ struct Chip: View {
             .padding(.vertical, 6)
             .background(.white, in: Capsule())
             .overlay(Capsule().stroke(Palette.rule, lineWidth: 1))
+            .fixedSize()
     }
 }
 
-/// Main button: 53pt tall.
+/// Main button: 52 pt tall, radius 10, label optically centered (Brandon caps sit on the
+/// line, so a hair of top padding centers what you see).
 struct PrimaryButtonStyle: ButtonStyle {
-    var fill: Color = Palette.navy
+    var fill: Color = Palette.brand
+    var ink: Color = .white
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Typeface.label(13))
             .tracking(2.6)
             .textCase(.uppercase)
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 53)
-            .background(fill.opacity(configuration.isPressed ? 0.85 : 1), in: Capsule())
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(ink)
+            .padding(.top, 1)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(fill.opacity(configuration.isPressed ? 0.85 : 1),
+                        in: RoundedRectangle(cornerRadius: Metrics.buttonRadius))
+            .contentShape(RoundedRectangle(cornerRadius: Metrics.buttonRadius))
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 
-/// Secondary button: navy outline, 45pt tall.
+/// Secondary button: outline, 46 pt tall (52 with `tall`, to match a primary next to it).
 struct OutlineButtonStyle: ButtonStyle {
-    var color: Color = Palette.navy
+    var color: Color = Palette.brand
+    var tall = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Typeface.label(12))
-            .tracking(2.2)
+            .font(Typeface.label(tall ? 13 : 12))
+            .tracking(tall ? 2.6 : 1.7)
             .textCase(.uppercase)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .foregroundStyle(color)
-            .frame(maxWidth: .infinity, minHeight: 45)
-            .overlay(Capsule().stroke(color, lineWidth: 1.5))
-            .contentShape(Capsule())
+            .padding(.top, 1)
+            .frame(maxWidth: .infinity, minHeight: tall ? 52 : 46)
+            .overlay(RoundedRectangle(cornerRadius: Metrics.buttonRadius).strokeBorder(color, lineWidth: 1.5))
+            .contentShape(RoundedRectangle(cornerRadius: Metrics.buttonRadius))
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
 
-/// Small filled button (45pt), used inside cards ("Do it now").
-struct SmallFilledButtonStyle: ButtonStyle {
-    var fill: Color = Palette.navy
+/// The 15-min timer button: a light tint of the task's color with the color as text.
+struct TintButtonStyle: ButtonStyle {
+    var color: Color = Palette.brand
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Typeface.label(12))
-            .tracking(2.2)
+            .tracking(1.7)
             .textCase(.uppercase)
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 45)
-            .background(fill.opacity(configuration.isPressed ? 0.85 : 1), in: Capsule())
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(color)
+            .padding(.top, 1)
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .background(color.tint(0.16), in: RoundedRectangle(cornerRadius: Metrics.buttonRadius))
+            .contentShape(RoundedRectangle(cornerRadius: Metrics.buttonRadius))
+            .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
 
-/// Small text button under the big buttons ("Undo", "Not now"): plain words in Brandon
-/// Text Medium, no wide letter spacing (Emily, Dec 8). One style everywhere.
+/// Small filled button (46 pt), used inside cards.
+struct SmallFilledButtonStyle: ButtonStyle {
+    var fill: Color = Palette.brand
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Typeface.label(12))
+            .tracking(1.7)
+            .textCase(.uppercase)
+            .foregroundStyle(.white)
+            .padding(.top, 1)
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .background(fill.opacity(configuration.isPressed ? 0.85 : 1),
+                        in: RoundedRectangle(cornerRadius: Metrics.buttonRadius))
+    }
+}
+
+/// Small pill button ("Shop", "Keep going", "Start"): Brandon caps, radius 7.
+struct PillButtonStyle: ButtonStyle {
+    var fill: Color = Palette.brand
+    var ink: Color = .white
+    var outline = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Typeface.label(10))
+            .tracking(1.6)
+            .textCase(.uppercase)
+            .lineLimit(1)
+            .fixedSize()
+            .foregroundStyle(outline ? fill : ink)
+            .padding(.horizontal, 13)
+            .padding(.top, 10.5)
+            .padding(.bottom, 9.5)
+            .background(outline ? .clear : fill, in: RoundedRectangle(cornerRadius: Metrics.pillRadius))
+            .overlay {
+                if outline { RoundedRectangle(cornerRadius: Metrics.pillRadius).strokeBorder(fill, lineWidth: 1.5) }
+            }
+            .opacity(configuration.isPressed ? 0.75 : 1)
+    }
+}
+
+/// Small text button under the big buttons ("Undo", "Not now"): quiet gray caps, as on the
+/// approved board. One style everywhere.
 struct TextLinkStyle: ButtonStyle {
     var minHeight: CGFloat = 0
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Typeface.body(15, medium: true))
-            .foregroundStyle(Palette.navy)
-            .frame(minHeight: minHeight)
+            .font(Typeface.label(11))
+            .tracking(2.2)
+            .textCase(.uppercase)
+            .foregroundStyle(Palette.gray)
+            .frame(minHeight: max(minHeight, 32))
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.6 : 1)
     }
@@ -311,27 +409,24 @@ struct ChallengeTitle: View {
     }
 }
 
-/// The light blue header on Today: logo and date, with a scalloped edge.
+/// The light blue header: logo, then the date in small caps 2 pt below, scalloped edge.
 struct ScallopHeader: View {
     let date: Date
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 2) {
             SimplifiedLogo(height: 26)
-            // Sentence case, regular weight, so it never blends with the logo or the caps label below.
-            Text(date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
-                .font(Typeface.body(14))
-                .foregroundStyle(Palette.inkSoft)
+            Eyebrow(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()), color: Palette.inkSoft, size: 10)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 8)
-        .padding(.bottom, 18)
+        .padding(.top, 14)
+        .padding(.bottom, 12)
         .background(Palette.sky.ignoresSafeArea(edges: .top))
         .scallopedBottom(Palette.sky)
     }
 }
 
-/// Green streak pill. Before the first task: "Start your streak" (never a zero).
+/// Gold streak pill with a trophy. Before the first task: "Start your streak" (never a zero).
 struct StreakPill: View {
     let days: Int
 
@@ -340,18 +435,21 @@ struct StreakPill: View {
             if days == 0 {
                 Text("START YOUR STREAK")
                     .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .overlay(Capsule().stroke(Palette.done, lineWidth: 1))
+                    .padding(.vertical, 7)
+                    .overlay(Capsule().strokeBorder(Palette.gold, lineWidth: 1))
             } else {
-                Text("♥ \(days) DAY STREAK")
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Palette.doneSoft, in: Capsule())
+                HStack(spacing: 5) {
+                    Image(systemName: "trophy.fill").font(.system(size: 9))
+                    Text("\(days) DAY STREAK")
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(Palette.goldSoft, in: Capsule())
             }
         }
         .font(Typeface.label(10))
         .tracking(1)
-        .foregroundStyle(Palette.doneDeep)
+        .foregroundStyle(Palette.goldInk)
         .lineLimit(1)
         .fixedSize()
     }
@@ -368,8 +466,8 @@ struct Confetti: View {
     @State private var burst = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Happy Stripe order: navy, blues, aqua, green, lime, yellow, blush, pinks, magenta.
-    private static let colors: [UInt32] = [0x1E3F6E, 0x5B8BD0, 0x8ED3D0, 0x5FB38A, 0xC9DB6B, 0xF2D35B, 0xF4B9C8, 0xE46A9A, 0xC2336F]
+    /// The 12 Happy Stripe colors in rainbow order.
+    private static let colors: [UInt32] = HappyStripe.hex
 
     // On appear, little dashes pop out from behind the check with a spring and a twirl
     // (like the confetti on the sales page), then settle into a circle of 12 dots,
@@ -417,5 +515,88 @@ extension String {
             .replacingOccurrences(of: " ", with: "\u{00A0}")
             .replacingOccurrences(of: "-", with: "-\u{2060}")
         return String(text[..<tailStart]) + tail
+    }
+}
+
+/// Done-screen confetti (approved board, screen 8): 12 Happy Stripe dashes and dots burst out
+/// from behind the check, then keep drifting and turning slowly. Reduce Motion: they just appear.
+struct ConfettiBurst: View {
+    @State private var out = false
+    @State private var drift = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Positions on a 140 × 90 box (from the board), color index, dash or dot, angle.
+    private static let pieces: [(x: CGFloat, y: CGFloat, color: Int, dash: Bool, angle: Double)] = [
+        (14, 20, 0, true, -90), (30, 70, 1, false, 0), (22, 46, 2, true, -16), (118, 18, 5, false, 0),
+        (128, 52, 7, true, 58), (110, 76, 9, false, 0), (48, 8, 10, true, -48), (92, 6, 11, false, 0),
+        (40, 86, 3, true, 26), (100, 88, 8, false, 0), (6, 62, 6, true, -80), (134, 34, 4, false, 0),
+    ]
+
+    var body: some View {
+        GeometryReader { geo in
+            let sx = geo.size.width / 140, sy = geo.size.height / 90
+            ZStack {
+                ForEach(Array(Self.pieces.enumerated()), id: \.offset) { _, p in
+                    let dx = (p.x - 70) * sx, dy = (p.y - 45) * sy
+                    Capsule()
+                        .fill(HappyStripe.all[p.color])
+                        .frame(width: p.dash ? 8 : 5.2, height: p.dash ? 3 : 5.2)
+                        .rotationEffect(.degrees(p.angle + (drift ? 9 : 0)))
+                        .scaleEffect(out ? (drift ? 1.12 : 1) : 0.3)
+                        .offset(x: out ? dx * (drift ? 1.08 : 1) : 0, y: out ? dy * (drift ? 1.08 : 1) : 0)
+                        .opacity(out ? 1 : 0)
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .onAppear {
+            guard !out else { return }
+            if reduceMotion { out = true; return }
+            withAnimation(.spring(response: 0.55, dampingFraction: 0.62).delay(0.1)) { out = true }
+            withAnimation(.easeInOut(duration: 2.4).delay(0.7).repeatForever(autoreverses: true)) { drift = true }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The round back button on pushed screens.
+struct BackCircleButton: View {
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "chevron.left")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Palette.navy)
+                .frame(width: 40, height: 40)
+                .background(.white, in: Circle())
+                .shadow(color: .black.opacity(0.12), radius: 0.5)
+                .shadow(color: .black.opacity(0.14), radius: 6, y: 3)
+        }
+        .accessibilityLabel("Back")
+    }
+}
+
+/// The app-icon check: white circle, navy check, a ring of 12 Happy Stripe dots.
+struct IconCheck: View {
+    var size: CGFloat = 90
+    var ring: Color? = nil
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<12, id: \.self) { i in
+                let angle = Double(i) / 12 * 2 * .pi - .pi / 2
+                Circle()
+                    .fill(i == 0 ? (ring ?? .white) : HappyStripe.all[i])
+                    .frame(width: size / 15, height: size / 15)
+                    .offset(x: cos(angle) * size * 0.4, y: sin(angle) * size * 0.4)
+            }
+            Circle().fill(.white).frame(width: size * 0.533, height: size * 0.533)
+            Image(systemName: "checkmark")
+                .font(.system(size: size * 0.24, weight: .bold))
+                .foregroundStyle(Palette.brand)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }

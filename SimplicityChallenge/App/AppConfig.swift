@@ -40,6 +40,17 @@ enum AppConfig {
     /// Emily wants streaks featured, so they start on. People can switch them off in Me.
     static let streaksOnByDefault = true
 
+    /// Fun-day stickers (Pineapple Day Jun 27, National Simplicity Day Jul 12) can be earned on
+    /// the day or this many days after (Emily, Dec 9: one grace day).
+    static let funDayGraceDays = 1
+
+    /// Challenge-complete treat: one shared Shopify code (10% off, once per customer,
+    /// Jan 1 to Dec 31 2027). Renew it yearly in Shopify and update here if the code changes.
+    static let challengeCouponCode = "TREATYOURSELF10"
+    static var challengeCouponURL: URL {
+        URL(string: "https://www.emilyley.com/discount/\(challengeCouponCode)")!
+    }
+
     static let defaultReminderHour = 7
     static let defaultReminderMinute = 30
 

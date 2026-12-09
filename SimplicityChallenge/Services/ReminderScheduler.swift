@@ -87,8 +87,8 @@ enum ReminderScheduler {
                 content.title = openingTitle(challenge)
                 content.body = openingBody(task: task, challenge: challenge)
             } else {
-                content.title = "Today: \(task.title)"
-                content.body = "\(task.minutes) minutes, nothing to buy. Let's knock it out."
+                // No title, so "Today: ..." isn't bold; iOS shows the app name on top (Dec 9).
+                content.body = "Today: \(task.title)\n\(task.minutes) minutes, nothing to buy. Let's knock it out."
             }
             content.sound = .default
 

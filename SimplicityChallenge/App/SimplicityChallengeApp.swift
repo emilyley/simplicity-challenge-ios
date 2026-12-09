@@ -54,4 +54,6 @@ final class AppRouter {
     var tab: AppTab = .today
     var sheet: RootSheet?
     var showPaywall = false
+    /// Set to open a pack on the Challenges tab (from a sticker on Me).
+    var openChallengeID: String?
 }
