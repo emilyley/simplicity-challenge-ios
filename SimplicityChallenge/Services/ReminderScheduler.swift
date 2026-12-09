@@ -19,7 +19,7 @@ enum ReminderScheduler {
 
     static func openingTitle(_ challenge: Challenge) -> String { "\(challenge.name) opens today!" }
     static func openingBody(task: TaskItem, challenge: Challenge) -> String {
-        "Today: \(task.title). Start \(challenge.name) anytime in Challenges."
+        "Today: \(task.title). Start \(challenge.name) anytime in Bonus Challenges."
     }
 
     private static func scheduleChallengeStarts(progress: ProgressStore, library: ContentLibrary) {
