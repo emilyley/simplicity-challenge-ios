@@ -199,7 +199,7 @@
 				CODE_SIGN_ENTITLEMENTS = SimplicityChallenge.entitlements;
 				INFOPLIST_FILE = "SimplicityChallenge-Info.plist";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -233,7 +233,7 @@
 				CODE_SIGN_ENTITLEMENTS = SimplicityChallenge.entitlements;
 				INFOPLIST_FILE = "SimplicityChallenge-Info.plist";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
