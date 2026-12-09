@@ -186,7 +186,7 @@ struct FlatTabBar: View {
 }
 
 /// Launch: the pineapple and logo, then a week of checks in the daily colors filling in,
-/// left to right, then "A brand-new task every day, all year."
+/// left to right, then "A new task every day, all year." (Emily, Dec 9)
 struct LaunchView: View {
     var waitForTap = false
     var onFinish: () -> Void
@@ -219,7 +219,7 @@ struct LaunchView: View {
                 }
             }
             .padding(.top, 90)
-            Text("A brand-new task\nevery day, all year.")
+            Text("A new task\nevery day, all year.")
                 .font(Typeface.display(26))
                 .foregroundStyle(Palette.navy)
                 .multilineTextAlignment(.center)
