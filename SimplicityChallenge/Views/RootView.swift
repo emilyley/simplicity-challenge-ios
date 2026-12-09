@@ -184,15 +184,16 @@ struct FlatTabBar: View {
     }
 }
 
-/// Launch: the pineapple and logo, then a week of checks in the daily colors filling in,
-/// left to right, then "A new task every day, all year." (Emily, Dec 9)
+/// Launch: crest and logo, then the app-icon mark: a navy circle whose white check draws in
+/// while a ring of 12 Happy Stripe dots fades in one by one and spins into place, then
+/// "A new task every day, all year." (Emily, Dec 9; the week-of-checks idea is saved for
+/// the planner app.)
 struct LaunchView: View {
     var slow = false
     var onFinish: () -> Void
-    @State private var filled = 0
-    private let days = ["M", "T", "W", "T", "F", "S", "S"]
-    /// Navy, teal, turquoise, kelly, yellow, light pink, raspberry (approved board).
-    private let colors: [Color] = [0, 4, 3, 5, 7, 8, 10].map { HappyStripe.all[$0] }
+    @State private var dots = 0
+    @State private var spin: Double = -120
+    @State private var check: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -203,24 +204,27 @@ struct LaunchView: View {
                 .accessibilityHidden(true)
             SimplifiedLogo(height: 54)
                 .padding(.top, 14)
-            HStack(spacing: 10) {
-                ForEach(0..<7, id: \.self) { i in
-                    VStack(spacing: 10) {
-                        ZStack {
-                            Circle()
-                                .fill(i < filled ? colors[i] : .white)
-                                .overlay(Circle().strokeBorder(i < filled ? .clear : Palette.rule, lineWidth: 1))
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 15, weight: .bold))
-                                .foregroundStyle(.white)
-                                .opacity(i < filled ? 1 : 0)
-                        }
-                        .frame(width: 38, height: 38)
-                        Eyebrow(days[i], color: Palette.inkSoft, size: 9)
-                    }
+            ZStack {
+                ForEach(0..<12, id: \.self) { i in
+                    Circle()
+                        .fill(HappyStripe.all[i])
+                        .frame(width: 8.4, height: 8.4)
+                        .offset(y: -50)
+                        .rotationEffect(.degrees(Double(i) * 30))
+                        .opacity(i < dots ? 1 : 0)
                 }
+                .rotationEffect(.degrees(spin))
+                Circle()
+                    .fill(Palette.navy)
+                    .frame(width: 72, height: 72)
+                CheckMark()
+                    .trim(from: 0, to: check)
+                    .stroke(.white, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+                    .frame(width: 30, height: 22)
             }
+            .frame(width: 110, height: 110)
             .padding(.top, 40)          // tighter under SIMPLIFIED (Emily, Dec 9)
+            .accessibilityHidden(true)
             Text("A new task\nevery day, all year.")
                 .font(Typeface.display(26))
                 .foregroundStyle(Palette.navy)
@@ -231,12 +235,26 @@ struct LaunchView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.white.ignoresSafeArea())
         .task {
-            for i in 1...7 {
-                try? await Task.sleep(for: .milliseconds(slow ? 300 : 140))
-                withAnimation(.spring(duration: 0.25)) { filled = i }
+            let total = slow ? 2.0 : 1.0                // about 2s on first launch
+            withAnimation(.easeOut(duration: total)) { spin = 0 }
+            withAnimation(.easeOut(duration: total * 0.4).delay(total * 0.15)) { check = 1 }
+            for i in 1...12 {
+                try? await Task.sleep(for: .seconds(total / 12))
+                withAnimation(.easeOut(duration: 0.2)) { dots = i }
             }
-            try? await Task.sleep(for: .milliseconds(slow ? 1600 : 350))
+            try? await Task.sleep(for: .milliseconds(slow ? 1200 : 300))
             onFinish()
         }
+    }
+}
+
+/// The app icon's check, drawn left to right.
+private struct CheckMark: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY + r.height * 0.55))
+        p.addLine(to: CGPoint(x: r.minX + r.width * 0.36, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        return p
     }
 }
