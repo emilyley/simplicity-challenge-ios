@@ -144,6 +144,24 @@ struct TaskButtons: View {
             // An old task already checked off (from My Tasks or a challenge).
             Button("Mark as not done") { progress.undo(ref) }
                 .buttonStyle(OutlineButtonStyle(color: Palette.navy, tall: true))
+          } else if AppConfig.markDoneIsPrimary {
+            // Board 7B: Mark it done is the big moment; the timer is the quieter option.
+            Button { finish() } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark").font(.system(size: 16, weight: .semibold))
+                    Text("Mark it done")
+                }
+            }
+            .buttonStyle(ActionButtonStyle(height: 50))
+            Button { showTimer = true } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: "timer").font(.system(size: 15, weight: .medium))
+                    Text("Start 15-min timer")
+                }
+            }
+            .buttonStyle(ActionButtonStyle(outline: true, height: 42))
+            .padding(.top, 4)
+            saveButton
           } else {
             Button {
                 showTimer = true
@@ -162,20 +180,24 @@ struct TaskButtons: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Already did it? Mark it done")
-            if AppConfig.showSaveForLater {
-                let saveTitle: String = progress.isSaved(ref) ? "Saved" : "Save for later"
-                Button(saveTitle) {
-                    saveTaps += 1
-                    if showSave { progress.toggleSaved(ref) } else { onSaveInstead?() }
-                }
-                .buttonStyle(OutlineButtonStyle(color: Palette.navy))
-            }
+            saveButton
           }
         }
         .sensoryFeedback(.success, trigger: progress.isDone(ref))
         .sensoryFeedback(.impact(weight: .medium), trigger: saveTaps)   // feel Save for later too (Emily, Dec 9)
         .fullScreenCover(isPresented: $showTimer) {
             TimerView(ref: ref) { finish() }
+        }
+    }
+
+    @ViewBuilder private var saveButton: some View {
+        if AppConfig.showSaveForLater {
+            let saveTitle: String = progress.isSaved(ref) ? "Saved" : "Save for later"
+            Button(saveTitle) {
+                saveTaps += 1
+                if showSave { progress.toggleSaved(ref) } else { onSaveInstead?() }
+            }
+            .buttonStyle(OutlineButtonStyle(color: Palette.navy))
         }
     }
 

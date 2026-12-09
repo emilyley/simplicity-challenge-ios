@@ -35,6 +35,11 @@ enum AppConfig {
     /// mock-up left it out). The feature stays: skipped days still land in My Tasks.
     static let showSaveForLater = false
 
+    /// Which button is big on a task (Emily deciding, Dec 9 pm). false = board 7: big navy
+    /// "Start 15-min timer" + "Already did it? Mark it done" link. true = board 7B: big navy
+    /// "Mark it done" + outlined "Start 15-min timer" under it, no link.
+    static let markDoneIsPrimary = false
+
     static var revenueCatIsConfigured: Bool {
         revenueCatAPIKey.hasPrefix("appl_") || revenueCatAPIKey.hasPrefix("test_")
     }
