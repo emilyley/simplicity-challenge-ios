@@ -175,10 +175,12 @@ struct DoneToday: View {
             VStack(spacing: 12) {
                 ZStack {
                     ConfettiBurst().frame(width: 150, height: 96)
+                        .id("\(finishedRef.key)-\(wasSaved)")   // plays again for each new moment
                     Circle()
                         .fill(Palette.brand)
                         .frame(width: 56, height: 56)
-                        .overlay(Image(systemName: "checkmark").font(.system(size: 24, weight: .bold)).foregroundStyle(.white))
+                        .overlay(Image(systemName: wasSaved ? "bookmark.fill" : "checkmark")
+                            .font(.system(size: wasSaved ? 22 : 24, weight: .bold)).foregroundStyle(.white))
                 }
                 .padding(.top, 10)
                 .padding(.bottom, 14)

@@ -10,6 +10,7 @@ struct MeView: View {
     @State private var showManage = false
     @State private var showRedeem = false
     @State private var showSettings = false
+    @State private var selected: Sticker?
 
     var body: some View {
         NavigationStack {
@@ -29,12 +30,21 @@ struct MeView: View {
                 Eyebrow("Your sticker book")
                     .padding(.top, 26)
                     .padding(.bottom, 14)
-                StickerGrid { id in
-                    router.openChallengeID = id
-                    router.tab = .challenges
+                StickerGrid(selected: selected) { sticker in
+                    selected = selected == sticker ? nil : sticker
                 }
 
-                Spacer(minLength: 20)
+                if let sticker = selected {
+                    StickerHint(sticker: sticker, earned: progress.hasSticker(sticker)) { id in
+                        selected = nil
+                        router.openChallengeID = id
+                        router.tab = .challenges
+                    }
+                    .padding(.top, 16)
+                    .transition(.opacity)
+                }
+
+                Spacer(minLength: 12)
 
                 HStack(spacing: 12) {
                     Button("Settings") { showSettings = true }
@@ -86,6 +96,36 @@ struct MeView: View {
         case 1: return "1 sticker earned. These are your gold stars."
         default: return "\(n) stickers earned. These are your gold stars."
         }
+    }
+}
+
+/// How to earn the tapped sticker, on a light Carolina strip. Pack stickers link to the pack.
+struct StickerHint: View {
+    let sticker: Sticker
+    let earned: Bool
+    var openPack: (String) -> Void
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(sticker.isSecret && !earned ? "SECRET STICKER" : (earned ? "EARNED · " : "") + sticker.label.uppercased())
+                    .font(Typeface.label(9.5))
+                    .tracking(1.4)
+                    .foregroundStyle(earned ? Palette.goldInk : Palette.french)
+                Text(sticker.howToEarn(earned: earned).noWidow)
+                    .font(Typeface.body(14))
+                    .foregroundStyle(Palette.navy)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let id = sticker.packID {
+                Button("Open") { openPack(id) }
+                    .buttonStyle(PillButtonStyle(fill: Palette.brand))
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .background(Palette.carolinaWash)
     }
 }
 

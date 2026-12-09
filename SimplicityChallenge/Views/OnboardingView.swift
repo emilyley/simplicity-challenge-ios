@@ -12,10 +12,10 @@ struct OnboardingView: View {
                 WelcomeStep { withAnimation(.easeInOut) { step = 1 } }
                     .transition(.move(edge: .leading))
             case 1:
-                NameStep { withAnimation(.easeInOut) { step = 2 } }
+                NameStep(back: { withAnimation(.easeInOut) { step = 0 } }) { withAnimation(.easeInOut) { step = 2 } }
                     .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
             default:
-                ReminderStep()
+                ReminderStep { withAnimation(.easeInOut) { step = 1 } }
                     .transition(.move(edge: .trailing))
             }
         }
@@ -83,6 +83,7 @@ private struct PromiseTile: View {
 
 /// Optional first name, so Me can say "Hi, Emily". Skip is fine ("Hi, friend").
 private struct NameStep: View {
+    var back: () -> Void
     var next: () -> Void
     @Environment(ProgressStore.self) private var progress
     @State private var name = ""
@@ -105,6 +106,9 @@ private struct NameStep: View {
             .padding(.top, 42)
             .padding(.bottom, 30)
             .frame(maxWidth: .infinity)
+            .overlay(alignment: .topLeading) {
+                BackCircleButton(action: back).padding(.leading, Metrics.margin - 4).padding(.top, 2)
+            }
             .background(Palette.sky.ignoresSafeArea(edges: .top))
             .scallopedBottom(Palette.sky)
 
@@ -147,6 +151,7 @@ private struct NameStep: View {
 }
 
 private struct ReminderStep: View {
+    var back: () -> Void
     @Environment(ProgressStore.self) private var progress
     @State private var time = Calendar.current.date(
         from: DateComponents(hour: AppConfig.defaultReminderHour, minute: AppConfig.defaultReminderMinute)
@@ -169,6 +174,9 @@ private struct ReminderStep: View {
             .padding(.top, 42)
             .padding(.bottom, 30)
             .frame(maxWidth: .infinity)
+            .overlay(alignment: .topLeading) {
+                BackCircleButton(action: back).padding(.leading, Metrics.margin - 4).padding(.top, 2)
+            }
             .background(Palette.sky.ignoresSafeArea(edges: .top))
             .scallopedBottom(Palette.sky)
 

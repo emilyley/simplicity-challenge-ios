@@ -17,7 +17,12 @@ struct MyTasksView: View {
                     HStack {
                         Eyebrow("The Simplicity Challenge")
                         Spacer(minLength: 8)
-                        if progress.data.streaksOn { StreakPill(days: progress.streak) }
+                        if progress.data.streaksOn {
+                            // "Start your streak" looks like a button, so it goes to Today (Dec 9).
+                            Button { router.tab = .today } label: { StreakPill(days: progress.streak) }
+                                .buttonStyle(.plain)
+                                .disabled(progress.streak > 0)
+                        }
                     }
                     Text("My tasks")
                         .font(Typeface.display(Metrics.pageTitle))
@@ -102,38 +107,46 @@ struct StatTile: View {
     }
 }
 
-/// A My Tasks row: the title only (the date shows when it's opened), then a chevron or a
-/// navy check.
+/// A My Tasks row: a check box on the left (open circle in the day's color for saved, navy
+/// check for done; tap it to check or un-check), the title, then a chevron (Dec 9).
 struct TitleRow: View {
     let ref: TaskRef
     let done: Bool
     var action: () -> Void
     @Environment(ContentLibrary.self) private var library
+    @Environment(ProgressStore.self) private var progress
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                Text(library.task(ref).title)
-                    .font(Typeface.body(15))
-                    .foregroundStyle(Palette.navy)
-                    .lineLimit(1)
-                Spacer(minLength: 8)
-                if done {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 20))
-                        .foregroundStyle(Palette.brand)
-                        .accessibilityLabel("Done")
-                } else {
+        HStack(spacing: 0) {
+            Button {
+                withAnimation { if done { progress.undo(ref) } else { progress.markDone(ref) } }
+            } label: {
+                Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 21, weight: done ? .regular : .light))
+                    .foregroundStyle(done ? Palette.brand : library.color(ref))
+                    .frame(width: 36, height: 42, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(done ? "Done. Tap to mark as not done." : "Not done. Tap to mark done.")
+
+            Button(action: action) {
+                HStack(spacing: 12) {
+                    Text(library.task(ref).title)
+                        .font(Typeface.body(15))
+                        .foregroundStyle(Palette.navy)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.gray)
                 }
+                .frame(minHeight: 42)
+                .contentShape(Rectangle())
             }
-            .padding(.vertical, 11)
-            .overlay(alignment: .bottom) { Rectangle().fill(Palette.rule).frame(height: 1) }
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.rule).frame(height: 1) }
     }
 }
 
@@ -143,7 +156,9 @@ struct TaskRow: View {
     let ref: TaskRef
     var number: Int? = nil
     var done: Bool? = nil
-    let detail: String
+    /// Small gray line under the title; nil = title only (challenge days, Dec 9).
+    var detail: String? = nil
+    var verticalPadding: CGFloat = 6.5
     var action: () -> Void
     @Environment(ContentLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
@@ -163,23 +178,32 @@ struct TaskRow: View {
                         .font(Typeface.body(15))
                         .foregroundStyle(Palette.navy)
                         .lineLimit(1)
-                    Text("\(detail) · \(task.minutes) min")
-                        .font(Typeface.body(12))
-                        .foregroundStyle(Palette.gray)
+                    if let detail {
+                        Text("\(detail) · \(task.minutes) min")
+                            .font(Typeface.body(12))
+                            .foregroundStyle(Palette.gray)
+                    }
                 }
                 Spacer(minLength: 8)
                 if done ?? progress.isDone(ref) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 22))
-                        .foregroundStyle(color)
-                        .accessibilityLabel("Done")
+                    // Tap the check to un-check it (Dec 9).
+                    Button { withAnimation { progress.undo(ref) } } label: {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 22))
+                            .foregroundStyle(color)
+                            .frame(width: 44, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.trailing, -11)
+                    .accessibilityLabel("Done. Tap to mark as not done.")
                 } else {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.gray)
                 }
             }
-            .padding(.vertical, 6.5)
+            .padding(.vertical, verticalPadding)
             .overlay(alignment: .bottom) { Rectangle().fill(Palette.rule).frame(height: 1) }
             .contentShape(Rectangle())
         }

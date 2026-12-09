@@ -17,7 +17,7 @@ struct PaywallView: View {
                     .font(Typeface.display(Metrics.heroTitle))
                     .foregroundStyle(Palette.navy)
                     .multilineTextAlignment(.center)
-                Text("A new task every day of the year, 365 in all. Plus 10-day challenges whenever you want more.".noWidow)
+                Text("A new task every day of the year, 365 in all.\nPlus 10-day challenges whenever you want more.".noWidow)
                     .font(Typeface.body(15))
                     .foregroundStyle(Palette.inkSoft)
                     .multilineTextAlignment(.center)
@@ -29,7 +29,7 @@ struct PaywallView: View {
             .background(Palette.sky.ignoresSafeArea(edges: .top))
             .scallopedBottom(Palette.sky)
 
-            VStack(spacing: 12) {
+            VStack(spacing: 14) {
                 PlanRow(title: "Annual", detail: "Best value, \(subscriptions.perMonthNote())",
                         price: subscriptions.price(for: .annual), isSelected: plan == .annual) { plan = .annual }
                 PlanRow(title: "Monthly", detail: "Cancel anytime",
@@ -109,10 +109,9 @@ private struct PlanRow: View {
                 Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
                     .font(.system(size: 20))
                     .foregroundStyle(isSelected ? Palette.navy : Palette.carolina)
-                // Name and subline sit tight together, centered in the box (Dec 9).
-                VStack(alignment: .leading, spacing: 0) {
+                // Name and subline: a little air between them (Emily, Dec 9 TestFlight pass).
+                VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(Typeface.display(24)).foregroundStyle(Palette.navy)
-                        .padding(.bottom, -3)
                     Text(detail).font(Typeface.body(13)).foregroundStyle(Palette.inkSoft)
                 }
                 Spacer()
@@ -122,7 +121,8 @@ private struct PlanRow: View {
                     .monospacedDigit()
             }
             .padding(.horizontal, 16)
-            .frame(minHeight: 66)
+            .padding(.vertical, 12)
+            .frame(minHeight: 72)
             .background(isSelected ? Palette.sky : .white)
             .overlay(Rectangle().stroke(isSelected ? Palette.navy : Palette.rule, lineWidth: isSelected ? 1.5 : 1))
             .contentShape(Rectangle())

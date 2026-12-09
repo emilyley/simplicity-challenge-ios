@@ -518,14 +518,15 @@ extension String {
     }
 }
 
-/// Done-screen confetti (approved board, screen 8): 12 Happy Stripe dashes and dots burst out
-/// from behind the check, then keep drifting and turning slowly. Reduce Motion: they just appear.
+/// Celebration confetti: 12 Happy Stripe dashes and dots burst out from behind the check,
+/// then fall and fade away, once (Emily, Dec 9: "fall and then disappear").
+/// Reduce Motion: no confetti. Give it a new `.id` to play it again.
 struct ConfettiBurst: View {
     @State private var out = false
-    @State private var drift = false
+    @State private var fall = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Positions on a 140 × 90 box (from the board), color index, dash or dot, angle.
+    /// Positions on a 140 x 90 box (from the board), color index, dash or dot, angle.
     private static let pieces: [(x: CGFloat, y: CGFloat, color: Int, dash: Bool, angle: Double)] = [
         (14, 20, 0, true, -90), (30, 70, 1, false, 0), (22, 46, 2, true, -16), (118, 18, 5, false, 0),
         (128, 52, 7, true, 58), (110, 76, 9, false, 0), (48, 8, 10, true, -48), (92, 6, 11, false, 0),
@@ -536,24 +537,27 @@ struct ConfettiBurst: View {
         GeometryReader { geo in
             let sx = geo.size.width / 140, sy = geo.size.height / 90
             ZStack {
-                ForEach(Array(Self.pieces.enumerated()), id: \.offset) { _, p in
+                ForEach(Array(Self.pieces.enumerated()), id: \.offset) { i, p in
                     let dx = (p.x - 70) * sx, dy = (p.y - 45) * sy
+                    // Each piece falls a slightly different distance and spin.
+                    let drop = 150 + CGFloat(i % 4) * 30
                     Capsule()
                         .fill(HappyStripe.all[p.color])
                         .frame(width: p.dash ? 8 : 5.2, height: p.dash ? 3 : 5.2)
-                        .rotationEffect(.degrees(p.angle + (drift ? 9 : 0)))
-                        .scaleEffect(out ? (drift ? 1.12 : 1) : 0.3)
-                        .offset(x: out ? dx * (drift ? 1.08 : 1) : 0, y: out ? dy * (drift ? 1.08 : 1) : 0)
-                        .opacity(out ? 1 : 0)
+                        .rotationEffect(.degrees(p.angle + (fall ? Double(120 + i * 25) : 0)))
+                        .scaleEffect(out ? 1 : 0.3)
+                        .offset(x: out ? dx * (fall ? 1.15 : 1) : 0,
+                                y: out ? dy + (fall ? drop : 0) : 0)
+                        .opacity(out && !fall ? 1 : 0)
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
+        .allowsHitTesting(false)
         .onAppear {
-            guard !out else { return }
-            if reduceMotion { out = true; return }
-            withAnimation(.spring(response: 0.55, dampingFraction: 0.62).delay(0.1)) { out = true }
-            withAnimation(.easeInOut(duration: 2.4).delay(0.7).repeatForever(autoreverses: true)) { drift = true }
+            guard !out, !reduceMotion else { return }
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.62).delay(0.1)) { out = true }
+            withAnimation(.easeIn(duration: 1.4).delay(0.75)) { fall = true }
         }
         .accessibilityHidden(true)
     }

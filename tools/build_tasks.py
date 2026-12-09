@@ -19,6 +19,8 @@ import json
 import re
 from pathlib import Path
 
+from past_tense import past
+
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "content" / "calendar-365.csv"
 PACKS = ROOT / "content" / "challenge-packs.csv"
@@ -78,8 +80,10 @@ def task(row):
         t["p"] = perm
     if cell(row, WHY):
         t["why"] = cell(row, WHY)
-    if cell(row, DONE_LINE):
-        t["dn"] = cell(row, DONE_LINE)
+    # Story card: the team's done line (col Y), else the title in past tense.
+    done_line = cell(row, DONE_LINE) or past(t["t"] or "")
+    if done_line:
+        t["dn"] = done_line
     if cell(row, UP_COPY) and cell(row, UP_URL):
         t["up"] = {"copy": cell(row, UP_COPY), "name": cell(row, UP_NAME),
                    "url": cell(row, UP_URL), "img": cell(row, UP_IMG)}

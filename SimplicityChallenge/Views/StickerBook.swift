@@ -41,16 +41,36 @@ enum Sticker: String, CaseIterable, Identifiable {
     /// Fun-day stickers show "?" until earned: people discover them on the day.
     var isSecret: Bool { self == .pineappleDay || self == .simplicityDay }
 
-    var accessibilityHint: String {
+    /// Shown when a sticker is tapped (Emily, Dec 9: tell people how to earn each one).
+    func howToEarn(earned: Bool) -> String {
         switch self {
-        case .firstTask: return "Mark your first task done."
-        case .days7, .days30, .days100: return "A streak of \(label)."
-        case .tasks10: return "Ten tasks done."
-        case .pineappleDay, .simplicityDay: return "A secret fun-day sticker."
-        case .wrapped: return "Open your year in review on December 31."
-        default: return "Finish all 10 days of \(label)."
+        case .firstTask: return "Check off your very first task."
+        case .days7, .days30, .days100:
+            let n = self == .days7 ? 7 : self == .days30 ? 30 : 100
+            return "Check something off \(n) days in a row. Paused days never break your streak."
+        case .tasks10: return "Check off 10 tasks in all."
+        case .pineappleDay:
+            return earned ? "You did the fun task on National Pineapple Day, June 27."
+                          : "A secret sticker. It shows up on a fun day, so keep checking in."
+        case .simplicityDay:
+            return earned ? "You did the fun task on National Simplicity Day, July 12."
+                          : "A secret sticker. It shows up on a fun day, so keep checking in."
+        case .wrapped: return "Coming December 31: your year, wrapped."
+        case .holiday, .spring, .summer, .school: return "Finish all 10 days of \(label)."
         }
     }
+
+    var packID: String? {
+        switch self {
+        case .holiday: return "holiday"
+        case .spring: return "spring"
+        case .summer: return "summer"
+        case .school: return "school"
+        default: return nil
+        }
+    }
+
+    var accessibilityHint: String { howToEarn(earned: false) }
 }
 
 /// One sticker: a flat circle with a white icon. Earned = white die-cut ring and a soft
@@ -104,43 +124,37 @@ struct StickerView: View {
     }
 }
 
-/// The 4 x 3 sticker grid on Me.
+/// The 4 x 3 sticker grid on Me. Tapping a sticker shows how to earn it.
 struct StickerGrid: View {
     @Environment(ProgressStore.self) private var progress
-    /// Tapping a pack sticker opens that pack on Challenges.
-    var onTapPack: ((String) -> Void)? = nil
+    var selected: Sticker? = nil
+    var onTap: (Sticker) -> Void = { _ in }
 
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 14) {
             ForEach(Sticker.allCases) { sticker in
                 let earned = progress.hasSticker(sticker)
-                VStack(spacing: 15) {
-                    StickerView(sticker: sticker, earned: earned)
-                    Text(sticker.label.uppercased())
-                        .font(Typeface.label(8.5))
-                        .tracking(0.85)
-                        .foregroundStyle(Palette.navy)
-                        .multilineTextAlignment(.center)
-                        .lineSpacing(1)
-                        .frame(height: 22, alignment: .top)
+                Button { onTap(sticker) } label: {
+                    VStack(spacing: 15) {
+                        StickerView(sticker: sticker, earned: earned)
+                            .scaleEffect(selected == sticker ? 1.08 : 1)
+                        Text(sticker.label.uppercased())
+                            .font(Typeface.label(8.5))
+                            .tracking(0.85)
+                            .foregroundStyle(Palette.navy)
+                            .multilineTextAlignment(.center)
+                            .lineSpacing(1)
+                            .frame(height: 22, alignment: .top)
+                    }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(sticker.isSecret && !earned ? "Secret sticker" : sticker.label)
                 .accessibilityValue(earned ? "Earned" : sticker.accessibilityHint)
-                .onTapGesture {
-                    if let id = packID(sticker) { onTapPack?(id) }
-                }
+                .accessibilityAddTraits(.isButton)
             }
         }
-    }
-
-    private func packID(_ s: Sticker) -> String? {
-        switch s {
-        case .holiday: return "holiday"
-        case .spring: return "spring"
-        case .summer: return "summer"
-        case .school: return "school"
-        default: return nil
-        }
+        .animation(.spring(response: 0.3, dampingFraction: 0.6), value: selected)
     }
 }
