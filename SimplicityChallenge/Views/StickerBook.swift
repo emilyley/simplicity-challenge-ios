@@ -144,7 +144,12 @@ struct StickerGrid: View {
                             .foregroundStyle(Palette.navy)
                             .multilineTextAlignment(.center)
                             .lineSpacing(1)
-                            .frame(height: 22, alignment: .top)
+                            // Two lines when needed ("Spring / Cleaning"), shrinking a touch on
+                            // narrower phones rather than cutting a word (Dec 9, 18 Pro).
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(minHeight: 24, alignment: .top)
                     }
                     .contentShape(Rectangle())
                 }

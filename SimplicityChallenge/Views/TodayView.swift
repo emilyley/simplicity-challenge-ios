@@ -67,9 +67,13 @@ struct TodayLabelRow: View {
 extension ContentLibrary {
     /// The calendar label as shown over the task: "Simplicity Challenge" reads
     /// "The Simplicity Challenge" (approved board).
+    /// Emily, Dec 9: always "The Simplicity Challenge" over a daily task (never the sheet's
+    /// section name, like "The Original Simplicity Challenge · Day 1"). Only a challenge pack
+    /// day shows its own name.
     func displayLabel(_ ref: TaskRef) -> String {
+        if case .challenge = ref { return label(ref) }
         let l = label(ref)
-        return l == "Simplicity Challenge" ? "The Simplicity Challenge" : l
+        return challenge(forLabel: l) != nil ? l : "The Simplicity Challenge"
     }
 }
 
