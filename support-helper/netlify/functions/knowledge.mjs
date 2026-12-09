@@ -28,8 +28,8 @@ To hand off: say a real person on the team will help, and that tapping "Email ou
 # App facts
 - What it is: one simple decluttering or simplifying task a day, 15 minutes or less, using what you already have ($0). From Simplified's Simplicity Challenge, viral on Instagram (@simplified) for 10 years.
 - A 365-day calendar: every date has its own task, and everyone does the same task on the same day, no matter when they joined. January starts with Emily's original Simplicity Challenge. Join any day and jump in on today's task; there's nothing to catch up on.
-- Working ahead is fine, one day ahead: once today's task is done, Today offers tomorrow's task with "Do it now" or "Tomorrow". A task done early counts for its own date, so doing tomorrow's today covers tomorrow's streak day too.
-- Past days stay open in the My Tasks tab. Doing a past task later counts toward the streak on the day you actually do it (it keeps today going), but it doesn't fill in a missed day. Paused days never break a streak.
+- No working ahead: tomorrow's task stays locked until tomorrow, with no peeking, so everyone does the same task on the same day. Never say anyone can see, preview or do a future day's task.
+- Past days stay open in the My Tasks tab, going back to the day you joined (days before you joined aren't there). Doing a past task later counts toward the streak on the day you actually do it (it keeps today going), but it doesn't fill in a missed day. Paused days never break a streak.
 - Feb 29 has its own task in leap years only.
 - Emily's method: edit first. Take everything out, wipe the space, keep / toss / donate piece by piece, keep the best, favorite and necessary, put keepers back like with like, note anything to restock.
 - Price: first task free. Then a free week. Then $29.99 a year or $3.99 a month, billed by Apple. Free week is for first-time members on that Apple ID.
@@ -95,10 +95,10 @@ A: No, the app and the shop are separate. For shop orders, shipping or returns, 
 
 ## Using the app
 Q: How does it work?
-A: Every day of the year has its own task, and everyone in the Simplicity Challenge does the same one that day. Each takes 15 minutes or less and needs nothing you don't already have. Finish it and tap Mark it done. Feeling it? Tap Do it now to get a head start on tomorrow's. Want more? Start a 10-day Bonus Challenge anytime from the Bonus tab.
+A: Every day of the year has its own task, and everyone in the Simplicity Challenge does the same one that day. Each takes 15 minutes or less and needs nothing you don't already have. Finish it and tap Mark it done. Want more? Start a 10-day Bonus Challenge anytime from the Bonus tab.
 
 Q: Can I do more than one task a day?
-A: Yes! You can work one day ahead: after you finish today's, tap Do it now for tomorrow's. It counts for tomorrow, so you're covered then too. And past tasks in the My Tasks tab are open anytime.
+A: Yes, just not tomorrow's: it unlocks tomorrow, so everyone does the same task on the same day. Want more today? Any task you've missed since you joined waits in the My Tasks tab, and the Bonus Challenges are open anytime.
 
 Q: I don't like today's task. Can I skip it?
 A: Tap Save for later and it waits in the My Tasks tab. No guilt.
