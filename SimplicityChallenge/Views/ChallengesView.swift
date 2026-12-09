@@ -88,8 +88,8 @@ struct ChallengeCard: View {
                 VStack(alignment: .leading, spacing: 6) {
                     // Brandon caps, so pack names don't look like task titles (Emily, Dec 9).
                     Text(challenge.name.uppercased())
-                        .font(Typeface.label(17))
-                        .tracking(17 * 0.12)
+                        .font(Typeface.label(19))
+                        .tracking(19 * 0.07)
                         .foregroundStyle(Palette.navy)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)

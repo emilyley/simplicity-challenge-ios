@@ -98,7 +98,8 @@ struct TaskItem: Decodable, Hashable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        title = try c.decode(String.self, forKey: .title)
+        // Every task title ends with a period (Emily, Dec 9); safety net for the content.
+        title = try c.decode(String.self, forKey: .title).endingPunctuated
         minutes = try c.decodeIfPresent(Int.self, forKey: .minutes) ?? 15
         // One paragraph each: never a hard line break inside a step (Emily, Dec 9).
         steps = (try c.decodeIfPresent([String].self, forKey: .steps) ?? []).map(\.oneLine)
@@ -106,7 +107,7 @@ struct TaskItem: Decodable, Hashable {
         why = try c.decodeIfPresent(String.self, forKey: .why)
         upgrade = try? c.decodeIfPresent(Upgrade.self, forKey: .upgrade)
         area = try c.decodeIfPresent(String.self, forKey: .area)
-        doneLine = try c.decodeIfPresent(String.self, forKey: .doneLine)
+        doneLine = try c.decodeIfPresent(String.self, forKey: .doneLine)?.endingPunctuated
     }
 
     static let placeholder = TaskItem(
@@ -318,5 +319,15 @@ extension String {
     /// Line breaks and runs of spaces become one space.
     var oneLine: String {
         split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+    }
+}
+
+extension String {
+    /// The title as a sentence: keeps its own ending (". ! ? .\"" ), adds a period if it has none.
+    var endingPunctuated: String {
+        let t = trimmingCharacters(in: .whitespaces)
+        let stripped = t.trimmingCharacters(in: CharacterSet(charactersIn: "\"”’)"))
+        if let last = stripped.last, ".!?".contains(last) { return t }
+        return t + "."
     }
 }

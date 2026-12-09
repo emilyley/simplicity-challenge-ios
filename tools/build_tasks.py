@@ -65,6 +65,15 @@ def cell(row, i):
     return s or None
 
 
+def punctuated(s):
+    """Every title and done line ends with . ! or ? (Emily, Dec 9). Quotes may follow."""
+    if not s:
+        return s
+    if s.rstrip('"\u201d\u2019)')[-1:] in (".", "!", "?"):
+        return s
+    return s + "."
+
+
 def task(row):
     perm = cell(row, PERM)
     if perm and perm.lower().startswith(LEAD):
@@ -73,7 +82,7 @@ def task(row):
         "mo": int(float(row[MONTH])),
         "d": int(float(row[DAY])),
         "label": cell(row, LABEL) or "Simplicity Challenge",
-        "t": cell(row, TASK),
+        "t": punctuated(cell(row, TASK)),
         "m": int(float(cell(row, MINUTES) or 15)),
         "s": [s for s in (cell(row, i) for i in STEPS) if s],
     }
@@ -82,7 +91,7 @@ def task(row):
     if cell(row, WHY):
         t["why"] = cell(row, WHY)
     # Story card: the team's done line (col Y), else the title in past tense.
-    done_line = cell(row, DONE_LINE) or past(t["t"] or "")
+    done_line = punctuated(cell(row, DONE_LINE) or past(t["t"] or ""))
     if done_line:
         t["dn"] = done_line
     if cell(row, UP_COPY) and cell(row, UP_URL):

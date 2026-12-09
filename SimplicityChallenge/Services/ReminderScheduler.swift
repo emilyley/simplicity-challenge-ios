@@ -99,12 +99,3 @@ enum ReminderScheduler {
     }
 }
 
-extension String {
-    /// The title as a sentence: keeps its own ending (". ! ? .\"" ), adds a period if it has none.
-    var endingPunctuated: String {
-        let t = trimmingCharacters(in: .whitespaces)
-        let stripped = t.trimmingCharacters(in: CharacterSet(charactersIn: "\"”’)"))
-        if let last = stripped.last, ".!?".contains(last) { return t }
-        return t + "."
-    }
-}

@@ -21,7 +21,7 @@ struct ShareStorySheet: View {
         let task = library.task(ref)
         let card = StoryCard(
             label: packName.map { "\($0) · done" } ?? storyLabel,
-            title: (packName.map { "Finished \($0)" } ?? task.doneLine ?? task.title).noWidow,
+            title: (packName.map { "Finished \($0)." } ?? task.doneLine ?? task.title).noWidow,
             streak: progress.data.streaksOn ? progress.streak : 0
         )
         VStack(spacing: 16) {

@@ -31,6 +31,9 @@ def check(where, t, problems, warnings):
     title = str(t.get("t") or "").rstrip().rstrip('"”’)')
     if title and title[-1] not in ".!?":
         problems.append(f"{where}: title has no ending punctuation: {t.get('t')!r}")
+    dn = str(t.get("dn") or "").rstrip().rstrip('"”’)')
+    if dn and dn[-1] not in ".!?":
+        problems.append(f"{where}: done line has no ending punctuation: {t.get('dn')!r}")
     if not t.get("up"):
         warnings.append(f"{where}: no optional upgrade")
     size = len(t.get("t") or "") + sum(len(s) for s in steps) + len(t.get("p") or "")

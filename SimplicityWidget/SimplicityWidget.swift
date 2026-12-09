@@ -150,7 +150,7 @@ struct TodayWidgetView: View {
                                 .foregroundStyle(Color(hex: "B8963E"))
                         }
                         Text(entry.title)
-                            .font(.custom("HelveticaNeue-Medium", size: small ? 19 : 22))
+                            .font(.custom("HelveticaNeue", size: small ? 19 : 22))   // regular (Emily, Dec 9)
                             .foregroundStyle(navy)
                             .lineLimit(small ? 4 : 3)
                             .minimumScaleFactor(0.75)
