@@ -320,14 +320,3 @@ extension String {
         split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
     }
 }
-
-extension Upgrade {
-    /// Planners and Emily's books: shown with a soft shadow in the upgrade strip.
-    var isBound: Bool {
-        let handle = url.lastPathComponent.lowercased()
-        let books: Set<String> = ["growing-boldly", "when-less-becomes-more", "a-simplified-life",
-                                  "grace-not-perfection-study-guide"]
-        return handle.contains("planner") || handle.hasPrefix("book-") || handle.hasSuffix("-book")
-            || handle.contains("signed-book") || books.contains(handle)
-    }
-}

@@ -190,8 +190,8 @@ struct UpgradeRow: View {
     private func row(_ upgrade: Upgrade) -> some View {
         let url = upgrade.url.appTracked(campaign: "task-upgrade", content: upgrade.url.lastPathComponent)
         return HStack(spacing: 12) {
-            // Background removed in the app, so the product sits on the cream (Emily, Dec 9).
-            ProductPhoto(url: upgrade.image, lifted: upgrade.isBound)
+            // Shop photo as is: its background is the same cream (Emily, Dec 9).
+            ProductPhoto(url: upgrade.image)
                 .frame(width: 76, height: 76)
             Text(upgrade.copy.noWidow)
                 .font(Typeface.body(13.5))
