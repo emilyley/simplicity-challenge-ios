@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 /// Product photos sit straight on the cream strip (Emily, Dec 9): the photo's plain studio
-/// background is removed in the app by flood-filling from the edges (tolerance 28, the same
-/// method as the board). Lifestyle photos with busy edges are left as they are.
+/// background is removed in the app by flood-filling from the edges (tolerance 7: the shop's photo
+/// backgrounds are exactly #FBF7F4, so light planners and the white dish stay whole). Lifestyle photos with busy edges are left as they are.
 actor ProductCutout {
     static let shared = ProductCutout()
     private var cache: [URL: UIImage] = [:]
@@ -24,10 +24,10 @@ actor ProductCutout {
     }
 
     /// Clears the background connected to the edges. nil = leave the photo alone.
-    static func cutout(_ image: UIImage, tolerance: Int = 28) -> UIImage? {
+    static func cutout(_ image: UIImage, tolerance: Int = 7) -> UIImage? {
         guard let cg = image.cgImage else { return nil }
         let w = cg.width, h = cg.height
-        guard w > 4, h > 4, w * h <= 1_500_000 else { return nil }
+        guard w > 4, h > 4, w * h <= 400_000 else { return nil }
         // The context owns its pixel memory, so the pointer stays valid while we edit it.
         guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
                                   space: CGColorSpaceCreateDeviceRGB(),
@@ -78,12 +78,16 @@ actor ProductCutout {
 /// The product photo for the upgrade strip, background removed.
 struct ProductPhoto: View {
     let url: URL?
+    /// Books and planners get a soft shadow so they look substantial (Emily, Dec 9).
+    var lifted = false
     @State private var image: UIImage?
 
     var body: some View {
         ZStack {
             if let image {
                 Image(uiImage: image).resizable().scaledToFit()
+                    .shadow(color: Palette.navy.opacity(lifted ? 0.18 : 0), radius: 0.5, y: 1)
+                    .shadow(color: Palette.navy.opacity(lifted ? 0.28 : 0), radius: 2, y: 3)
             }
         }
         .task(id: url) {

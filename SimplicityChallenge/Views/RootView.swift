@@ -199,7 +199,7 @@ struct LaunchView: View {
             Image("PineappleCrest")     // gold crest stacked above the logo (board screen 1, Dec 9)
                 .resizable()
                 .scaledToFit()
-                .frame(height: 62)
+                .frame(height: 43)      // 30% smaller (Emily, Dec 9)
                 .accessibilityHidden(true)
             SimplifiedLogo(height: 54)
                 .padding(.top, 14)
@@ -220,7 +220,7 @@ struct LaunchView: View {
                     }
                 }
             }
-            .padding(.top, 90)
+            .padding(.top, 40)          // tighter under SIMPLIFIED (Emily, Dec 9)
             Text("A new task\nevery day, all year.")
                 .font(Typeface.display(26))
                 .foregroundStyle(Palette.navy)
