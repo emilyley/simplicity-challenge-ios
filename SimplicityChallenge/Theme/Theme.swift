@@ -404,3 +404,12 @@ struct Confetti: View {
     }
 }
 
+extension String {
+    /// Emily's rule: never one word alone on the last line. Joins the last two words with a
+    /// non-breaking space, so the last line always has at least two.
+    var noWidow: String {
+        let text = trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let space = text.range(of: " ", options: .backwards) else { return text }
+        return text.replacingCharacters(in: space, with: "\u{00A0}")
+    }
+}

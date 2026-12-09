@@ -13,7 +13,7 @@ struct TaskCard: View {
                 Chip("\(task.minutes) min")
                 Chip("$0")
             }
-            Text(task.title)
+            Text(task.title.noWidow)
                 .font(Typeface.display(titleSize))
                 .foregroundStyle(Palette.navy)
                 .lineSpacing(-2)
@@ -57,7 +57,7 @@ struct StepRow: View {
                 .foregroundStyle(Palette.inkSoft)
                 .frame(width: 22, height: 22)
                 .overlay(Circle().stroke(Palette.french, lineWidth: 1))
-            Text(text)
+            Text(text.noWidow)
                 .font(Typeface.body(16))
                 .padding(.top, 1)
                 .foregroundStyle(Palette.navy)
@@ -72,7 +72,7 @@ struct PermissionText: View {
 
     var body: some View {
         (Text("Give yourself permission ").font(Typeface.body(15, medium: true))
-         + Text(permission).font(Typeface.permission(15)))
+         + Text(permission.noWidow).font(Typeface.permission(15)))
             .foregroundStyle(Palette.navy)
             .lineSpacing(2)
             .fixedSize(horizontal: false, vertical: true)
@@ -166,7 +166,7 @@ struct UpgradeRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Eyebrow("Optional upgrade", size: 9)
                     // Non-breaking spaces keep "Shop it ›" with the last word, so "›" never sits alone.
-                    (Text(upgrade.copy + "\u{00A0}").foregroundStyle(Palette.navy)
+                    (Text(upgrade.copy.trimmingCharacters(in: .whitespaces) + "\u{00A0}").foregroundStyle(Palette.navy)
                      + Text("Shop\u{00A0}it\u{00A0}›").foregroundStyle(Palette.cobalt))
                         .font(Typeface.body(13))
                         .multilineTextAlignment(.leading)

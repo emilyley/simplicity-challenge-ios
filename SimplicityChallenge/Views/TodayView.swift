@@ -144,7 +144,7 @@ struct DoneToday: View {
                 Text(wasSaved ? "Saved for later." : "Look at you go.")
                     .font(Typeface.display(Metrics.heroTitle))
                     .foregroundStyle(Palette.navy)
-                Text(wasSaved ? "\(finishedTask.title) is waiting in My Tasks." : "\(finishedTask.title), done in 15 minutes or less.")
+                Text((wasSaved ? "\(finishedTask.title) is waiting in My Tasks." : "\(finishedTask.title), done in 15 minutes or less.").noWidow)
                     .font(Typeface.body(15))
                     .foregroundStyle(Palette.inkSoft)
                     .multilineTextAlignment(.center)
@@ -157,7 +157,7 @@ struct DoneToday: View {
                 let nextColor = library.color(nextRef)
                 VStack(alignment: .leading, spacing: 8) {
                     Eyebrow("On a roll? Up next", color: Palette.gold)
-                    Text(next.title)
+                    Text(next.title.noWidow)
                         .font(Typeface.display(24))
                         .foregroundStyle(Palette.navy)
                         .fixedSize(horizontal: false, vertical: true)

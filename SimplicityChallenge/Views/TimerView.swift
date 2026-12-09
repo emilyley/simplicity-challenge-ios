@@ -32,7 +32,7 @@ struct TimerView: View {
                 }
             VStack(spacing: 16) {
                 Eyebrow("15-minute timer", color: Palette.gold)
-                Text(task.title)
+                Text(task.title.noWidow)
                     .font(Typeface.display(24))
                     .foregroundStyle(Palette.navy)
                     .multilineTextAlignment(.center)

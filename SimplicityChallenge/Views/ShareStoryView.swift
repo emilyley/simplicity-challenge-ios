@@ -18,7 +18,7 @@ struct ShareStorySheet: View {
     var body: some View {
         let card = StoryCard(
             label: storyLabel,
-            title: library.task(ref).title,
+            title: library.task(ref).title.noWidow,
             line: "15 minutes. Done and dusted.",
             streak: progress.data.streaksOn ? progress.streak : 0,
             color: library.color(ref)

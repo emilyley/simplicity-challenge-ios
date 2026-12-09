@@ -101,7 +101,7 @@ struct TaskRow: View {
                     .foregroundStyle(library.color(ref))
                     .frame(width: 34, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(task.title)
+                    Text(task.title.noWidow)
                         .font(Typeface.body(16, medium: true))
                         .foregroundStyle(Palette.navy)
                         .multilineTextAlignment(.leading)
