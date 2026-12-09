@@ -155,7 +155,7 @@ struct FlatTabBar: View {
         HStack(spacing: 0) {
             item(.today, "Today") { FlagShape().frame(width: 18, height: 23.5) }
             item(.myTasks, "My Tasks") { Image(systemName: "checkmark.circle.fill").font(.system(size: 22)) }
-            item(.challenges, "Challenges") { Image(systemName: "star.fill").font(.system(size: 22)) }
+            item(.challenges, "Bonus") { Image(systemName: "star.fill").font(.system(size: 22)) }
             item(.me, "Me") { Image(systemName: "person.fill").font(.system(size: 21)) }
         }
         .padding(.top, 7)
