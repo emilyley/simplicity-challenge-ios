@@ -100,8 +100,9 @@ struct TaskItem: Decodable, Hashable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         title = try c.decode(String.self, forKey: .title)
         minutes = try c.decodeIfPresent(Int.self, forKey: .minutes) ?? 15
-        steps = try c.decodeIfPresent([String].self, forKey: .steps) ?? []
-        permission = try c.decodeIfPresent(String.self, forKey: .permission)
+        // One paragraph each: never a hard line break inside a step (Emily, Dec 9).
+        steps = (try c.decodeIfPresent([String].self, forKey: .steps) ?? []).map(\.oneLine)
+        permission = try c.decodeIfPresent(String.self, forKey: .permission)?.oneLine
         why = try c.decodeIfPresent(String.self, forKey: .why)
         upgrade = try? c.decodeIfPresent(Upgrade.self, forKey: .upgrade)
         area = try c.decodeIfPresent(String.self, forKey: .area)
@@ -310,5 +311,12 @@ enum DayKey {
         let p = key.split(separator: "-").compactMap { Int($0) }
         guard p.count == 3 else { return nil }
         return calendar.date(from: DateComponents(year: p[0], month: p[1], day: p[2]))
+    }
+}
+
+extension String {
+    /// Line breaks and runs of spaces become one space.
+    var oneLine: String {
+        split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
     }
 }

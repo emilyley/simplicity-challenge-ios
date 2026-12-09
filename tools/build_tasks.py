@@ -60,7 +60,8 @@ DONE_LINE = 24                  # Y: "Edited my holiday decor" for the story car
 
 
 def cell(row, i):
-    s = (row[i] if i < len(row) else "").strip()
+    # No hard line breaks anywhere, e.g. inside the old permission line (Emily, Dec 9).
+    s = " ".join((row[i] if i < len(row) else "").split())
     return s or None
 
 

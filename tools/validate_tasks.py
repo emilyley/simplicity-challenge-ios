@@ -24,6 +24,9 @@ def check(where, t, problems, warnings):
         problems.append(f"{where}: no steps")
     if len(steps) > MAX_STEPS:
         problems.append(f"{where}: {len(steps)} steps, at most {MAX_STEPS}")
+    for text in [t.get("t") or "", t.get("p") or "", *steps]:
+        if "\n" in text or "\r" in text:
+            problems.append(f"{where}: line break inside {text[:40]!r} (keep it one paragraph)")
     if not (t.get("p") or "").strip():
         warnings.append(f"{where}: no 'Give yourself permission' line")
     if not t.get("up"):

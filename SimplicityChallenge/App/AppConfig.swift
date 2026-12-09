@@ -68,7 +68,7 @@ enum AppConfig {
 
     /// SWITCH: true = after today's task, offer tomorrow's task early ("Do it now").
     /// false = one task a day, and the next one opens tomorrow.
-    static let allowWorkingAhead = true
+    static let allowWorkingAhead = false   // tomorrow stays locked (Emily, Dec 9)
 
     // MARK: Links (fill in before App Store submission)
 

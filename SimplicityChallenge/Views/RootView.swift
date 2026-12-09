@@ -196,9 +196,13 @@ struct LaunchView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Pineapple(height: 30)
+            Image("PineappleCrest")     // gold crest stacked above the logo (board screen 1, Dec 9)
+                .resizable()
+                .scaledToFit()
+                .frame(height: 62)
+                .accessibilityHidden(true)
             SimplifiedLogo(height: 54)
-                .padding(.top, 20)
+                .padding(.top, 14)
             HStack(spacing: 10) {
                 ForEach(0..<7, id: \.self) { i in
                     VStack(spacing: 10) {
