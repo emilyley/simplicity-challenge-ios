@@ -362,22 +362,24 @@ struct PrimaryButtonStyle: ButtonStyle {
 /// Helvetica Medium 18 in white.
 struct ActionButtonStyle: ButtonStyle {
     var fill: Color = Palette.navy
-    /// Outlined in navy with navy text (the quieter second button on board 7B).
-    var outline = false
+    var ink: Color = .white
+    /// A 1.5 pt outline (Save for later: white with a day-color outline).
+    var stroke: Color? = nil
     var height: CGFloat = 54
+    var size: CGFloat = 18
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Typeface.body(outline ? 15 : 18, medium: true))
+            .font(Typeface.body(size, medium: true))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
-            .foregroundStyle(outline ? fill : .white)
+            .foregroundStyle(ink)
             .frame(maxWidth: .infinity, minHeight: height)
-            .background(outline ? Color.clear : fill.opacity(configuration.isPressed ? 0.85 : 1),
+            .background(fill.opacity(configuration.isPressed ? 0.85 : 1),
                         in: RoundedRectangle(cornerRadius: Metrics.buttonRadius))
             .overlay {
-                if outline {
-                    RoundedRectangle(cornerRadius: Metrics.buttonRadius).strokeBorder(fill, lineWidth: 1.5)
+                if let stroke {
+                    RoundedRectangle(cornerRadius: Metrics.buttonRadius).strokeBorder(stroke, lineWidth: 1.5)
                 }
             }
             .contentShape(RoundedRectangle(cornerRadius: Metrics.buttonRadius))

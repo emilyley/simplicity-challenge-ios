@@ -107,7 +107,7 @@ struct TaskScreen<Top: View>: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
             if showUpgrade, let upgrade = task.upgrade {
-                UpgradeRow(upgrade: upgrade)
+                UpgradeRow(upgrade: upgrade, color: color)
             }
         }
     }

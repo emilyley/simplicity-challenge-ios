@@ -153,11 +153,13 @@ struct TaskButtons: View {
                 }
             }
             .buttonStyle(ActionButtonStyle(height: 50))
-            // Board 7C: two equal outlined navy buttons in a row.
+            // Board 7C: two equal buttons that keep the day's color, so the bottom isn't all
+            // navy (Emily, Dec 9 pm): Save for later = white with a day-color outline, timer =
+            // 22% day-color tint. Navy text on both.
             HStack(spacing: Metrics.buttonGap) {
                 if AppConfig.showSaveForLater {
                     Button(progress.isSaved(ref) ? "Saved" : "Save for later") { save() }
-                        .buttonStyle(ActionButtonStyle(outline: true, height: 42))
+                        .buttonStyle(ActionButtonStyle(fill: .white, ink: Palette.navy, stroke: color, height: 42, size: 15))
                 }
                 Button { showTimer = true } label: {
                     HStack(spacing: 6) {
@@ -165,7 +167,7 @@ struct TaskButtons: View {
                         Text(AppConfig.showSaveForLater ? "15-min timer" : "Start 15-min timer")
                     }
                 }
-                .buttonStyle(ActionButtonStyle(outline: true, height: 42))
+                .buttonStyle(ActionButtonStyle(fill: color.tint(0.22), ink: Palette.navy, height: 42, size: 15))
             }
             .padding(.top, 4)
           } else {
@@ -231,12 +233,17 @@ struct TaskButtons: View {
 /// Physical products only, never Printful.
 struct UpgradeRow: View {
     let primary: Upgrade
+    /// The day's color: the Shop pill wears it (Emily, Dec 9 pm).
+    var color: Color = Palette.navy
     @Environment(ContentLibrary.self) private var library
     @Environment(\.openURL) private var openURL
     @State private var shown: Upgrade?
     @State private var checked = false
 
-    init(upgrade: Upgrade) { primary = upgrade }
+    init(upgrade: Upgrade, color: Color = Palette.navy) {
+        primary = upgrade
+        self.color = color
+    }
 
     var body: some View {
         Group {
@@ -270,7 +277,7 @@ struct UpgradeRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.trailing, 8)
             Button("Shop") { openURL(url) }
-                .buttonStyle(PillButtonStyle(fill: Palette.navy))   // navy = action color (Dec 9 pm)
+                .buttonStyle(PillButtonStyle(fill: color))   // day color, white text (Emily, Dec 9 pm)
         }
         .padding(.horizontal, Metrics.margin)
         .padding(.vertical, 7)
