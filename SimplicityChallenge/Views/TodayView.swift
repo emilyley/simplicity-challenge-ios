@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 struct TodayView: View {
@@ -169,6 +170,7 @@ struct DoneToday: View {
     @Environment(ProgressStore.self) private var progress
     @Environment(AppRouter.self) private var router
     @State private var showShare = false
+    @Environment(\.requestReview) private var requestReview
 
     var body: some View {
         let finishedRef = finished
@@ -220,9 +222,22 @@ struct DoneToday: View {
             .buttonStyle(TextLinkStyle())
             .frame(maxWidth: .infinity)
         }
+        .task(id: finished.key) { await askForRatingIfDue(wasSaved: wasSaved) }
         .sheet(isPresented: $showShare) {
             ShareStorySheet(ref: finishedRef)
         }
+    }
+
+    /// Apple's rating prompt the first time a member reaches a 7-day streak, on the done
+    /// moment. At most once per app version; never on a fresh install (needs 7 days of use).
+    private func askForRatingIfDue(wasSaved: Bool) async {
+        guard !wasSaved, progress.streak >= 7 else { return }
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1"
+        let key = "ratingAskedForVersion"
+        guard UserDefaults.standard.string(forKey: key) != version else { return }
+        try? await Task.sleep(for: .seconds(1.8))   // let the confetti land first
+        UserDefaults.standard.set(version, forKey: key)
+        requestReview()
     }
 }
 

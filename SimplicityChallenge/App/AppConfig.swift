@@ -97,6 +97,13 @@ enum AppConfig {
     /// house-default upgrade, the newest planner, swapped yearly). nil = use the one in tasks.json.
     static let remoteConfigURL: URL? = nil
 
+    // MARK: Email opt-in (setup step "Get Simplified news + launch perks")
+
+    /// Klaviyo PUBLIC site key (6 characters, Klaviyo → Settings → API keys) and the list id
+    /// to add people to. Empty = the step still shows; emails wait on the phone until filled in.
+    static let klaviyoPublicKey = ""
+    static let klaviyoListID = ""
+
     // MARK: Shop tracking
 
     /// Tags on every shop link the app opens, so orders from the app show up in

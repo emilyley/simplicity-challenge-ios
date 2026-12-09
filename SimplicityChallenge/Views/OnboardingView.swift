@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// First launch: Welcome (screen 2), an optional first name (for "Hi, Emily" on Me), then the
-/// reminder time (screen 3).
+/// First launch: Welcome (screen 2), an optional first name (for "Hi, Emily" on Me), an
+/// optional email for Simplified news, then the reminder time (screen 3).
 struct OnboardingView: View {
     @State private var step = 0
 
@@ -14,8 +14,11 @@ struct OnboardingView: View {
             case 1:
                 NameStep(back: { withAnimation(.easeInOut) { step = 0 } }) { withAnimation(.easeInOut) { step = 2 } }
                     .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
+            case 2:
+                EmailStep(back: { withAnimation(.easeInOut) { step = 1 } }) { withAnimation(.easeInOut) { step = 3 } }
+                    .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
             default:
-                ReminderStep { withAnimation(.easeInOut) { step = 1 } }
+                ReminderStep { withAnimation(.easeInOut) { step = 2 } }
                     .transition(.move(edge: .trailing))
             }
         }
@@ -147,6 +150,76 @@ private struct NameStep: View {
     private func save() {
         let trimmed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(30))
         progress.update { $0.firstName = trimmed.isEmpty ? nil : trimmed }
+        focused = false
+        next()
+    }
+}
+
+/// Optional email for Simplified news + launch perks (Emily, Dec 9). "Not now" is fine.
+private struct EmailStep: View {
+    var back: () -> Void
+    var next: () -> Void
+    @State private var email = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 18) {
+                Eyebrow("Stay in the loop", color: Palette.gold)
+                Text("Get Simplified news + launch perks")
+                    .font(Typeface.display(Metrics.heroTitle))
+                    .foregroundStyle(Palette.navy)
+                    .multilineTextAlignment(.center)
+                Text("New products, sales and first dibs. Unsubscribe anytime.".noWidow)
+                    .font(Typeface.body(15))
+                    .foregroundStyle(Palette.inkSoft)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, Metrics.margin)
+            .padding(.top, 42)
+            .padding(.bottom, 30)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .topLeading) {
+                BackCircleButton(action: back).padding(.leading, Metrics.margin - 4).padding(.top, 2)
+            }
+            .background(Palette.sky.ignoresSafeArea(edges: .top))
+            .scallopedBottom(Palette.sky)
+
+            TextField("Email", text: $email)
+                .font(Typeface.display(24))
+                .foregroundStyle(Palette.navy)
+                .multilineTextAlignment(.center)
+                .textContentType(.emailAddress)
+                .keyboardType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.continue)
+                .focused($focused)
+                .onSubmit(save)
+                .padding(.vertical, 10)
+                .overlay(alignment: .bottom) { Rectangle().fill(Palette.carolina).frame(height: 1.5) }
+                .padding(.horizontal, Metrics.margin + 20)
+                .padding(.top, 50)
+
+            Spacer(minLength: 20)
+
+            VStack(spacing: Metrics.buttonGap) {
+                Button("Sign me up", action: save)
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(!NewsSignup.isValid(email))
+                    .opacity(NewsSignup.isValid(email) ? 1 : 0.5)
+                Button("Not now") { focused = false; next() }
+                    .buttonStyle(OutlineButtonStyle())
+            }
+            .padding(.horizontal, Metrics.margin)
+            .padding(.bottom, 24)
+        }
+        .background(Color.white)
+    }
+
+    private func save() {
+        guard NewsSignup.isValid(email) else { return }
+        NewsSignup.subscribe(email)
         focused = false
         next()
     }

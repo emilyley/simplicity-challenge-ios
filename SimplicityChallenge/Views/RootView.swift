@@ -55,6 +55,7 @@ struct RootView: View {
 
     /// Runs every time the app comes to the front.
     private func appBecameActive() {
+        Task { await NewsSignup.sendPending() }
         guard progress.data.hasOnboarded else { return }
 
         var showWelcome = progress.resumeIfPauseEnded()
