@@ -1071,31 +1071,36 @@
   "title": "Boxy T-Shirt - Embroidered Bow",
   "url": "https://www.emilyley.com/products/boxy-t-shirt-embroidered-bow",
   "image": "https://cdn.shopify.com/s/files/1/0157/9972/files/BoxyT-Shirt-EmbroideredBow.jpg?v=1762470874",
-  "type": "Apparel"
+  "type": "Apparel",
+  "fulfilledBy": "printful"
  },
  {
   "title": "Clear Tumbler - Cottage Floral",
   "url": "https://www.emilyley.com/products/clear-tumbler-cottage-floral",
   "image": "https://cdn.shopify.com/s/files/1/0157/9972/files/ClearTumbler-CottageFloral.jpg?v=1762470869",
-  "type": "Tumblers"
+  "type": "Tumblers",
+  "fulfilledBy": "printful"
  },
  {
   "title": "Clear Tumbler - Rainbow Row",
   "url": "https://www.emilyley.com/products/clear-tumbler-rainbow-row",
   "image": "https://cdn.shopify.com/s/files/1/0157/9972/files/ClearTumbler-RainbowRow.jpg?v=1762470868",
-  "type": "Tumblers"
+  "type": "Tumblers",
+  "fulfilledBy": "printful"
  },
  {
   "title": "Clear Tumbler - What's The Best That Could Happen",
   "url": "https://www.emilyley.com/products/clear-tumbler-whats-the-best-that-could-happen",
   "image": "https://cdn.shopify.com/s/files/1/0157/9972/files/ClearTumbler-What_sTheBestThatCouldHappen.jpg?v=1762470868",
-  "type": "Tumblers"
+  "type": "Tumblers",
+  "fulfilledBy": "printful"
  },
  {
   "title": "Clear Tumbler - Poppy Posies",
   "url": "https://www.emilyley.com/products/clear-plastic-tumbler",
   "image": "https://cdn.shopify.com/s/files/1/0157/9972/files/ClearTumbler-PoppyPosies.jpg?v=1762470866",
-  "type": "Tumblers"
+  "type": "Tumblers",
+  "fulfilledBy": "printful"
  },
  {
   "title": "Tape Dispenser - Carolina Dot",
@@ -1491,19 +1496,22 @@
   "title": "Pineapple Crest Crewneck",
   "url": "https://www.emilyley.com/products/pineapple-crest-sweatshirt",
   "image": "https://cdn.shopify.com/s/files/1/0157/9972/files/Artboard1copy8_2x-100_2ed4fb61-fb86-4188-94d3-2270a75931cf.jpg?v=1762203218",
-  "type": "Apparel"
+  "type": "Apparel",
+  "fulfilledBy": "printful"
  },
  {
   "title": "Simplified Collegiate Tee",
   "url": "https://www.emilyley.com/products/simplified-collegiate-tee",
   "image": "https://cdn.shopify.com/s/files/1/0157/9972/files/Artboard1copy7_2x-100_b5ee9c34-ab50-4612-b187-dbdc8c831724.jpg?v=1762203368",
-  "type": "Apparel"
+  "type": "Apparel",
+  "fulfilledBy": "printful"
  },
  {
   "title": "Grace Not Perfection Tee",
   "url": "https://www.emilyley.com/products/grace-not-perfection-tee",
   "image": "https://cdn.shopify.com/s/files/1/0157/9972/files/Artboard1copy6_2x-100_0674d48b-7779-461e-a8ad-3485f6d8cfa8.jpg?v=1762203344",
-  "type": "Apparel"
+  "type": "Apparel",
+  "fulfilledBy": "printful"
  },
  {
   "title": "First Day of School - Printable",

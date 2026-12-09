@@ -37,11 +37,17 @@ def check(where, t, problems, warnings):
     physical_only(where, up, problems)
 
 
+CATALOG = Path(__file__).resolve().parent.parent / "content" / "shop-catalog.json"
+PRINTFUL = {p["url"].rstrip("/").rsplit("/", 1)[-1] for p in json.loads(CATALOG.read_text(encoding="utf-8"))
+            if p.get("fulfilledBy") == "printful"} if CATALOG.exists() else set()
+
+
 def physical_only(where, up, problems):
-    """Upgrades are physical products only (Emily, Dec 9): no printables, digital or Frame TV art."""
+    """Upgrades are physical products only (Emily, Dec 9): no printables, digital, Frame TV art
+    or Printful items."""
     for u in ([up] + (up.get("alts") or [])) if up else []:
         handle = str(u.get("url") or "").split("?")[0].rstrip("/").rsplit("/", 1)[-1].lower()
-        if any(w in handle for w in ("printable", "prinable", "digital", "frame-tv", "tv-art")):
+        if handle in PRINTFUL or any(w in handle for w in ("printable", "prinable", "digital", "frame-tv", "tv-art")):
             problems.append(f"{where}: not a physical product ({u.get('name')})")
 
 

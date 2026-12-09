@@ -72,7 +72,7 @@ actor ShopCatalog {
         var url: URL { URL(string: "https://www.emilyley.com/products/\(handle)")! }
         var edition: Edition? { Edition(handle: handle) }
         var isOverride: Bool { tags.contains { $0.caseInsensitiveCompare(ShopCatalog.overrideTag) == .orderedSame } }
-        var isPhysical: Bool { ProductRule.isPhysical(handle: handle, type: type) }
+        var isPhysical: Bool { ProductRule.isPhysical(handle: handle, type: type, tags: tags) }
     }
 
     private static let cacheKey = "shopCatalog.v1"

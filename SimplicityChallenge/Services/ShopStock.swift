@@ -1,6 +1,7 @@
 import Foundation
 
-/// Picks which product to show under a task: the day's product if it's in stock, otherwise
+/// Picks which product to show under a task: the day's product if it's in stock (and not a
+/// Printful item; the tag comes with the stock check), otherwise
 /// its backups in order, otherwise the house default. Stock comes from the shop's public
 /// product page data (emilyley.com/products/<handle>.js → "available").
 /// Dated planners and calendars are first rolled to their newest edition (ShopCatalog), so a
@@ -42,8 +43,11 @@ actor ShopStock {
         guard let (data, response) = try? await URLSession.shared.data(for: request),
               (response as? HTTPURLResponse)?.statusCode == 200,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let available = json["available"] as? Bool
+              let inStock = json["available"] as? Bool
         else { return nil }
+        // Printful (print-on-demand) items are never shown (Emily, Dec 9): same as sold out.
+        let tags = json["tags"] as? [String] ?? (json["tags"] as? String)?.components(separatedBy: ", ") ?? []
+        let available = inStock && ProductRule.isPhysical(handle: url.lastPathComponent, tags: tags)
         cache[key] = (available, Date())
         return available
     }

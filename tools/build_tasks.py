@@ -33,6 +33,8 @@ LEAD = "give yourself permission "
 # and never a link that says printable or digital. The app applies the same rule.
 EXCLUDED_TYPES = {"printables", "digital planners", "gift cards", "frame tv art"}
 EXCLUDED_WORDS = ("printable", "prinable", "digital", "frame-tv", "tv-art")  # "prinable" is a real shop link
+# Printful (print-on-demand) items never show either (Emily, Dec 9). shop-catalog.json marks
+# them "fulfilledBy": "printful", from the Shopify tag "printful". The app also checks the tag live.
 
 # Order here is the order of the year. "start" = its season (for ordering and the
 # "best in" hint); packs can be started any day.
@@ -106,11 +108,12 @@ def main():
     # Sold-out backups: the app tries the day's product, then B, then C, then the house default.
     catalog_list = json.loads(CATALOG.read_text(encoding="utf-8"))
     catalog = {p["title"]: p for p in catalog_list}
-    types_by_url = {p["url"].rstrip("/").rsplit("/", 1)[-1]: p.get("type", "") for p in catalog_list}
+    by_handle = {p["url"].rstrip("/").rsplit("/", 1)[-1]: p for p in catalog_list}
 
     def physical(up):
         handle = up["url"].split("?")[0].rstrip("/").rsplit("/", 1)[-1].lower()
-        if types_by_url.get(handle, "").lower() in EXCLUDED_TYPES:
+        known = by_handle.get(handle, {})
+        if known.get("type", "").lower() in EXCLUDED_TYPES or known.get("fulfilledBy") == "printful":
             return False
         return not any(w in handle for w in EXCLUDED_WORDS)
 
@@ -170,7 +173,7 @@ def main():
         for i, t in enumerate(c["days"], 1):
             keep_physical(t, f"{c['name']} {i}")
     if dropped:
-        print(f"note: left out {len(dropped)} printable/digital upgrades:", "; ".join(dropped))
+        print(f"note: left out {len(dropped)} printable/digital/Printful upgrades:", "; ".join(dropped))
 
     data = {"calendar": calendar, "challenges": challenges, "fallbackUpgrade": fallback}
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
