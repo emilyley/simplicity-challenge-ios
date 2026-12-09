@@ -111,11 +111,11 @@ struct TodayWidgetView: View {
         .containerBackground(for: .widget) { Color.clear }
     }
 
-    /// 10% day-color wash, striped topper, gold TODAY, title in Butler. Done: "Done! / See you tomorrow."
+    /// 10% day-color wash, solid day-color bar, gold TODAY, title in Butler. Done: "Done! / See you tomorrow."
     private var homeScreen: some View {
         let navy = Color(hex: "14466C")
         return VStack(alignment: .leading, spacing: 0) {
-            WidgetStripes(color: entry.color).frame(height: 5)
+            Rectangle().fill(entry.color).frame(height: 5)   // solid bar, no stripes (Emily, Dec 9)
             VStack(alignment: entry.done ? .center : .leading, spacing: 6) {
                 if entry.done {
                     Spacer(minLength: 0)
@@ -150,25 +150,6 @@ struct TodayWidgetView: View {
             .padding(.bottom, 12)
         }
         .containerBackground(for: .widget) { entry.color.wash(0.10) }
-    }
-}
-
-/// Fine vertical stripes: every line 2pt, every gap 3pt, on whole pixels (same as the app).
-private struct WidgetStripes: View {
-    var color: Color
-    @Environment(\.displayScale) private var scale
-
-    var body: some View {
-        Canvas { context, size in
-            let l = (2 * scale).rounded() / scale, g = (3 * scale).rounded() / scale
-            let count = max(1, Int(((size.width + g) / (l + g)).rounded(.down)))
-            let run = CGFloat(count) * l + CGFloat(count - 1) * g
-            var x = (((size.width - run) / 2) * scale).rounded(.down) / scale
-            for _ in 0..<count {
-                context.fill(Path(CGRect(x: x, y: 0, width: l, height: size.height)), with: .color(color))
-                x += l + g
-            }
-        }
     }
 }
 
