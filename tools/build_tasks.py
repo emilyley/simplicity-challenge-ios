@@ -76,13 +76,10 @@ def punctuated(s):
 
 
 def task(row):
-    # The note under the bullets (Emily, Dec 9 pm): col H, shown word for word in Georgia
-    # italic after a hairline. Until CONTENT refills col H, the last step IS that note on
-    # every row, so it moves out of the bullets here.
+    # The note under the bullets (Emily, Dec 9 pm): col H, one sentence, shown word for
+    # word in Georgia italic after a hairline. Steps J-O are only the bullets.
     perm = cell(row, PERM)
     steps = [s for s in (cell(row, i) for i in STEPS) if s]
-    if not perm and len(steps) >= 2:
-        perm = steps.pop()
     t = {
         "mo": int(float(row[MONTH])),
         "d": int(float(row[DAY])),
