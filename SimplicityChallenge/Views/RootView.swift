@@ -12,7 +12,9 @@ struct RootView: View {
         @Bindable var router = router
         Group {
             if !subscriptions.hasLoaded || !launchFinished {
-                LaunchView { launchFinished = true }
+                // First time: the launch screen waits for "Get started" (Emily, Dec 9).
+                // After that it moves on by itself.
+                LaunchView(waitForTap: !progress.data.hasOnboarded) { launchFinished = true }
             } else if !progress.data.hasOnboarded {
                 OnboardingView()
             } else if !subscriptions.isSubscribed && progress.doneCount == 0 {
@@ -186,8 +188,10 @@ struct FlatTabBar: View {
 /// Launch: the pineapple and logo, then a week of checks in the daily colors filling in,
 /// left to right, then "A brand-new task every day, all year."
 struct LaunchView: View {
+    var waitForTap = false
     var onFinish: () -> Void
     @State private var filled = 0
+    @State private var showButton = false
     private let days = ["M", "T", "W", "T", "F", "S", "S"]
     /// Navy, teal, turquoise, kelly, yellow, light pink, raspberry (approved board).
     private let colors: [Color] = [0, 4, 3, 5, 7, 8, 10].map { HappyStripe.all[$0] }
@@ -220,6 +224,13 @@ struct LaunchView: View {
                 .foregroundStyle(Palette.navy)
                 .multilineTextAlignment(.center)
                 .padding(.top, 28)
+            if waitForTap {
+                Button("Get started", action: onFinish)
+                    .buttonStyle(PrimaryButtonStyle())
+                    .padding(.top, 44)
+                    .opacity(showButton ? 1 : 0)
+                    .disabled(!showButton)
+            }
         }
         .padding(.horizontal, Metrics.margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -230,9 +241,11 @@ struct LaunchView: View {
                 withAnimation(.spring(duration: 0.25)) { filled = i }
             }
             try? await Task.sleep(for: .milliseconds(350))
-            onFinish()
+            if waitForTap {
+                withAnimation(.easeOut(duration: 0.3)) { showButton = true }
+            } else {
+                onFinish()
+            }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Simplified. A brand-new task every day, all year.")
     }
 }

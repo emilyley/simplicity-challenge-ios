@@ -66,7 +66,7 @@ private struct PromiseTile: View {
     let label: String
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 2) {
             Text(value)
                 .font(Typeface.display(32))
                 .foregroundStyle(Palette.navy)
@@ -75,8 +75,8 @@ private struct PromiseTile: View {
                 .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 16)
-        .background(Palette.carolinaWash)
+        .padding(.vertical, 14)
+        .background(Palette.sky)   // same blue as the scallop above
         .accessibilityElement(children: .combine)
     }
 }
@@ -96,7 +96,7 @@ private struct NameStep: View {
                     .font(Typeface.display(Metrics.heroTitle))
                     .foregroundStyle(Palette.navy)
                     .multilineTextAlignment(.center)
-                Text("Just your first name, if you like.\nIt stays on your phone.")
+                Text("Just your first name, if you like.")
                     .font(Typeface.body(15))
                     .foregroundStyle(Palette.inkSoft)
                     .multilineTextAlignment(.center)

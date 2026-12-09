@@ -166,6 +166,8 @@ struct SettingsView: View {
             .padding(.top, 8)
             .padding(.bottom, 24)
         }
+        // Room for the tab bar, so the last row (Start over) scrolls fully into view.
+        .contentMargins(.bottom, 90, for: .scrollContent)
         .scrollBounceBehavior(.basedOnSize)
         .background(Color.white)
         .toolbar(.hidden, for: .navigationBar)

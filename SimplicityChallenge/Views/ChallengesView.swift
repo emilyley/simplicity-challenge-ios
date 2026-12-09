@@ -214,6 +214,7 @@ struct ChallengeDetailView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 24)
             }
+            .contentMargins(.bottom, 90, for: .scrollContent)   // clear the tab bar
             .scrollBounceBehavior(.basedOnSize)
             .background(Color.white)
             .toolbar(.hidden, for: .navigationBar)
