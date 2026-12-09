@@ -52,15 +52,31 @@ enum HappyStripe {
     static let all: [Color] = hex.map { Color(hex: $0) }
 }
 
-/// Each daily task wears one Happy Stripe color, rotating in rainbow order: Jan 1 navy,
-/// Jan 2 azure... The color shows only on the task itself (stripe top, wash, buttons, timer).
+/// Each daily task wears one day color, rotating in rainbow order: Jan 1 navy, Jan 2 azure...
+/// Shown on the task (stripe top, wash, buttons, Shop pill, Today tab).
+/// Emily, Dec 9 pm: 11 colors. Light Pink is out; Carolina, Turquoise, Chartreuse, Yellow and
+/// Medium Pink are deepened so white button text reads. (Confetti and the launch ring keep the
+/// 12 official HappyStripe colors.)
 enum DayColor {
-    static var all: [Color] { HappyStripe.all }
+    static let hex: [UInt32] = [
+        0x14466C,   // navy
+        0x1280BC,   // azure
+        0x3E9FD6,   // carolina, deepened
+        0x3FAFAF,   // turquoise, deepened
+        0x009CA7,   // teal
+        0x2BB673,   // kelly
+        0x7EAF35,   // chartreuse, deepened
+        0xE8A800,   // yellow, deepened
+        0xF077AD,   // medium pink, deepened
+        0xEE4097,   // raspberry
+        0xE91E76,   // fuchsia
+    ]
+    static let all: [Color] = hex.map { Color(hex: $0) }
 
     /// `index` is the day of the year (Jan 1 = 1), so each date keeps its color.
     static func color(for index: Int) -> Color {
-        let n = HappyStripe.all.count
-        return HappyStripe.all[(((index - 1) % n) + n) % n]
+        let n = all.count
+        return all[(((index - 1) % n) + n) % n]
     }
 }
 
@@ -438,6 +454,8 @@ struct SmallFilledButtonStyle: ButtonStyle {
             .font(Typeface.label(12))
             .tracking(1.7)
             .textCase(.uppercase)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
             .foregroundStyle(.white)
             .padding(.top, 1)
             .frame(maxWidth: .infinity, minHeight: 46)
@@ -666,7 +684,7 @@ struct ConfettiBurst: View {
                     let dx = (p.x - 70) * sx * spread * (outer ? -1 : 1), dy = (p.y - 45) * sy * spread
                     let drop = 240 + CGFloat(n % 5) * 45
                     Capsule()
-                        .fill(HappyStripe.all[(p.color + (outer ? 6 : 0)) % 12])
+                        .fill(HappyStripe.all[(p.color + (outer ? 6 : 0)) % HappyStripe.all.count])
                         .frame(width: p.dash ? 13 : 8, height: p.dash ? 5 : 8)
                         .rotationEffect(.degrees(p.angle + (fall ? Double(160 + n * 23) : 0)))
                         .scaleEffect(out ? 1 : 0.3)

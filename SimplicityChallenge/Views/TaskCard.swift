@@ -145,29 +145,21 @@ struct TaskButtons: View {
             Button("Mark as not done") { progress.undo(ref) }
                 .buttonStyle(OutlineButtonStyle(color: Palette.navy, tall: true))
           } else if AppConfig.markDoneIsPrimary {
-            // Board 7B: Mark it done is the big moment; the timer is the quieter option.
-            Button { finish() } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "checkmark").font(.system(size: 16, weight: .semibold))
-                    Text("Mark it done")
-                }
-            }
-            .buttonStyle(ActionButtonStyle(height: 50))
-            // Board 7C: two equal buttons that keep the day's color, so the bottom isn't all
-            // navy (Emily, Dec 9 pm): Save for later = white with a day-color outline, timer =
-            // 22% day-color tint. Navy text on both.
+            // Board 7C in the day color, Brandon caps everywhere (Emily, Dec 9 pm, "back to
+            // the original"): Mark it done filled, then Save for later (outline, day-color
+            // text) and the 15-min timer (filled, white text) side by side.
+            Button("Mark it done") { finish() }
+                .buttonStyle(PrimaryButtonStyle(fill: color))
             HStack(spacing: Metrics.buttonGap) {
                 if AppConfig.showSaveForLater {
                     Button(progress.isSaved(ref) ? "Saved" : "Save for later") { save() }
-                        .buttonStyle(ActionButtonStyle(fill: .white, ink: Palette.navy, stroke: color, height: 42, size: 15))
+                        .buttonStyle(OutlineButtonStyle(color: color))
+                        .background(Color.white, in: RoundedRectangle(cornerRadius: Metrics.buttonRadius))
                 }
                 Button { showTimer = true } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "timer").font(.system(size: 14, weight: .medium))
-                        Text(AppConfig.showSaveForLater ? "15-min timer" : "Start 15-min timer")
-                    }
+                    Label(AppConfig.showSaveForLater ? "15-min timer" : "Start 15-min timer", systemImage: "timer")
                 }
-                .buttonStyle(ActionButtonStyle(fill: color.tint(0.22), ink: Palette.navy, height: 42, size: 15))
+                .buttonStyle(SmallFilledButtonStyle(fill: color))
             }
             .padding(.top, 4)
           } else {
