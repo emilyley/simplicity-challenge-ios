@@ -153,15 +153,21 @@ struct TaskButtons: View {
                 }
             }
             .buttonStyle(ActionButtonStyle(height: 50))
-            Button { showTimer = true } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: "timer").font(.system(size: 15, weight: .medium))
-                    Text("Start 15-min timer")
+            // Board 7C: two equal outlined navy buttons in a row.
+            HStack(spacing: Metrics.buttonGap) {
+                if AppConfig.showSaveForLater {
+                    Button(progress.isSaved(ref) ? "Saved" : "Save for later") { save() }
+                        .buttonStyle(ActionButtonStyle(outline: true, height: 42))
                 }
+                Button { showTimer = true } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "timer").font(.system(size: 14, weight: .medium))
+                        Text(AppConfig.showSaveForLater ? "15-min timer" : "Start 15-min timer")
+                    }
+                }
+                .buttonStyle(ActionButtonStyle(outline: true, height: 42))
             }
-            .buttonStyle(ActionButtonStyle(outline: true, height: 42))
             .padding(.top, 4)
-            saveButton
           } else {
             Button {
                 showTimer = true
@@ -193,12 +199,14 @@ struct TaskButtons: View {
     @ViewBuilder private var saveButton: some View {
         if AppConfig.showSaveForLater {
             let saveTitle: String = progress.isSaved(ref) ? "Saved" : "Save for later"
-            Button(saveTitle) {
-                saveTaps += 1
-                if showSave { progress.toggleSaved(ref) } else { onSaveInstead?() }
-            }
-            .buttonStyle(OutlineButtonStyle(color: Palette.navy))
+            Button(saveTitle) { save() }
+                .buttonStyle(OutlineButtonStyle(color: Palette.navy))
         }
+    }
+
+    private func save() {
+        saveTaps += 1
+        if showSave { progress.toggleSaved(ref) } else { onSaveInstead?() }
     }
 
     /// "Already did it?" in muted navy, "Mark it done" underlined in navy.

@@ -368,7 +368,7 @@ struct ActionButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Typeface.body(outline ? 16 : 18, medium: true))
+            .font(Typeface.body(outline ? 15 : 18, medium: true))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .foregroundStyle(outline ? fill : .white)
