@@ -48,14 +48,19 @@ struct Provider: TimelineProvider {
 
     func placeholder(in context: Context) -> DayEntry { Self.sample }
 
+    /// Before the app has handed anything over (or after two weeks unopened): no made-up task.
+    private static let empty = DayEntry(date: Date(), title: "Open the app for today's task",
+                                        color: Color(hex: "14466C"), done: false)
+
     func getSnapshot(in context: Context, completion: @escaping (DayEntry) -> Void) {
-        completion(entries().first ?? Self.sample)
+        // The widget gallery shows the sample; a real widget shows real data or the empty state.
+        completion(context.isPreview ? Self.sample : (entries().first ?? Self.empty))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<DayEntry>) -> Void) {
         let list = entries()
         // One entry per midnight; ask again after the last day the app handed over.
-        completion(Timeline(entries: list.isEmpty ? [Self.sample] : list, policy: .atEnd))
+        completion(Timeline(entries: list.isEmpty ? [Self.empty] : list, policy: .atEnd))
     }
 
     /// Today and the days after it, each starting at its own midnight.
@@ -64,11 +69,11 @@ struct Provider: TimelineProvider {
               let days = try? JSONDecoder().decode([StoredDay].self, from: data) else { return [] }
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
-        let parse = DateFormatter()
-        parse.calendar = cal
-        parse.dateFormat = "yyyy-MM-dd"
         return days.compactMap { d in
-            guard let date = parse.date(from: d.date), date >= today else { return nil }
+            // Same parsing as the app's DayKey (numbers, current calendar), so they always agree.
+            let p = d.date.split(separator: "-").compactMap { Int($0) }
+            guard p.count == 3, let date = cal.date(from: DateComponents(year: p[0], month: p[1], day: p[2])),
+                  date >= today else { return nil }
             return DayEntry(date: date == today ? Date() : date, title: d.title,
                             color: Color(hex: d.color), done: d.done && date == today)
         }
