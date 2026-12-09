@@ -154,6 +154,45 @@ struct Eyebrow: View {
     }
 }
 
+/// Solid gold pill with white tracked caps and a small Instagram glyph (Welcome, Emily Dec 9).
+struct GoldPill: View {
+    let text: String
+    var size: CGFloat = 11.5
+
+    var body: some View {
+        HStack(spacing: 7) {
+            InstagramGlyph().frame(width: size, height: size)
+            Text(text.uppercased())
+                .font(Typeface.label(size))
+                .tracking(size * 0.16)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 7)
+        .background(Capsule().fill(Palette.gold))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A plain line drawing of the camera glyph: rounded square, lens, dot.
+struct InstagramGlyph: View {
+    var body: some View {
+        GeometryReader { g in
+            let w = min(g.size.width, g.size.height)
+            let line = max(1.2, w * 0.11)
+            ZStack {
+                RoundedRectangle(cornerRadius: w * 0.3, style: .continuous)
+                    .strokeBorder(lineWidth: line)
+                Circle().strokeBorder(lineWidth: line).frame(width: w * 0.48, height: w * 0.48)
+                Circle().frame(width: w * 0.14, height: w * 0.14)
+                    .offset(x: w * 0.25, y: -w * 0.25)
+            }
+            .frame(width: w, height: w)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 /// Gold label with hairlines either side ("Viral on Instagram for 10 years").
 struct HairlineLabel: View {
     let text: String

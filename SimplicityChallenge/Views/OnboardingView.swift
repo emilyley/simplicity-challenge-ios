@@ -29,7 +29,7 @@ private struct WelcomeStep: View {
         VStack(spacing: 0) {
             VStack(spacing: 24) {
                 SimplifiedLogo(height: 44)
-                HairlineLabel(text: "Viral on Instagram for 10 years")
+                GoldPill(text: "Viral on Instagram for 10 years")
                 ChallengeTitle(size: 44)
                 Text("Declutter in 15 minutes a day.")
                     .font(Typeface.display(22))

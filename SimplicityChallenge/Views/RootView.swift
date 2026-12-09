@@ -184,9 +184,9 @@ struct FlatTabBar: View {
     }
 }
 
-/// Launch: crest and logo, then the app-icon mark: a navy circle whose white check draws in
+/// Launch: the app-icon mark: a navy circle whose white check draws in
 /// while a ring of 12 Happy Stripe dots fades in one by one and spins into place, then
-/// "A new task every day, all year." (Emily, Dec 9; the week-of-checks idea is saved for
+/// "A new task every day, all year." and a small SIMPLIFIED logo (Emily, Dec 9; the week-of-checks idea is saved for
 /// the planner app.)
 struct LaunchView: View {
     var slow = false
@@ -197,13 +197,6 @@ struct LaunchView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Image("PineappleCrest")     // gold crest stacked above the logo (board screen 1, Dec 9)
-                .resizable()
-                .scaledToFit()
-                .frame(height: 43)      // 30% smaller (Emily, Dec 9)
-                .accessibilityHidden(true)
-            SimplifiedLogo(height: 54)
-                .padding(.top, 14)
             ZStack {
                 ForEach(0..<12, id: \.self) { i in
                     Circle()
@@ -223,13 +216,14 @@ struct LaunchView: View {
                     .frame(width: 30, height: 22)
             }
             .frame(width: 110, height: 110)
-            .padding(.top, 40)          // tighter under SIMPLIFIED (Emily, Dec 9)
             .accessibilityHidden(true)
             Text("A new task\nevery day, all year.")
                 .font(Typeface.display(26))
                 .foregroundStyle(Palette.navy)
                 .multilineTextAlignment(.center)
                 .padding(.top, 28)
+            SimplifiedLogo(height: 36)  // smaller, under the line; no crest (Emily, Dec 9)
+                .padding(.top, 10)
         }
         .padding(.horizontal, Metrics.margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
