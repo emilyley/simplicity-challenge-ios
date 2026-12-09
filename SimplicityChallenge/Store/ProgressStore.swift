@@ -217,7 +217,12 @@ final class ProgressStore {
 
     /// The task just finished (or saved), for the done screen.
     var lastHandledRef: TaskRef {
-        if let r = recentlyFinished, isHandled(r) { return r }
+        // Only the free first task, today's or tomorrow's (pulled ahead), and only if it was
+        // finished today: a pack day or an old day from My Tasks never takes over Today.
+        if let r = recentlyFinished, r == firstTaskRef || r == todayRef || r == tomorrowRef,
+           let when = data.done[r.key] ?? data.saved[r.key], cal.isDate(when, inSameDayAs: now) {
+            return r
+        }
         return pulledTomorrowAhead && isHandled(tomorrowRef) ? tomorrowRef : todayRef
     }
 
