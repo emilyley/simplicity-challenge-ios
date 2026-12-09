@@ -27,8 +27,10 @@ def check(where, t, problems, warnings):
     for text in [t.get("t") or "", t.get("p") or "", *steps]:
         if "\n" in text or "\r" in text:
             problems.append(f"{where}: line break inside {text[:40]!r} (keep it one paragraph)")
-    if not (t.get("p") or "").strip():
-        warnings.append(f"{where}: no 'Give yourself permission' line")
+    # Every title ends with a period (or ! or ?), quotes allowed after it (Emily, Dec 9).
+    title = str(t.get("t") or "").rstrip().rstrip('"”’)')
+    if title and title[-1] not in ".!?":
+        problems.append(f"{where}: title has no ending punctuation: {t.get('t')!r}")
     if not t.get("up"):
         warnings.append(f"{where}: no optional upgrade")
     size = len(t.get("t") or "") + sum(len(s) for s in steps) + len(t.get("p") or "")

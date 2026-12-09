@@ -19,7 +19,8 @@ enum ReminderScheduler {
 
     static func openingTitle(_ challenge: Challenge) -> String { "\(challenge.name) opens today!" }
     static func openingBody(task: TaskItem, challenge: Challenge) -> String {
-        "Today: \(task.title). Start \(challenge.name) anytime in Bonus Challenges."
+        // Titles end with their own punctuation now (Emily, Dec 9), so no period added here.
+        "Today: \(task.title.endingPunctuated) Start \(challenge.name) anytime in Bonus Challenges."
     }
 
     private static func scheduleChallengeStarts(progress: ProgressStore, library: ContentLibrary) {
@@ -95,5 +96,15 @@ enum ReminderScheduler {
             let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
             center.add(UNNotificationRequest(identifier: "daily-\(DayKey.string(from: day))", content: content, trigger: trigger))
         }
+    }
+}
+
+extension String {
+    /// The title as a sentence: keeps its own ending (". ! ? .\"" ), adds a period if it has none.
+    var endingPunctuated: String {
+        let t = trimmingCharacters(in: .whitespaces)
+        let stripped = t.trimmingCharacters(in: CharacterSet(charactersIn: "\"”’)"))
+        if let last = stripped.last, ".!?".contains(last) { return t }
+        return t + "."
     }
 }
