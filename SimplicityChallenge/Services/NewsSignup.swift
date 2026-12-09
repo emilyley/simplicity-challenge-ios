@@ -42,6 +42,8 @@ enum NewsSignup {
                 "custom_source": "Simplicity Challenge app",
                 "profile": ["data": ["type": "profile", "attributes": [
                     "email": email,
+                    // So Simplified can see and tag app sign-ups in Klaviyo (Emily, Dec 9).
+                    "properties": ["Signup source": "Simplicity Challenge app", "Simplicity Challenge app": true],
                     "subscriptions": ["email": ["marketing": ["consent": "SUBSCRIBED"]]],
                 ]]],
             ],

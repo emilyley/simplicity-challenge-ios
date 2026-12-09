@@ -118,6 +118,7 @@ struct TaskButtons: View {
     @Environment(ContentLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
     @State private var showTimer = false
+    @State private var saveTaps = 0
 
     var body: some View {
         VStack(spacing: Metrics.buttonGap) {
@@ -132,6 +133,7 @@ struct TaskButtons: View {
             HStack(spacing: Metrics.buttonGap) {
                 let saveTitle: String = progress.isSaved(ref) ? "Saved" : "Save for later"
                 Button(saveTitle) {
+                    saveTaps += 1
                     if showSave { progress.toggleSaved(ref) } else { onSaveInstead?() }
                 }
                 .buttonStyle(OutlineButtonStyle(color: color))
@@ -145,6 +147,7 @@ struct TaskButtons: View {
           }
         }
         .sensoryFeedback(.success, trigger: progress.isDone(ref))
+        .sensoryFeedback(.impact(weight: .medium), trigger: saveTaps)   // feel Save for later too (Emily, Dec 9)
         .fullScreenCover(isPresented: $showTimer) {
             TimerView(ref: ref) { finish() }
         }
@@ -193,7 +196,7 @@ struct UpgradeRow: View {
             // Shop photo as is: its background is the same cream (Emily, Dec 9).
             ProductPhoto(url: upgrade.image)
                 .frame(width: 76, height: 76)
-            Text(upgrade.copy.noWidow)
+            Text(BookTitles.italicized(upgrade.copy.noWidow, size: 13.5))
                 .font(Typeface.body(13.5))
                 .lineSpacing(2)
                 .foregroundStyle(Palette.navy)
@@ -213,5 +216,32 @@ struct UpgradeRow: View {
         .accessibilityLabel(upgrade.name ?? upgrade.copy)
         .accessibilityHint("Opens the Simplified shop")
         .accessibilityAddTraits(.isLink)
+    }
+}
+
+/// Emily's book titles are always in italics where we recommend them (Emily, Dec 9).
+enum BookTitles {
+    static let all = [
+        "Grace Not Perfection for Young Readers", "Grace Not Perfection", "A Simplified Life",
+        "When Less Becomes More", "Growing Boldly", "The Simplified Cookbook",
+        "You're Always Enough", "You’re Always Enough", "You'll Always Have a Friend",
+        "You’ll Always Have a Friend", "Near in the Night", "Sure as the Sunrise",
+    ]
+
+    static func italicized(_ text: String, size: CGFloat) -> AttributedString {
+        var out = AttributedString(text)
+        for title in all {
+            // noWidow may have joined the last words with a no-break space or word joiner.
+            let pattern = title.split(separator: " ").map { NSRegularExpression.escapedPattern(for: String($0)) }
+                .joined(separator: "[ \\u00A0\\u2060]+")
+            guard let regex = try? NSRegularExpression(pattern: pattern) else { continue }
+            for m in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+                guard let r = Range(m.range, in: text),
+                      let lo = AttributedString.Index(r.lowerBound, within: out),
+                      let hi = AttributedString.Index(r.upperBound, within: out) else { continue }
+                out[lo..<hi].font = Typeface.body(size).italic()
+            }
+        }
+        return out
     }
 }

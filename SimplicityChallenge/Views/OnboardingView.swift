@@ -166,7 +166,7 @@ private struct EmailStep: View {
         VStack(spacing: 0) {
             VStack(spacing: 18) {
                 Eyebrow("Stay in the loop", color: Palette.gold)
-                Text("Get Simplified news + launch perks")
+                Text("Get Simplified news & launch perks")
                     .font(Typeface.display(Metrics.heroTitle))
                     .foregroundStyle(Palette.navy)
                     .multilineTextAlignment(.center)

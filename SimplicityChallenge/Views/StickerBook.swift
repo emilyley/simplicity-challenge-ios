@@ -19,7 +19,17 @@ enum Sticker: String, CaseIterable, Identifiable {
         }
     }
 
-    var color: Color { HappyStripe.all[Self.allCases.firstIndex(of: self) ?? 0] }
+    /// Rainbow order, except challenge stickers wear their pack's cover color, the same as
+    /// on the Bonus tab (Emily, Dec 9; repeats are fine as more packs arrive).
+    var color: Color {
+        switch self {
+        case .holiday: return Color(hex: 0xF49CC3)
+        case .spring: return Color(hex: 0xA2CF5F)
+        case .summer: return Color(hex: 0x94CBE9)
+        case .school: return Color(hex: 0x1280BC)
+        default: return HappyStripe.all[Self.allCases.firstIndex(of: self) ?? 0]
+        }
+    }
 
     var label: String {
         switch self {

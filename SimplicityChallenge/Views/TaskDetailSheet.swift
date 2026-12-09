@@ -31,13 +31,15 @@ struct TaskDetailSheet: View {
         .presentationDragIndicator(.visible)
     }
 
-    /// "Day 1 · Monday, Dec 14" for a calendar day; "Holiday Prep · Day 4" for a challenge day.
+    /// "Day 1 of 365 · Monday, Dec 14" for a calendar day; "Holiday Prep · Day 4" for a challenge day.
     private var label: String {
         switch ref {
         case .dated(_):
             let date = ref.date ?? progress.today
-            let n = Calendar.current.ordinality(of: .day, in: .year, for: date) ?? 1
-            return "Day \(n) · " + date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
+            let cal = Calendar.current
+            let n = cal.ordinality(of: .day, in: .year, for: date) ?? 1
+            let total = cal.range(of: .day, in: .year, for: date)?.count ?? 365
+            return "Day \(n) of \(total) · " + date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
         case .challenge:
             return library.label(ref)
         }

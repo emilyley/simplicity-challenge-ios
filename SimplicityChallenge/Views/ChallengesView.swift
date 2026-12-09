@@ -29,7 +29,7 @@ struct ChallengesView: View {
                     let completed = library.challenges.filter { progress.isComplete($0) }
 
                     section("In progress", inProgress)
-                    section("Start one anytime", notStarted)
+                    section("Start anytime", notStarted)
                     section("Completed", completed)
 
                     Text("More challenges coming.")
@@ -86,8 +86,10 @@ struct ChallengeCard: View {
             HStack(spacing: 14) {
                 PackStar(color: challenge.color, state: complete ? .done : started ? .started : .notStarted, size: 22)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(challenge.name)
-                        .font(Typeface.display(24))
+                    // Brandon caps, so pack names don't look like task titles (Emily, Dec 9).
+                    Text(challenge.name.uppercased())
+                        .font(Typeface.label(17))
+                        .tracking(17 * 0.12)
                         .foregroundStyle(Palette.navy)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)

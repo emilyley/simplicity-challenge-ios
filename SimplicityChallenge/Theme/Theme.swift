@@ -574,19 +574,24 @@ struct ConfettiBurst: View {
     ]
 
     var body: some View {
+        // Bigger and slower so it can be enjoyed (Emily, Dec 9): pieces 1.6x, a second ring of
+        // pieces mirrored outward, a longer fall and fade.
         GeometryReader { geo in
             let sx = geo.size.width / 140, sy = geo.size.height / 90
             ZStack {
-                ForEach(Array(Self.pieces.enumerated()), id: \.offset) { i, p in
-                    let dx = (p.x - 70) * sx, dy = (p.y - 45) * sy
-                    // Each piece falls a slightly different distance and spin.
-                    let drop = 150 + CGFloat(i % 4) * 30
+                ForEach(0..<(Self.pieces.count * 2), id: \.self) { n in
+                    let i = n % Self.pieces.count
+                    let outer = n >= Self.pieces.count
+                    let p = Self.pieces[i]
+                    let spread: CGFloat = outer ? 1.55 : 1
+                    let dx = (p.x - 70) * sx * spread * (outer ? -1 : 1), dy = (p.y - 45) * sy * spread
+                    let drop = 240 + CGFloat(n % 5) * 45
                     Capsule()
-                        .fill(HappyStripe.all[p.color])
-                        .frame(width: p.dash ? 8 : 5.2, height: p.dash ? 3 : 5.2)
-                        .rotationEffect(.degrees(p.angle + (fall ? Double(120 + i * 25) : 0)))
+                        .fill(HappyStripe.all[(p.color + (outer ? 6 : 0)) % 12])
+                        .frame(width: p.dash ? 13 : 8, height: p.dash ? 5 : 8)
+                        .rotationEffect(.degrees(p.angle + (fall ? Double(160 + n * 23) : 0)))
                         .scaleEffect(out ? 1 : 0.3)
-                        .offset(x: out ? dx * (fall ? 1.15 : 1) : 0,
+                        .offset(x: out ? dx * (fall ? 1.2 : 1) : 0,
                                 y: out ? dy + (fall ? drop : 0) : 0)
                         .opacity(out && !gone ? 1 : 0)
                 }
@@ -596,10 +601,10 @@ struct ConfettiBurst: View {
         .allowsHitTesting(false)
         .onAppear {
             guard !out, !reduceMotion else { return }
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.62).delay(0.1)) { out = true }
-            // No hold: as the burst peaks, the pieces start to drop and fade (Emily, Dec 9).
-            withAnimation(.easeIn(duration: 1.1).delay(0.3)) { fall = true }
-            withAnimation(.easeOut(duration: 0.9).delay(0.3)) { gone = true }
+            withAnimation(.spring(response: 0.6, dampingFraction: 0.62).delay(0.1)) { out = true }
+            // No hold: as the burst peaks, the pieces drift down and fade, slowly.
+            withAnimation(.easeIn(duration: 2.4).delay(0.45)) { fall = true }
+            withAnimation(.easeIn(duration: 2.0).delay(0.9)) { gone = true }
         }
         .accessibilityHidden(true)
     }

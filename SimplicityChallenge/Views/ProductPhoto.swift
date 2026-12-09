@@ -1,18 +1,23 @@
 import SwiftUI
 
-/// The shop photo as it is. Its background is already the cream #FBF7F4, so it blends into
-/// the upgrade strip: no cutout, no shadow (Emily, Dec 9).
+/// The shop photo on the cream strip: no cutout, no shadow (Emily, Dec 9). Shop photo
+/// backgrounds are #FBF7F4 or a shade lighter (FCF8F5, FDF9F6), and JPEG/color-profile
+/// shifts can leave a faint box. "Darken" keeps the darker of photo and cream per channel,
+/// so anything at or lighter than the cream becomes exactly the strip, and the box is gone.
 struct ProductPhoto: View {
     let url: URL?
 
     var body: some View {
-        AsyncImage(url: sized) { phase in
-            if let image = phase.image {
-                image.resizable().scaledToFit()
-            } else {
-                Palette.cream
+        ZStack {
+            Palette.cream
+            AsyncImage(url: sized) { phase in
+                if let image = phase.image {
+                    image.resizable().scaledToFit()
+                }
             }
+            .blendMode(.darken)
         }
+        .compositingGroup()
         .accessibilityHidden(true)
     }
 

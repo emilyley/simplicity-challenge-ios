@@ -62,9 +62,15 @@ struct ShareStorySheet: View {
     /// The card at story size (1080 × 1920).
     @MainActor
     private func render(_ card: StoryCard) -> UIImage? {
-        let renderer = ImageRenderer(content: card.frame(width: 360, height: 640))
-        renderer.scale = 3
-        image = renderer.uiImage
+        // Laid out at the full 1080 × 1920 (the card scales itself), rendered 1:1, so the
+        // PNG Instagram gets is full story resolution and never soft (Emily, Dec 9).
+        let renderer = ImageRenderer(content: card.frame(width: 1080, height: 1920)
+            .environment(\.displayScale, 1))
+        renderer.proposedSize = ProposedViewSize(width: 1080, height: 1920)
+        renderer.scale = 1
+        renderer.isOpaque = true
+        guard let cg = renderer.cgImage else { return nil }
+        image = UIImage(cgImage: cg, scale: 1, orientation: .up)
         return image
     }
 

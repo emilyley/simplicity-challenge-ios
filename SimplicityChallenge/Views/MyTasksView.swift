@@ -19,9 +19,9 @@ struct MyTasksView: View {
                         Spacer(minLength: 8)
                         if progress.data.streaksOn {
                             // "Start your streak" looks like a button, so it goes to Today (Dec 9).
-                            Button { router.tab = .today } label: { StreakPill(days: progress.streak) }
+                            // No .disabled: it dimmed the pill (Emily, Dec 9: lighter than on Today).
+                            Button { if progress.streak == 0 { router.tab = .today } } label: { StreakPill(days: progress.streak) }
                                 .buttonStyle(.plain)
-                                .disabled(progress.streak > 0)
                         }
                     }
                     Text("My tasks")
@@ -200,9 +200,11 @@ struct TaskRow: View {
                     .padding(.trailing, -11)
                     .accessibilityLabel("Done. Tap to mark as not done.")
                 } else {
+                    // Same box as the check, so done and not-done rows are the same height (Dec 9).
                     Image(systemName: "chevron.right")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.gray)
+                        .frame(width: 44, height: 36, alignment: .trailing)
                 }
             }
             .padding(.vertical, verticalPadding)

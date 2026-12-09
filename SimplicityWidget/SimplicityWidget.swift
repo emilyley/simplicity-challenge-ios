@@ -98,63 +98,95 @@ struct TodayWidgetView: View {
         }
     }
 
-    /// Tiny flag, "TODAY'S TASK", the title. No streak.
+    /// Our flag, "TODAY'S TASK", the title in Helvetica (Butler is hard to read small). No streak.
     private var lockScreen: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
-                Image(systemName: "flag.fill").font(.system(size: 9, weight: .bold))
+                WidgetFlag().frame(width: 8, height: 10.5)
                 Text(entry.done ? "DONE TODAY" : "TODAY'S TASK")
-                    .font(.system(size: 10, weight: .bold))
-                    .tracking(1)
+                    .font(.custom("HelveticaNeue-Bold", size: 11))
+                    .tracking(0.8)
             }
             Text(entry.done ? "See you tomorrow." : entry.title)
-                .font(WidgetFonts.butler(15))
+                .font(.custom("HelveticaNeue-Medium", size: 17))
                 .lineLimit(2)
-                .minimumScaleFactor(0.85)
+                .minimumScaleFactor(0.8)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .containerBackground(for: .widget) { Color.clear }
     }
 
-    /// 10% day-color wash, solid day-color bar, gold TODAY, title in Butler. Done: "Done! / See you tomorrow."
+    /// 10% day-color wash, solid day-color bar, our flag + gold TODAY, a big Helvetica title,
+    /// and an empty check circle (it's there to be checked off) with a dainty
+    /// THE SIMPLICITY CHALLENGE® on the medium size. Done: check, "Done!", "See you tomorrow."
     private var homeScreen: some View {
         let navy = Color(hex: "14466C")
+        let small = family == .systemSmall
         return VStack(alignment: .leading, spacing: 0) {
             Rectangle().fill(entry.color).frame(height: 5)   // solid bar, no stripes (Emily, Dec 9)
-            VStack(alignment: entry.done ? .center : .leading, spacing: 6) {
+            Group {
                 if entry.done {
-                    Spacer(minLength: 0)
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 34, height: 34)
-                        .background(Circle().fill(entry.color))
-                    Text("Done!")
-                        .font(WidgetFonts.butler(family == .systemSmall ? 24 : 26))
-                        .foregroundStyle(navy)
-                    Text("See you tomorrow.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(navy.opacity(0.7))
-                    Spacer(minLength: 0)
+                    VStack(spacing: 6) {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 38, height: 38)
+                            .background(Circle().fill(entry.color))
+                        Text("Done!")
+                            .font(WidgetFonts.butler(small ? 28 : 30))
+                            .foregroundStyle(navy)
+                        Text("See you tomorrow.")
+                            .font(.custom("HelveticaNeue", size: 13))
+                            .foregroundStyle(navy.opacity(0.75))
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    Text("TODAY")
-                        .font(WidgetFonts.brandon(10))
-                        .tracking(2)
-                        .foregroundStyle(Color(hex: "B8963E"))
-                    Text(entry.title)
-                        .font(WidgetFonts.butler(family == .systemSmall ? 19 : 22))
-                        .foregroundStyle(navy)
-                        .lineLimit(family == .systemSmall ? 4 : 3)
-                        .minimumScaleFactor(0.8)
-                    Spacer(minLength: 0)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 5) {
+                            WidgetFlag().fill(entry.color).frame(width: 9, height: 12)
+                            Text("TODAY")
+                                .font(WidgetFonts.brandon(11))
+                                .tracking(2)
+                                .foregroundStyle(Color(hex: "B8963E"))
+                        }
+                        Text(entry.title)
+                            .font(.custom("HelveticaNeue-Medium", size: small ? 19 : 22))
+                            .foregroundStyle(navy)
+                            .lineLimit(small ? 4 : 3)
+                            .minimumScaleFactor(0.75)
+                        Spacer(minLength: 0)
+                        HStack(spacing: 7) {
+                            Circle().strokeBorder(entry.color, lineWidth: 1.6).frame(width: 18, height: 18)
+                            if !small {
+                                Text("THE SIMPLICITY CHALLENGE®")
+                                    .font(WidgetFonts.brandon(8.5))
+                                    .tracking(1.5)
+                                    .foregroundStyle(navy.opacity(0.6))
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: entry.done ? .center : .topLeading)
-            .padding(.horizontal, 16)
-            .padding(.top, 14)
-            .padding(.bottom, 12)
+            .padding(.horizontal, 15)
+            .padding(.top, 12)
+            .padding(.bottom, 13)
         }
         .containerBackground(for: .widget) { entry.color.wash(0.10) }
+    }
+}
+
+/// The Simplified flag (same as the app's Today tab): a banner with a notch at the bottom.
+private struct WidgetFlag: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.midX, y: r.minY + r.height * 18.5 / 22.4))
+        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+        p.closeSubpath()
+        return p
     }
 }
 

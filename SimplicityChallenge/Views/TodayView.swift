@@ -180,28 +180,34 @@ struct DoneToday: View {
             TodayLabelRow(label: library.displayLabel(progress.todayRef), labelColor: library.labelColor(progress.todayRef))
             VStack(spacing: 12) {
                 ZStack {
-                    ConfettiBurst().frame(width: 150, height: 96)
+                    ConfettiBurst().frame(width: 230, height: 140)
                         .id("\(finishedRef.key)-\(wasSaved)")   // plays again for each new moment
                     Circle()
                         .fill(Palette.brand)
                         .frame(width: 56, height: 56)
-                        .overlay(Image(systemName: wasSaved ? "bookmark.fill" : "checkmark")
-                            .font(.system(size: wasSaved ? 22 : 24, weight: .bold)).foregroundStyle(.white))
+                        .overlay {
+                            if wasSaved {
+                                SquareBookmark().fill(.white).frame(width: 16, height: 21)   // sharp corners (Emily, Dec 9)
+                            } else {
+                                Image(systemName: "checkmark").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
+                            }
+                        }
                 }
                 .padding(.top, 10)
                 .padding(.bottom, 14)
                 Text(wasSaved ? "Saved for later." : "Done!")
                     .font(Typeface.display(Metrics.heroTitle))
                     .foregroundStyle(Palette.navy)
+                // Right under the headline (Emily, Dec 9: "a little bit higher").
+                Text(wasSaved ? "It's waiting in My Tasks." : "See you tomorrow.")
+                    .font(Typeface.body(16))
+                    .foregroundStyle(Palette.inkSoft)
+                    .padding(.top, -6)
             }
             .frame(maxWidth: .infinity)
             .padding(.top, 26)
-            .padding(.bottom, 6)
-
-            Text(wasSaved ? "It's waiting in My Tasks." : "See you tomorrow.")
-                .font(Typeface.body(16))
-                .foregroundStyle(Palette.inkSoft)
-                .frame(maxWidth: .infinity)
+            .padding(.bottom, 12)
+            .zIndex(1)      // confetti falls over the buttons, not behind them
 
             if !wasSaved {
                 Button {
@@ -315,5 +321,19 @@ struct PausedCard: View {
             return "Reminders are off until \(day). Every task is waiting in My Tasks."
         }
         return "Reminders are off until you're back. Every task is waiting in My Tasks."
+    }
+}
+
+/// A bookmark with square corners (the SF Symbol's are rounded).
+struct SquareBookmark: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.midX, y: r.maxY - r.width * 0.42))
+        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+        p.closeSubpath()
+        return p
     }
 }
