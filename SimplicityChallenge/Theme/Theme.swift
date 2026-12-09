@@ -406,10 +406,16 @@ struct Confetti: View {
 
 extension String {
     /// Emily's rule: never one word alone on the last line. Joins the last two words with a
-    /// non-breaking space, so the last line always has at least two.
+    /// non-breaking space, so the last line always has at least two. A hyphen inside those two
+    /// words gets an invisible word joiner after it, so "first-aid kit." can't split at the
+    /// hyphen either (our fonts have no non-breaking hyphen glyph, so we don't use U+2011).
     var noWidow: String {
         let text = trimmingCharacters(in: .whitespacesAndNewlines)
         guard let space = text.range(of: " ", options: .backwards) else { return text }
-        return text.replacingCharacters(in: space, with: "\u{00A0}")
+        let tailStart = text[..<space.lowerBound].range(of: " ", options: .backwards)?.upperBound ?? text.startIndex
+        let tail = text[tailStart...]
+            .replacingOccurrences(of: " ", with: "\u{00A0}")
+            .replacingOccurrences(of: "-", with: "-\u{2060}")
+        return String(text[..<tailStart]) + tail
     }
 }
