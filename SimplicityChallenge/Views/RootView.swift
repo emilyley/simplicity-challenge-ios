@@ -12,9 +12,8 @@ struct RootView: View {
         @Bindable var router = router
         Group {
             if !subscriptions.hasLoaded || !launchFinished {
-                // First time: the launch screen waits for "Get started" (Emily, Dec 9).
-                // After that it moves on by itself.
-                LaunchView(waitForTap: !progress.data.hasOnboarded) { launchFinished = true }
+                // Slower on first launch so the animation can be enjoyed (Emily, Dec 9).
+                LaunchView(slow: !progress.data.hasOnboarded) { launchFinished = true }
             } else if !progress.data.hasOnboarded {
                 OnboardingView()
             } else if !subscriptions.isSubscribed && progress.doneCount == 0 {
@@ -188,10 +187,9 @@ struct FlatTabBar: View {
 /// Launch: the pineapple and logo, then a week of checks in the daily colors filling in,
 /// left to right, then "A new task every day, all year." (Emily, Dec 9)
 struct LaunchView: View {
-    var waitForTap = false
+    var slow = false
     var onFinish: () -> Void
     @State private var filled = 0
-    @State private var showButton = false
     private let days = ["M", "T", "W", "T", "F", "S", "S"]
     /// Navy, teal, turquoise, kelly, yellow, light pink, raspberry (approved board).
     private let colors: [Color] = [0, 4, 3, 5, 7, 8, 10].map { HappyStripe.all[$0] }
@@ -224,28 +222,17 @@ struct LaunchView: View {
                 .foregroundStyle(Palette.navy)
                 .multilineTextAlignment(.center)
                 .padding(.top, 28)
-            if waitForTap {
-                Button("Get started", action: onFinish)
-                    .buttonStyle(PrimaryButtonStyle())
-                    .padding(.top, 44)
-                    .opacity(showButton ? 1 : 0)
-                    .disabled(!showButton)
-            }
         }
         .padding(.horizontal, Metrics.margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.white.ignoresSafeArea())
         .task {
             for i in 1...7 {
-                try? await Task.sleep(for: .milliseconds(140))
+                try? await Task.sleep(for: .milliseconds(slow ? 300 : 140))
                 withAnimation(.spring(duration: 0.25)) { filled = i }
             }
-            try? await Task.sleep(for: .milliseconds(350))
-            if waitForTap {
-                withAnimation(.easeOut(duration: 0.3)) { showButton = true }
-            } else {
-                onFinish()
-            }
+            try? await Task.sleep(for: .milliseconds(slow ? 1600 : 350))
+            onFinish()
         }
     }
 }

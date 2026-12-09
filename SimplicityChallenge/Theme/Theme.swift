@@ -524,6 +524,7 @@ extension String {
 struct ConfettiBurst: View {
     @State private var out = false
     @State private var fall = false
+    @State private var gone = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Positions on a 140 x 90 box (from the board), color index, dash or dot, angle.
@@ -548,7 +549,7 @@ struct ConfettiBurst: View {
                         .scaleEffect(out ? 1 : 0.3)
                         .offset(x: out ? dx * (fall ? 1.15 : 1) : 0,
                                 y: out ? dy + (fall ? drop : 0) : 0)
-                        .opacity(out && !fall ? 1 : 0)
+                        .opacity(out && !gone ? 1 : 0)
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -557,7 +558,9 @@ struct ConfettiBurst: View {
         .onAppear {
             guard !out, !reduceMotion else { return }
             withAnimation(.spring(response: 0.5, dampingFraction: 0.62).delay(0.1)) { out = true }
-            withAnimation(.easeIn(duration: 1.4).delay(0.75)) { fall = true }
+            // No hold: as the burst peaks, the pieces start to drop and fade (Emily, Dec 9).
+            withAnimation(.easeIn(duration: 1.1).delay(0.3)) { fall = true }
+            withAnimation(.easeOut(duration: 0.9).delay(0.3)) { gone = true }
         }
         .accessibilityHidden(true)
     }

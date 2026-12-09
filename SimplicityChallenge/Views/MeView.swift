@@ -99,33 +99,22 @@ struct MeView: View {
     }
 }
 
-/// How to earn the tapped sticker, on a light Carolina strip. Pack stickers link to the pack.
+/// How to earn the tapped sticker: one quiet gray line. Tapping it on a pack sticker opens the pack.
 struct StickerHint: View {
     let sticker: Sticker
     let earned: Bool
     var openPack: (String) -> Void
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(sticker.isSecret && !earned ? "SECRET STICKER" : (earned ? "EARNED · " : "") + sticker.label.uppercased())
-                    .font(Typeface.label(9.5))
-                    .tracking(1.4)
-                    .foregroundStyle(earned ? Palette.goldInk : Palette.french)
-                Text(sticker.howToEarn(earned: earned).noWidow)
-                    .font(Typeface.body(14))
-                    .foregroundStyle(Palette.navy)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if let id = sticker.packID {
-                Button("Open") { openPack(id) }
-                    .buttonStyle(PillButtonStyle(fill: Palette.brand))
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .background(Palette.carolinaWash)
+        // A quiet gray line on white; tap the sticker again to hide it (Emily, Dec 9).
+        Text(sticker.howToEarn(earned: earned).noWidow)
+            .font(Typeface.body(13.5))
+            .foregroundStyle(Palette.gray)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .onTapGesture { if let id = sticker.packID { openPack(id) } }
     }
 }
 

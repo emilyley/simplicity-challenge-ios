@@ -18,7 +18,7 @@ struct ChallengesView: View {
                         .font(Typeface.display(Metrics.pageTitle))
                         .foregroundStyle(Palette.navy)
                         .padding(.top, 6)
-                    Text("Ten quick tasks, one theme.\nOne a day or a few at once.")
+                    Text("Ten tasks, one theme, any pace.")
                         .font(Typeface.body(15))
                         .foregroundStyle(Palette.inkSoft)
                         .lineSpacing(2)
@@ -281,25 +281,17 @@ struct ChallengeCompleteSheet: View {
                     }
                 }
                 .frame(height: 130)
-                Eyebrow("\(challenge.name) · \(challenge.days.count) days", color: Palette.gold)
+                Eyebrow(challenge.name, color: Palette.gold)
                     .padding(.top, 12)
-                Text("\(challenge.name): done!")
+                Text("Done!")
                     .font(Typeface.display(Metrics.heroTitle))
                     .foregroundStyle(Palette.navy)
                     .multilineTextAlignment(.center)
                     .padding(.top, 14)
-                Text("Ten days, ten tasks, all checked off.\nThis is what simplicity feels like.")
-                    .font(Typeface.body(15))
-                    .foregroundStyle(Palette.inkSoft)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(2)
-                    .padding(.top, 12)
-                StatTile(value: challenge.days.count, label: "Tasks done")
-                    .padding(.top, 20)
                 CouponTicket {
                     openURL(AppConfig.challengeCouponURL.appTracked(campaign: "challenge-done", content: challenge.id))
                 }
-                .padding(.top, 14)
+                .padding(.top, 28)
                 Button("Share to Instagram Stories") { showShare = true }
                     .buttonStyle(PrimaryButtonStyle())
                 .padding(.top, 20)

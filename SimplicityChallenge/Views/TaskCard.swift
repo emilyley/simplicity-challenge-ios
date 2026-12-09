@@ -190,15 +190,9 @@ struct UpgradeRow: View {
     private func row(_ upgrade: Upgrade) -> some View {
         let url = upgrade.url.appTracked(campaign: "task-upgrade", content: upgrade.url.lastPathComponent)
         return HStack(spacing: 12) {
-            AsyncImage(url: upgrade.image) { image in
-                // Multiply onto the cream: a white photo background turns exactly cream, so
-                // the product sits on the strip (Emily, Dec 9).
-                image.resizable().scaledToFill().blendMode(.multiply)
-            } placeholder: {
-                Palette.cream
-            }
-            .frame(width: 76, height: 76)
-            .clipped()
+            // Background removed in the app, so the product sits on the cream (Emily, Dec 9).
+            ProductPhoto(url: upgrade.image)
+                .frame(width: 76, height: 76)
             Text(upgrade.copy.noWidow)
                 .font(Typeface.body(13.5))
                 .lineSpacing(2)

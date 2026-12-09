@@ -188,7 +188,7 @@ struct DoneToday: View {
                 }
                 .padding(.top, 10)
                 .padding(.bottom, 14)
-                Text(wasSaved ? "Saved for later." : "Look at you go.")
+                Text(wasSaved ? "Saved for later." : "Done!")
                     .font(Typeface.display(Metrics.heroTitle))
                     .foregroundStyle(Palette.navy)
             }
