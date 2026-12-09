@@ -231,31 +231,46 @@ struct SettingsView: View {
     /// Optional first name for "Hi, Emily" on Me.
     /// Join Simplified news later if they tapped Not now in setup (same Klaviyo path).
     private var newsEmailRow: some View {
-        HStack {
-            Text("Simplified news").font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
-            Spacer()
-            if signedUpEmail.isEmpty {
-                TextField("Your email", text: $newsEmail)
-                    .font(Typeface.body(15))
-                    .foregroundStyle(Palette.inkSoft)
-                    .multilineTextAlignment(.trailing)
-                    .textContentType(.emailAddress)
-                    .keyboardType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.join)
-                    .onSubmit { if NewsSignup.isValid(newsEmail) { NewsSignup.subscribe(newsEmail); signedUpEmail = newsEmail } }
-                if NewsSignup.isValid(newsEmail) {
-                    Button("Join") { NewsSignup.subscribe(newsEmail); signedUpEmail = newsEmail }
-                        .font(Typeface.label(12))
-                        .foregroundStyle(Palette.brand)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Simplified emails").font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
+                Spacer()
+                if !signedUpEmail.isEmpty {
+                    Text("Signed up ✓").font(Typeface.body(15)).foregroundStyle(Palette.inkSoft)
                 }
-            } else {
-                Text("Signed up ✓").font(Typeface.body(15)).foregroundStyle(Palette.inkSoft)
+            }
+            Text("New products, sales and first dibs. Unsubscribe anytime.")
+                .font(Typeface.body(13)).foregroundStyle(Palette.gray)
+                .fixedSize(horizontal: false, vertical: true)
+            if signedUpEmail.isEmpty {
+                HStack {
+                    TextField("Your email", text: $newsEmail)
+                        .font(Typeface.body(15))
+                        .foregroundStyle(Palette.navy)
+                        .textContentType(.emailAddress)
+                        .keyboardType(.emailAddress)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .submitLabel(.join)
+                        .onSubmit(joinNews)
+                    if NewsSignup.isValid(newsEmail) {
+                        Button("Join", action: joinNews)
+                            .font(Typeface.label(12))
+                            .foregroundStyle(Palette.brand)
+                    }
+                }
+                .padding(.vertical, 6)
+                .overlay(alignment: .bottom) { Rectangle().fill(Palette.carolina).frame(height: 1) }
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 13)
+    }
+
+    private func joinNews() {
+        guard NewsSignup.isValid(newsEmail) else { return }
+        NewsSignup.subscribe(newsEmail)
+        signedUpEmail = newsEmail
     }
 
     private var nameRow: some View {
