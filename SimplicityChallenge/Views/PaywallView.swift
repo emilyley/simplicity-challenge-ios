@@ -13,8 +13,8 @@ struct PaywallView: View {
         VStack(spacing: 0) {
             VStack(spacing: 16) {
                 Eyebrow("Day one, done", color: Palette.gold)
-                Text("Loved that? Keep going with a free week.")
-                    .font(Typeface.display(Metrics.heroTitle))
+                Text("Loved that?\nKeep going with a free week.")
+                    .font(Typeface.display(29))
                     .foregroundStyle(Palette.navy)
                     .multilineTextAlignment(.center)
                 Text("A new task every day of the year, 365 in all.\nPlus 10-day challenges whenever you want more.".noWidow)
@@ -111,12 +111,12 @@ private struct PlanRow: View {
                     .foregroundStyle(isSelected ? Palette.navy : Palette.carolina)
                 // Name and subline: a little air between them (Emily, Dec 9 TestFlight pass).
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(Typeface.display(24)).foregroundStyle(Palette.navy)
+                    Text(title).font(Typeface.body(17, medium: true)).foregroundStyle(Palette.navy)
                     Text(detail).font(Typeface.body(13)).foregroundStyle(Palette.inkSoft)
                 }
                 Spacer()
                 Text(price)
-                    .font(Typeface.display(24))
+                    .font(Typeface.body(17, medium: true))
                     .foregroundStyle(Palette.navy)
                     .monospacedDigit()
             }

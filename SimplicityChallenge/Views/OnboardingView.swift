@@ -26,69 +26,60 @@ private struct WelcomeStep: View {
     var next: () -> Void
 
     var body: some View {
+        // Full-screen navy Welcome (Emily picked it, Dec 9).
         VStack(spacing: 0) {
-            VStack(spacing: 24) {
-                SimplifiedLogo(height: 44)
-                GoldPill(text: "Viral on Instagram for 10 years")
-                ChallengeTitle(size: 44)
-                Text("A new task every day, all year.\nEach takes 15 minutes or less and costs $0.")
-                    .font(Typeface.display(19))
-                    .foregroundStyle(Palette.navy)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.horizontal, Metrics.margin)
-            .padding(.top, 22)
-            .padding(.bottom, 34)
-            .frame(maxWidth: .infinity)
-            .background(Palette.sky.ignoresSafeArea(edges: .top))
-            .scallopedBottom(Palette.sky)
-
-            HStack(spacing: 0) {       // infographic row (Emily, Dec 9)
-                PromiseStat(icon: "calendar.badge.checkmark", color: HappyStripe.all[1], value: "365", label: "New tasks")
-                Rectangle().fill(Palette.rule).frame(width: 1, height: 70)
-                PromiseStat(icon: "stopwatch", color: HappyStripe.all[5], value: "15", label: "Minutes")
-                Rectangle().fill(Palette.rule).frame(width: 1, height: 70)
-                PromiseStat(icon: "tag", color: HappyStripe.all[10], value: "$0", label: "Required")
-            }
-            .padding(.horizontal, Metrics.margin)
-            .padding(.top, 40)
-
-            Button("Let's go", action: next)
-                .buttonStyle(PrimaryButtonStyle())
-                .padding(.horizontal, Metrics.margin)
+            Spacer(minLength: 0)
+            SimplifiedLogo(white: true, height: 40)
+            GoldPill(text: "Viral on Instagram for 10 years")
                 .padding(.top, 28)
+            ChallengeTitle(size: 44, color: .white)
+                .padding(.top, 26)
+            HStack(spacing: 0) {
+                PromiseStat(value: "365", label: "New tasks\na year")
+                StatDivider()
+                PromiseStat(value: "15", label: "Minutes\nor less")
+                StatDivider()
+                PromiseStat(value: "$0", label: "Ever\nrequired")
+            }
+            .padding(.top, 34)
+            Button("Let's go", action: next)
+                .buttonStyle(PrimaryButtonStyle(fill: .white, ink: HappyStripe.all[0]))
+                .padding(.top, 44)
             Spacer(minLength: 0)
         }
-        .background(Color.white)
+        .padding(.horizontal, 28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(HappyStripe.all[0].ignoresSafeArea())
+        .preferredColorScheme(.dark)       // light status bar on the navy
     }
 }
 
-/// One column of the welcome infographic: tinted circle with a line icon, number, caps label.
+/// One stat on the navy Welcome: light Butler number, gold caps on two lines.
 private struct PromiseStat: View {
-    let icon: String
-    let color: Color
     let value: String
     let label: String
 
     var body: some View {
         VStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.system(size: 26, weight: .light))
-                .foregroundStyle(color)
-                .frame(width: 58, height: 58)
-                .background(Circle().fill(color.tint(0.14)))
-                .padding(.bottom, 4)
             Text(value)
-                .font(Typeface.label(20))
-                .foregroundStyle(Palette.navy)
-            Eyebrow(label, color: Palette.navy, size: 9.5)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .font(Typeface.display(34))
+                .foregroundStyle(.white)
+            Text(label.uppercased())
+                .font(Typeface.label(9.5))
+                .tracking(9.5 * 0.18)
+                .foregroundStyle(Color(hex: 0xD9B860))
+                .multilineTextAlignment(.center)
+                .lineSpacing(1)
+                .fixedSize()
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
+    }
+}
+
+private struct StatDivider: View {
+    var body: some View {
+        Rectangle().fill(.white.opacity(0.25)).frame(width: 1, height: 64)
     }
 }
 
@@ -194,7 +185,7 @@ private struct ReminderStep: View {
             DatePicker("Reminder time", selection: $time, displayedComponents: .hourAndMinute)
                 .datePickerStyle(.wheel)
                 .labelsHidden()
-                .padding(.top, 50)
+                .padding(.top, 64)      // clear of the scallop, so it shows (Emily, Dec 9)
 
             Spacer(minLength: 20)
 
