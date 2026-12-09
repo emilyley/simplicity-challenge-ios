@@ -1,16 +1,24 @@
 import SwiftUI
 
-/// First launch: Welcome (screen 2), then the reminder time (screen 3).
+/// First launch: Welcome (screen 2), an optional first name (for "Hi, Emily" on Me), an
+/// optional email for Simplified news, then the reminder time (screen 3).
 struct OnboardingView: View {
     @State private var step = 0
 
     var body: some View {
         ZStack {
-            if step == 0 {
+            switch step {
+            case 0:
                 WelcomeStep { withAnimation(.easeInOut) { step = 1 } }
                     .transition(.move(edge: .leading))
-            } else {
-                ReminderStep()
+            case 1:
+                NameStep(back: { withAnimation(.easeInOut) { step = 0 } }) { withAnimation(.easeInOut) { step = 2 } }
+                    .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
+            case 2:
+                EmailStep(back: { withAnimation(.easeInOut) { step = 1 } }) { withAnimation(.easeInOut) { step = 3 } }
+                    .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
+            default:
+                ReminderStep { withAnimation(.easeInOut) { step = 2 } }
                     .transition(.move(edge: .trailing))
             }
         }
@@ -21,88 +29,80 @@ private struct WelcomeStep: View {
     var next: () -> Void
 
     var body: some View {
+        // Full-screen navy Welcome (Emily picked it, Dec 9).
         VStack(spacing: 0) {
-            VStack(spacing: 24) {
-                SimplifiedLogo(height: 44)
-                HairlineLabel(text: "Viral on Instagram for 10 years")
-                ChallengeTitle(size: 44)
-                Text("Declutter in 15 minutes a day.")
-                    .font(Typeface.display(22))
-                    .foregroundStyle(Palette.navy)
-            }
-            .padding(.horizontal, Metrics.margin)
-            .padding(.top, 22)
-            .padding(.bottom, 34)
-            .frame(maxWidth: .infinity)
-            .background(Palette.sky.ignoresSafeArea(edges: .top))
-            .scallopedBottom(Palette.sky)
-
-            VStack(spacing: 10) {
-                PromiseTile(value: "1", label: "Task a day", note: "just one!", edge: DayColor.color(for: 0))
-                PromiseTile(value: "15", label: "Minutes", note: "or less", edge: DayColor.color(for: 1))
-                PromiseTile(value: "$0", label: "Required", note: "really.", edge: DayColor.color(for: 2))
-            }
-            .padding(.horizontal, Metrics.margin)
-            .padding(.top, 54)
-
-            Button("Let's go", action: next)
-                .buttonStyle(PrimaryButtonStyle())
-                .padding(.horizontal, Metrics.margin)
+            Spacer(minLength: 0)
+            SimplifiedLogo(white: true, height: 40)
+            GoldPill(text: "Viral on Instagram for 10 years")
                 .padding(.top, 28)
+            ChallengeTitle(size: 44, color: .white)
+                .padding(.top, 26)
+            HStack(spacing: 0) {
+                PromiseStat(value: "365", label: "New tasks\na year")
+                StatDivider()
+                PromiseStat(value: "15", label: "Minutes\nor less")
+                StatDivider()
+                PromiseStat(value: "$0", label: "Ever\nrequired")
+            }
+            .padding(.top, 34)
+            Button("Let's go", action: next)
+                .buttonStyle(PrimaryButtonStyle(fill: .white, ink: HappyStripe.all[0]))
+                .padding(.top, 44)
             Spacer(minLength: 0)
         }
-        .background(Color.white)
+        .padding(.horizontal, 28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(HappyStripe.all[0].ignoresSafeArea())
+        .preferredColorScheme(.dark)       // light status bar on the navy
     }
 }
 
-/// White card with a thin edge in a daily color: "1 · TASK A DAY · just one!"
-private struct PromiseTile: View {
+/// One stat on the navy Welcome: light Butler number, gold caps on two lines.
+private struct PromiseStat: View {
     let value: String
     let label: String
-    let note: String
-    let edge: Color
 
     var body: some View {
-        HStack(spacing: 0) {
+        VStack(spacing: 6) {
             Text(value)
-                .font(Typeface.display(42))
-                .foregroundStyle(Palette.navy)
-                .frame(width: 92, alignment: .leading)
-            Eyebrow(label, color: Palette.navy, size: 12)
-            Spacer()
-            Text(note)
-                .font(Typeface.hand(24))
-                .foregroundStyle(Palette.cobalt)
+                .font(Typeface.display(34))
+                .foregroundStyle(.white)
+            Text(label.uppercased())
+                .font(Typeface.label(9.5))
+                .tracking(9.5 * 0.18)
+                .foregroundStyle(Color(hex: 0xD9B860))
+                .multilineTextAlignment(.center)
+                .lineSpacing(1)
+                .fixedSize()
         }
-        .padding(.leading, 20)
-        .padding(.trailing, 16)
-        .frame(height: 56)
-        .background(.white)
-        .overlay(alignment: .leading) { Rectangle().fill(edge).frame(width: 4) }
-        .clipShape(RoundedRectangle(cornerRadius: 4))
-        .overlay(RoundedRectangle(cornerRadius: 4).stroke(Palette.rule, lineWidth: 1))
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 }
 
-private struct ReminderStep: View {
+private struct StatDivider: View {
+    var body: some View {
+        Rectangle().fill(.white.opacity(0.25)).frame(width: 1, height: 64)
+    }
+}
+
+/// Optional first name, so Me can say "Hi, Emily". Skip is fine ("Hi, friend").
+private struct NameStep: View {
+    var back: () -> Void
+    var next: () -> Void
     @Environment(ProgressStore.self) private var progress
-    @State private var time = Calendar.current.date(
-        from: DateComponents(hour: AppConfig.defaultReminderHour, minute: AppConfig.defaultReminderMinute)
-    ) ?? Date()
+    @State private var name = ""
+    @FocusState private var focused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 18) {
-                Text("we'll keep it quick")
-                    .font(Typeface.hand(28))
-                    .foregroundStyle(Palette.cobalt)
-                    .rotationEffect(.degrees(-2))
-                Eyebrow("A nudge at your time", color: Palette.gold)
-                Text("When should today's task land?")
+                Eyebrow("Nice to meet you", color: Palette.gold)
+                Text("What should we call you?")
                     .font(Typeface.display(Metrics.heroTitle))
                     .foregroundStyle(Palette.navy)
                     .multilineTextAlignment(.center)
-                Text("Before coffee, at lunch or after bedtime. You can change it anytime.")
+                Text("Just your first name, if you like.")
                     .font(Typeface.body(15))
                     .foregroundStyle(Palette.inkSoft)
                     .multilineTextAlignment(.center)
@@ -111,13 +111,154 @@ private struct ReminderStep: View {
             .padding(.top, 42)
             .padding(.bottom, 30)
             .frame(maxWidth: .infinity)
+            .overlay(alignment: .topLeading) {
+                BackCircleButton(action: back).padding(.leading, Metrics.margin - 4).padding(.top, 2)
+            }
+            .background(Palette.sky.ignoresSafeArea(edges: .top))
+            .scallopedBottom(Palette.sky)
+
+            TextField("First name", text: $name)
+                .font(Typeface.display(28))
+                .foregroundStyle(Palette.navy)
+                .multilineTextAlignment(.center)
+                .textContentType(.givenName)
+                .textInputAutocapitalization(.words)
+                .autocorrectionDisabled()
+                .submitLabel(.continue)
+                .focused($focused)
+                .onSubmit(save)
+                .padding(.vertical, 10)
+                .overlay(alignment: .bottom) { Rectangle().fill(Palette.carolina).frame(height: 1.5) }
+                .padding(.horizontal, Metrics.margin + 20)
+                .padding(.top, 50)
+
+            Spacer(minLength: 20)
+
+            VStack(spacing: Metrics.buttonGap) {
+                Button("Continue", action: save)
+                    .buttonStyle(PrimaryButtonStyle())
+                Button("Skip") { focused = false; next() }
+                    .buttonStyle(OutlineButtonStyle())
+            }
+            .padding(.horizontal, Metrics.margin)
+            .padding(.bottom, 24)
+        }
+        .background(Color.white)
+        .onAppear { name = progress.data.firstName ?? "" }
+    }
+
+    private func save() {
+        let trimmed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(30))
+        progress.update { $0.firstName = trimmed.isEmpty ? nil : trimmed }
+        focused = false
+        next()
+    }
+}
+
+/// Optional email for Simplified news + launch perks (Emily, Dec 9). "Not now" is fine.
+private struct EmailStep: View {
+    var back: () -> Void
+    var next: () -> Void
+    @State private var email = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 18) {
+                Eyebrow("Stay in the loop", color: Palette.gold)
+                Text("Get Simplified news & launch perks")
+                    .font(Typeface.display(Metrics.heroTitle))
+                    .foregroundStyle(Palette.navy)
+                    .multilineTextAlignment(.center)
+                Text("New products, sales and first dibs. Unsubscribe anytime.".noWidow)
+                    .font(Typeface.body(15))
+                    .foregroundStyle(Palette.inkSoft)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, Metrics.margin)
+            .padding(.top, 42)
+            .padding(.bottom, 30)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .topLeading) {
+                BackCircleButton(action: back).padding(.leading, Metrics.margin - 4).padding(.top, 2)
+            }
+            .background(Palette.sky.ignoresSafeArea(edges: .top))
+            .scallopedBottom(Palette.sky)
+
+            TextField("Email", text: $email)
+                .font(Typeface.display(24))
+                .foregroundStyle(Palette.navy)
+                .multilineTextAlignment(.center)
+                .textContentType(.emailAddress)
+                .keyboardType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.continue)
+                .focused($focused)
+                .onSubmit(save)
+                .padding(.vertical, 10)
+                .overlay(alignment: .bottom) { Rectangle().fill(Palette.carolina).frame(height: 1.5) }
+                .padding(.horizontal, Metrics.margin + 20)
+                .padding(.top, 50)
+
+            Spacer(minLength: 20)
+
+            VStack(spacing: Metrics.buttonGap) {
+                Button("Sign me up", action: save)
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(!NewsSignup.isValid(email))
+                    .opacity(NewsSignup.isValid(email) ? 1 : 0.5)
+                Button("Not now") { focused = false; next() }
+                    .buttonStyle(OutlineButtonStyle())
+            }
+            .padding(.horizontal, Metrics.margin)
+            .padding(.bottom, 24)
+        }
+        .background(Color.white)
+    }
+
+    private func save() {
+        guard NewsSignup.isValid(email) else { return }
+        NewsSignup.subscribe(email)
+        focused = false
+        next()
+    }
+}
+
+private struct ReminderStep: View {
+    var back: () -> Void
+    @Environment(ProgressStore.self) private var progress
+    @State private var time = Calendar.current.date(
+        from: DateComponents(hour: AppConfig.defaultReminderHour, minute: AppConfig.defaultReminderMinute)
+    ) ?? Date()
+
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 18) {
+                Eyebrow("A nudge at your time", color: Palette.gold)
+                Text("When should today's task land?")
+                    .font(Typeface.display(Metrics.heroTitle))
+                    .foregroundStyle(Palette.navy)
+                    .multilineTextAlignment(.center)
+                Text("Before coffee, at lunch or after bedtime.\nYou can change it anytime.")
+                    .font(Typeface.body(15))
+                    .foregroundStyle(Palette.inkSoft)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, Metrics.margin)
+            .padding(.top, 42)
+            .padding(.bottom, 30)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .topLeading) {
+                BackCircleButton(action: back).padding(.leading, Metrics.margin - 4).padding(.top, 2)
+            }
             .background(Palette.sky.ignoresSafeArea(edges: .top))
             .scallopedBottom(Palette.sky)
 
             DatePicker("Reminder time", selection: $time, displayedComponents: .hourAndMinute)
                 .datePickerStyle(.wheel)
                 .labelsHidden()
-                .padding(.top, 50)
+                .padding(.top, 64)      // clear of the scallop, so it shows (Emily, Dec 9)
 
             Spacer(minLength: 20)
 

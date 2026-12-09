@@ -3,13 +3,24 @@ import Observation
 import SwiftUI
 
 /// A product link under a task ("Optional upgrade").
-struct Upgrade: Decodable, Hashable {
+struct Upgrade: Codable, Hashable {
     let copy: String
     let name: String?
     let url: URL
     let image: URL?
+    /// Backups if this one is sold out, in order: another colorway, then a product that
+    /// does the same job (from the "Upgrade Backups" tab). Each has its own line.
+    let alternates: [Upgrade]
 
-    enum CodingKeys: String, CodingKey { case copy, name, url, img }
+    enum CodingKeys: String, CodingKey { case copy, name, url, img, alts }
+
+    init(copy: String, name: String?, url: URL, image: URL?, alternates: [Upgrade] = []) {
+        self.copy = copy
+        self.name = name
+        self.url = url
+        self.image = image
+        self.alternates = alternates
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -17,6 +28,42 @@ struct Upgrade: Decodable, Hashable {
         name = try c.decodeIfPresent(String.self, forKey: .name)
         url = try c.decode(URL.self, forKey: .url)
         image = (try? c.decodeIfPresent(String.self, forKey: .img)).flatMap { $0 }.flatMap { URL(string: $0) }
+        alternates = (try? c.decodeIfPresent([Upgrade].self, forKey: .alts)) ?? []
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(copy, forKey: .copy)
+        try c.encodeIfPresent(name, forKey: .name)
+        try c.encode(url, forKey: .url)
+        try c.encodeIfPresent(image?.absoluteString, forKey: .img)
+        if !alternates.isEmpty { try c.encode(alternates, forKey: .alts) }
+    }
+
+    /// This product, then its backups.
+    var chain: [Upgrade] { [self] + alternates }
+
+    /// A real thing to hold (Emily, Dec 9): never a printable, digital planner, gift card, Frame TV art
+    /// or anything Printful makes (the Printful tag is checked with stock, in ShopStock).
+    var isPhysical: Bool { ProductRule.isPhysical(handle: url.lastPathComponent) }
+}
+
+/// Task upgrades are always physical products (Emily, Dec 9). One rule for the build script's
+/// data, the shop feed, backups, the Shopify-tagged default and the remote file alike.
+enum ProductRule {
+    /// Shopify product types that are never shown under a task.
+    static let excludedTypes: Set<String> = ["printables", "digital planners", "gift cards", "frame tv art", "tumblers"]
+    /// Shopify tags that are never shown: "printful" marks print-on-demand items (Emily, Dec 9).
+    /// Not every Printful item is tagged (Misty Meadow isn't), so tumblers, which are all
+    /// Printful, are also blocked by type and by "tumbler" in the link.
+    static let excludedTags: Set<String> = ["printful"]
+
+    static func isPhysical(handle: String, type: String? = nil, tags: [String] = []) -> Bool {
+        if let type, excludedTypes.contains(type.lowercased()) { return false }
+        if tags.contains(where: { excludedTags.contains($0.lowercased()) }) { return false }
+        let h = handle.lowercased()
+        // "prinable" is a real misspelled link in the shop.
+        return !["printable", "prinable", "digital", "frame-tv", "tv-art", "tumbler"].contains { h.contains($0) }
     }
 }
 
@@ -25,18 +72,20 @@ struct TaskItem: Decodable, Hashable {
     let title: String
     let minutes: Int
     let steps: [String]
-    /// "Give yourself permission..." line, stored without the lead-in.
+    /// The italic note under the bullets, word for word (Emily, Dec 9 pm).
     let permission: String?
     let why: String?
     let upgrade: Upgrade?
     let area: String?
+    /// Past tense, first person, for the story card: "Edited my holiday decor" (sheet col Y).
+    let doneLine: String?
 
     enum CodingKeys: String, CodingKey {
-        case title = "t", minutes = "m", steps = "s", permission = "p", why, upgrade = "up", area
+        case title = "t", minutes = "m", steps = "s", permission = "p", why, upgrade = "up", area, doneLine = "dn"
     }
 
     init(title: String, minutes: Int = 15, steps: [String], permission: String? = nil,
-         why: String? = nil, upgrade: Upgrade? = nil, area: String? = nil) {
+         why: String? = nil, upgrade: Upgrade? = nil, area: String? = nil, doneLine: String? = nil) {
         self.title = title
         self.minutes = minutes
         self.steps = steps
@@ -44,17 +93,21 @@ struct TaskItem: Decodable, Hashable {
         self.why = why
         self.upgrade = upgrade
         self.area = area
+        self.doneLine = doneLine
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        title = try c.decode(String.self, forKey: .title)
+        // Every task title ends with a period (Emily, Dec 9); safety net for the content.
+        title = try c.decode(String.self, forKey: .title).endingPunctuated
         minutes = try c.decodeIfPresent(Int.self, forKey: .minutes) ?? 15
-        steps = try c.decodeIfPresent([String].self, forKey: .steps) ?? []
-        permission = try c.decodeIfPresent(String.self, forKey: .permission)
+        // One paragraph each: never a hard line break inside a step (Emily, Dec 9).
+        steps = (try c.decodeIfPresent([String].self, forKey: .steps) ?? []).map(\.oneLine)
+        permission = try c.decodeIfPresent(String.self, forKey: .permission)?.oneLine
         why = try c.decodeIfPresent(String.self, forKey: .why)
         upgrade = try? c.decodeIfPresent(Upgrade.self, forKey: .upgrade)
         area = try c.decodeIfPresent(String.self, forKey: .area)
+        doneLine = try c.decodeIfPresent(String.self, forKey: .doneLine)?.endingPunctuated
     }
 
     static let placeholder = TaskItem(
@@ -161,17 +214,23 @@ enum TaskRef: Hashable, Identifiable {
 final class ContentLibrary {
     let calendar: [CalendarDay]
     let challenges: [Challenge]
+    /// Last-resort pick when a day's product and its backups are all sold out. Ships in
+    /// tasks.json; at run time ShopCatalog.houseDefault swaps in the newest planner (or a
+    /// Shopify "app-default" tag, or RemoteConfig), so this only matters offline.
+    let bundledFallbackUpgrade: Upgrade?
     private let byDate: [Int: CalendarDay]
 
-    init(calendar: [CalendarDay], challenges: [Challenge]) {
+    init(calendar: [CalendarDay], challenges: [Challenge], fallbackUpgrade: Upgrade? = nil) {
         self.calendar = calendar
         self.challenges = challenges
+        self.bundledFallbackUpgrade = fallbackUpgrade
         byDate = Dictionary(calendar.map { ($0.month * 100 + $0.day, $0) }, uniquingKeysWith: { a, _ in a })
     }
 
     private struct File: Decodable {
         let calendar: [CalendarDay]
         let challenges: [Challenge]
+        let fallbackUpgrade: Upgrade?
     }
 
     static func load(bundle: Bundle = .main) -> ContentLibrary {
@@ -183,7 +242,7 @@ final class ContentLibrary {
             assertionFailure("tasks.json is missing or malformed")
             return ContentLibrary(calendar: [], challenges: [])
         }
-        return ContentLibrary(calendar: file.calendar, challenges: file.challenges)
+        return ContentLibrary(calendar: file.calendar, challenges: file.challenges, fallbackUpgrade: file.fallbackUpgrade)
     }
 
     func challenge(_ id: String) -> Challenge? {
@@ -253,5 +312,22 @@ enum DayKey {
         let p = key.split(separator: "-").compactMap { Int($0) }
         guard p.count == 3 else { return nil }
         return calendar.date(from: DateComponents(year: p[0], month: p[1], day: p[2]))
+    }
+}
+
+extension String {
+    /// Line breaks and runs of spaces become one space.
+    var oneLine: String {
+        split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+    }
+}
+
+extension String {
+    /// The title as a sentence: keeps its own ending (". ! ? .\"" ), adds a period if it has none.
+    var endingPunctuated: String {
+        let t = trimmingCharacters(in: .whitespaces)
+        let stripped = t.trimmingCharacters(in: CharacterSet(charactersIn: "\"”’)"))
+        if let last = stripped.last, ".!?".contains(last) { return t }
+        return t + "."
     }
 }

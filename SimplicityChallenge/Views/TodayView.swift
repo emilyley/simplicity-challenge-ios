@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 struct TodayView: View {
@@ -9,14 +10,7 @@ struct TodayView: View {
     var body: some View {
         VStack(spacing: 0) {
             ScallopHeader(date: progress.today)
-            ScrollView {
-                content
-                    .padding(.horizontal, Metrics.margin)
-                    .padding(.top, 16)
-                    .padding(.bottom, 24)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollIndicators(.hidden)
+            content
         }
         .background(Color.white)
     }
@@ -24,32 +18,110 @@ struct TodayView: View {
     @ViewBuilder
     private var content: some View {
         if progress.data.isPaused {
-            PausedCard()
+            Screen { PausedCard() }
         } else if !subscriptions.isSubscribed {
-            LockedCard()
+            Screen { LockedCard() }
         } else if let ref = progress.currentRef {
             TodayTask(ref: ref)
         } else {
-            DoneToday(finished: progress.lastHandledRef)
+            Screen { DoneToday(finished: progress.lastHandledRef) }
         }
     }
 }
 
-/// Label row: the day's label from the calendar ("Simplicity Challenge", "Spring Cleaning · Day 3")
-/// and the streak pill.
+/// A plain screen under the header: 34 pt below the scallop, 20 pt margins, scrolls only if
+/// it can't fit (it always fits a regular iPhone).
+struct Screen<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollView {
+            content
+                .padding(.horizontal, Metrics.margin)
+                .padding(.top, 34)
+                .padding(.bottom, 24)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicators(.hidden)
+    }
+}
+
+/// Label row: "The Simplicity Challenge" and the gold streak pill.
 struct TodayLabelRow: View {
-    var label = "Simplicity Challenge"
+    var label = "The Simplicity Challenge"
     var labelColor = Palette.french
     @Environment(ProgressStore.self) private var progress
 
     var body: some View {
         HStack {
             Eyebrow(label, color: labelColor)
-            Spacer()
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Spacer(minLength: 8)
             if progress.data.streaksOn {
                 StreakPill(days: progress.streak)
             }
         }
+    }
+}
+
+extension ContentLibrary {
+    /// The calendar label as shown over the task: "Simplicity Challenge" reads
+    /// "The Simplicity Challenge" (approved board).
+    /// Emily, Dec 9: always "The Simplicity Challenge" over a daily task (never the sheet's
+    /// section name, like "The Original Simplicity Challenge · Day 1"). Only a challenge pack
+    /// day shows its own name.
+    func displayLabel(_ ref: TaskRef) -> String {
+        if case .challenge = ref { return label(ref) }
+        let l = label(ref)
+        return challenge(forLabel: l) != nil ? l : "The Simplicity Challenge"
+    }
+}
+
+/// The task layout shared by Today, the free first task, past days and challenge days:
+/// the label row, the card filling the space, the buttons, then the product strip pinned
+/// above the tab bar. Falls back to scrolling only if a task can't fit.
+struct TaskScreen<Top: View>: View {
+    let ref: TaskRef
+    let color: Color
+    var showSave = true
+    var showUpgrade = true
+    var topPadding: CGFloat = 34
+    var onSaveInstead: (() -> Void)? = nil
+    var onDone: () -> Void = {}
+    @ViewBuilder let top: Top
+    @Environment(ContentLibrary.self) private var library
+
+    var body: some View {
+        let task = library.task(ref)
+        VStack(spacing: 0) {
+            // Approved spacing first; a long task gets a slightly tighter card (smaller title,
+            // closer steps) so it still fits with no scrolling. Scrolling is a last resort.
+            // The card hugs its content and the buttons sit right under it (Emily, Dec 9 pm).
+            ViewThatFits(in: .vertical) {
+                column(task)
+                column(task, snug: true)
+                column(task, compact: true)
+                ScrollView { column(task, compact: true) }
+                    .scrollIndicators(.hidden)
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
+            if showUpgrade, let upgrade = task.upgrade {
+                UpgradeRow(upgrade: upgrade, color: color)
+            }
+        }
+    }
+
+    private func column(_ task: TaskItem, snug: Bool = false, compact: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            top
+            TaskCard(task: task, color: color, compact: compact, snug: snug)
+            TaskButtons(ref: ref, color: color, showSave: showSave, onSaveInstead: onSaveInstead, onDone: onDone)
+                .padding(.top, 8)
+        }
+        .padding(.horizontal, Metrics.margin)
+        .padding(.top, compact ? max(12, topPadding - 14) : topPadding)
+        .padding(.bottom, 14)
     }
 }
 
@@ -58,126 +130,87 @@ struct TodayTask: View {
     let ref: TaskRef
     @Environment(ContentLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
-    @Environment(AppRouter.self) private var router
 
     var body: some View {
-        let task = library.task(ref)
-        let color = library.color(ref)
-        VStack(alignment: .leading, spacing: 12) {
-            TodayLabelRow(label: ref == progress.todayRef ? library.label(ref) : "Tomorrow's task, early",
+        TaskScreen(ref: ref, color: library.color(ref)) {
+            TodayLabelRow(label: ref == progress.todayRef ? library.displayLabel(ref) : "Tomorrow's task, early",
                           labelColor: library.labelColor(ref))
-            if let challenge = progress.activeChallenge(in: library) {
-                ChallengeLine(challenge: challenge, nextDay: progress.nextDay(in: challenge)) {
-                    router.sheet = .challenge(challenge.id)
-                }
-            }
-            TaskCard(task: task, color: color)
-            TaskButtons(ref: ref, color: color) {}
-                .padding(.top, 2)   // 4 pt moved to the gap under the chips
-            if let upgrade = task.upgrade {
-                UpgradeRow(upgrade: upgrade)
-                    .padding(.top, 4)
-            }
         }
     }
 }
 
-/// Day 1, before any payment (screen 4). No tabs yet.
+/// Day 1, before any payment (screen 4): Medium Pink, no tabs, no product strip.
 struct FirstTaskView: View {
-    @Environment(ContentLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
     @Environment(AppRouter.self) private var router
 
     var body: some View {
-        let ref = progress.todayRef
-        let color = library.color(ref)
+        let ref = progress.firstTaskRef
         VStack(spacing: 0) {
             ScallopHeader(date: progress.today)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack {
-                        Eyebrow("Your first task is on us")
-                        Spacer()
-                        StreakPill(days: 0)
-                    }
-                    TaskCard(task: library.task(ref), color: color)
-                    TaskButtons(ref: ref, color: color, showSave: false) {
-                        router.showPaywall = true
-                    }
-                    .padding(.top, 6)
+            TaskScreen(ref: ref, color: Palette.firstTask, showSave: false, showUpgrade: false,
+                       onSaveInstead: {
+                           if !progress.isSaved(ref) { progress.toggleSaved(ref) }
+                           router.showPaywall = true
+                       },
+                       onDone: { router.showPaywall = true }) {
+                HStack {
+                    Eyebrow("Your first task is on us")
+                    Spacer(minLength: 8)
+                    StreakPill(days: 0)
                 }
-                .padding(.horizontal, Metrics.margin)
-                .padding(.top, 16)
-                .padding(.bottom, 24)
             }
-            .scrollBounceBehavior(.basedOnSize)
+            .padding(.bottom, 10)
         }
         .background(Color.white)
     }
 }
 
-/// After today's task (screen 8): a big cheer. If working ahead is switched on,
-/// tomorrow's task is offered, never forced.
+/// After today's task (screen 8): a big cheer, then see you tomorrow. Tomorrow stays locked.
 struct DoneToday: View {
     let finished: TaskRef
     @Environment(ContentLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
-    @AppStorage("today.later") private var laterDay = ""
+    @Environment(AppRouter.self) private var router
     @State private var showShare = false
+    @Environment(\.requestReview) private var requestReview
 
     var body: some View {
         let finishedRef = finished
-        let finishedTask = library.task(finishedRef)
         let wasSaved = !progress.isDone(finishedRef)
 
-        VStack(alignment: .leading, spacing: 12) {
-            TodayLabelRow(label: library.label(progress.todayRef), labelColor: library.labelColor(progress.todayRef))
-            VStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: 14) {
+            TodayLabelRow(label: library.displayLabel(progress.todayRef), labelColor: library.labelColor(progress.todayRef))
+            VStack(spacing: 12) {
                 ZStack {
-                    Confetti().frame(width: 150, height: 96)
+                    ConfettiBurst().frame(width: 230, height: 140)
+                        .id("\(finishedRef.key)-\(wasSaved)")   // plays again for each new moment
                     Circle()
-                        .fill(library.color(finishedRef))
+                        .fill(Palette.brand)
                         .frame(width: 56, height: 56)
-                        .overlay(Image(systemName: "checkmark").font(.system(size: 24, weight: .bold)).foregroundStyle(.white))
+                        .overlay {
+                            if wasSaved {
+                                SquareBookmark().fill(.white).frame(width: 16, height: 21)   // sharp corners (Emily, Dec 9)
+                            } else {
+                                Image(systemName: "checkmark").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
+                            }
+                        }
                 }
-                Text(wasSaved ? "Saved for later." : "Look at you go.")
+                .padding(.top, 10)
+                .padding(.bottom, 14)
+                Text(wasSaved ? "Saved for later." : "Done!")
                     .font(Typeface.display(Metrics.heroTitle))
                     .foregroundStyle(Palette.navy)
-                Text(wasSaved ? "\(finishedTask.title) is waiting in My Tasks." : "\(finishedTask.title), done in 15 minutes or less.")
-                    .font(Typeface.body(15))
+                // Right under the headline (Emily, Dec 9: "a little bit higher").
+                Text(wasSaved ? "It's waiting in My Tasks." : "See you tomorrow.")
+                    .font(Typeface.body(16))
                     .foregroundStyle(Palette.inkSoft)
-                    .multilineTextAlignment(.center)
+                    .padding(.top, -6)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
-
-            if let nextRef = progress.upNextRef, laterDay != DayKey.string(from: progress.today) {
-                let next = library.task(nextRef)
-                let nextColor = library.color(nextRef)
-                VStack(alignment: .leading, spacing: 8) {
-                    Eyebrow("On a roll? Up next", color: Palette.gold)
-                    Text(next.title)
-                        .font(Typeface.display(24))
-                        .foregroundStyle(Palette.navy)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("\(next.minutes) min · $0")
-                        .font(Typeface.body(14))
-                        .foregroundStyle(Palette.inkSoft)
-                    HStack(spacing: Metrics.buttonGap) {
-                        Button("Do it now") { withAnimation { progress.doItNow() } }
-                            .buttonStyle(SmallFilledButtonStyle(fill: nextColor))
-                        Button("Tomorrow") { withAnimation { laterDay = DayKey.string(from: progress.today) } }
-                            .buttonStyle(OutlineButtonStyle())
-                    }
-                    .padding(.top, 6)
-                }
-                .padding(18)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Palette.sky)
-                .overlay(alignment: .top) { Stripes(color: nextColor).frame(height: 6) }
-                .scallopedBottom(Palette.sky)
-                .padding(.bottom, 10)
-            }
+            .padding(.top, 26)
+            .padding(.bottom, 12)
+            .zIndex(1)      // confetti falls over the buttons, not behind them
 
             if !wasSaved {
                 Button {
@@ -185,23 +218,35 @@ struct DoneToday: View {
                 } label: {
                     Label("Share to Stories", systemImage: "camera")
                 }
-                .buttonStyle(OutlineButtonStyle())
-                .padding(.top, 6)
+                .buttonStyle(PrimaryButtonStyle())
             }
+            Button("Catch up in My Tasks") { router.tab = .myTasks }
+                .buttonStyle(OutlineButtonStyle(tall: true))
 
             Button("Undo") {
                 withAnimation {
                     if wasSaved { progress.toggleSaved(finishedRef) } else { progress.undo(finishedRef) }
                 }
             }
-            .font(Typeface.label(11))
-            .tracking(2)
-            .foregroundStyle(Palette.gray)
+            .buttonStyle(TextLinkStyle())
             .frame(maxWidth: .infinity)
         }
+        .task(id: finished.key) { await askForRatingIfDue(wasSaved: wasSaved) }
         .sheet(isPresented: $showShare) {
             ShareStorySheet(ref: finishedRef)
         }
+    }
+
+    /// Apple's rating prompt the first time a member reaches a 7-day streak, on the done
+    /// moment. At most once per app version; never on a fresh install (needs 7 days of use).
+    private func askForRatingIfDue(wasSaved: Bool) async {
+        guard !wasSaved, progress.streak >= 7 else { return }
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1"
+        let key = "ratingAskedForVersion"
+        guard UserDefaults.standard.string(forKey: key) != version else { return }
+        try? await Task.sleep(for: .seconds(1.8))   // let the confetti land first
+        UserDefaults.standard.set(version, forKey: key)
+        requestReview()
     }
 }
 
@@ -213,15 +258,15 @@ struct LockedCard: View {
     var body: some View {
         VStack(spacing: 14) {
             Circle()
-                .fill(Palette.done)
+                .fill(Palette.firstTask)
                 .frame(width: 44, height: 44)
                 .overlay(Image(systemName: "checkmark").font(.system(size: 20, weight: .bold)).foregroundStyle(.white))
             Eyebrow("Day one, done", color: Palette.gold)
-            Text("Your next task is ready when you are.")
+            Text("Your next task is ready when you are.".noWidow)
                 .font(Typeface.display(Metrics.heroTitle))
                 .foregroundStyle(Palette.navy)
                 .multilineTextAlignment(.center)
-            Text("Start your free week to unlock a new 15-minute task every day.")
+            Text("Start your free week to unlock a new\u{00A0}15-\u{2060}minute task every day.")
                 .font(Typeface.body(15))
                 .foregroundStyle(Palette.inkSoft)
                 .multilineTextAlignment(.center)
@@ -235,46 +280,64 @@ struct LockedCard: View {
         .padding(.horizontal, 26)
         .padding(.vertical, 30)
         .frame(maxWidth: .infinity)
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.rule, lineWidth: 1))
-        .padding(.top, 18)
+        .overlay(Rectangle().strokeBorder(Palette.rule, lineWidth: 1))
     }
 }
 
-/// While paused (screen 17). The task is hidden.
+/// While paused (screen 17): navy stripe top, pause icon and button. The task is hidden.
 struct PausedCard: View {
     @Environment(ProgressStore.self) private var progress
 
     var body: some View {
-        VStack(spacing: 14) {
-            Text("on a little break")
-                .font(Typeface.hand(26))
-                .foregroundStyle(Palette.cobalt)
-                .rotationEffect(.degrees(-2))
-            Eyebrow("Your challenge is paused", color: Palette.gold)
-            Text("Back whenever you are.")
-                .font(Typeface.display(Metrics.heroTitle))
-                .foregroundStyle(Palette.navy)
-                .multilineTextAlignment(.center)
-            Text(detail)
-                .font(Typeface.body(15))
-                .foregroundStyle(Palette.inkSoft)
-                .multilineTextAlignment(.center)
-            Button("Pick back up") { withAnimation { progress.resume() } }
-                .buttonStyle(PrimaryButtonStyle())
-                .padding(.top, 4)
+        VStack(spacing: 0) {
+            Stripes(color: Palette.brand).frame(height: 5)
+            VStack(spacing: 14) {
+                Circle()
+                    .fill(Palette.brand)
+                    .frame(width: 56, height: 56)
+                    .overlay(Image(systemName: "pause.fill").font(.system(size: 22, weight: .bold)).foregroundStyle(.white))
+                Eyebrow("Your challenge is paused", color: Palette.gold)
+                    .padding(.top, 4)
+                Text("Back whenever you are.")
+                    .font(Typeface.display(Metrics.heroTitle))
+                    .foregroundStyle(Palette.navy)
+                    .multilineTextAlignment(.center)
+                Text(detail.noWidow)
+                    .font(Typeface.body(15))
+                    .foregroundStyle(Palette.inkSoft)
+                    .multilineTextAlignment(.center)
+                Button("Pick back up") { withAnimation { progress.resume() } }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .padding(.top, 4)
+            }
+            .padding(.horizontal, 26)
+            .padding(.top, 24)
+            .padding(.bottom, 30)
         }
-        .padding(.horizontal, 26)
-        .padding(.vertical, 30)
         .frame(maxWidth: .infinity)
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.rule, lineWidth: 1))
-        .padding(.top, 18)
+        .background(Palette.brand.tint(0.10))
+        .stripeSnapped()
     }
 
     private var detail: String {
         if let until = progress.data.pausedUntil {
-            let day = until.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
+            let day = until.formatted(.dateTime.weekday(.wide))
             return "Reminders are off until \(day). Every task is waiting in My Tasks."
         }
         return "Reminders are off until you're back. Every task is waiting in My Tasks."
+    }
+}
+
+/// A bookmark with square corners (the SF Symbol's are rounded).
+struct SquareBookmark: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.midX, y: r.maxY - r.width * 0.42))
+        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+        p.closeSubpath()
+        return p
     }
 }

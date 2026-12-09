@@ -1,40 +1,44 @@
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
+import Photos
 
 /// "Share to Stories" (screen 8b): a story-size card that points friends to the app.
+/// One tap opens Instagram Stories with the card loaded. Until the Facebook App ID is set
+/// (Instagram requires one for that), the tap saves the card to Photos and opens
+/// Instagram's story camera, where it's the newest photo. "Save to Photos" is the backup.
 struct ShareStorySheet: View {
     let ref: TaskRef
+    /// A finished challenge pack: "Summer Prep · done" / "Finished Summer Prep" (Dec 9).
+    var packName: String? = nil
     @Environment(ContentLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
     @Environment(\.dismiss) private var dismiss
     @State private var image: UIImage?
     @State private var showFallback = false
+    @State private var status: String?
 
     var body: some View {
+        let task = library.task(ref)
         let card = StoryCard(
-            label: storyLabel,
-            title: library.task(ref).title,
-            line: "15 minutes well spent.",
-            streak: progress.data.streaksOn ? progress.streak : 0,
-            color: library.color(ref)
+            label: packName.map { "\($0) · done" } ?? storyLabel,
+            title: (packName.map { "Finished \($0)." } ?? task.doneLine ?? task.title).noWidow,
+            streak: progress.data.streaksOn ? progress.streak : 0
         )
         VStack(spacing: 16) {
             Eyebrow("Share your win", color: Palette.gold)
                 .padding(.top, 30)
             card
-                .frame(width: 224, height: 398)
+                .frame(width: 252, height: 448)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .shadow(color: Palette.navy.opacity(0.3), radius: 16, y: 10)
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.rule, lineWidth: 1))
-            Button("Share to Instagram Stories") { share(card) }
+                .shadow(color: Palette.navy.opacity(0.45), radius: 17, y: 14)
+            Button("Share to Instagram Stories") { Task { await shareToInstagram(card) } }
                 .buttonStyle(PrimaryButtonStyle())
                 .padding(.top, 6)
-            Text("We'll copy your App Store link, so you can add a link sticker for friends.")
-                .font(Typeface.body(13))
-                .foregroundStyle(Palette.gray)
+            Text(status ?? "We'll copy the App Store link, so you can add\na link sticker for friends.")
+                .font(Typeface.body(12.5))
+                .foregroundStyle(status == nil ? Palette.gray : Palette.brand)
                 .multilineTextAlignment(.center)
-            Spacer()
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, Metrics.margin)
         .presentationDragIndicator(.visible)
@@ -46,51 +50,89 @@ struct ShareStorySheet: View {
         }
     }
 
+    /// No day numbers on the card (Emily, Dec 9: someone starting in December isn't on
+    /// "Day 343"). The streak pill is the only number.
     private var storyLabel: String {
         switch ref {
-        case .dated:
-            library.label(ref).contains("Day")
-                ? library.label(ref)
-                : "\(ref.date?.formatted(.dateTime.month(.abbreviated).day()) ?? "Today") · done"
-        case .challenge(let id, let day): "\(library.challenge(id)?.name ?? "Challenge") · Day \(day)"
+        case .dated: return "Done today"
+        case .challenge: return "\(library.label(ref).components(separatedBy: " · ").first ?? "Challenge") · done"
         }
     }
 
-    /// Renders the card at story size (1080 × 1920) and hands it to Instagram.
+    /// The card at story size (1080 × 1920).
     @MainActor
-    private func share(_ card: StoryCard) {
-        let renderer = ImageRenderer(content: card.frame(width: 360, height: 640))
-        renderer.scale = 3
-        guard let rendered = renderer.uiImage, let png = rendered.pngData() else { return }
-        image = rendered
+    private func render(_ card: StoryCard) -> UIImage? {
+        // Laid out at the full 1080 × 1920 (the card scales itself), rendered 1:1, so the
+        // PNG Instagram gets is full story resolution and never soft (Emily, Dec 9).
+        let renderer = ImageRenderer(content: card.frame(width: 1080, height: 1920)
+            .environment(\.displayScale, 1))
+        renderer.proposedSize = ProposedViewSize(width: 1080, height: 1920)
+        renderer.scale = 1
+        renderer.isOpaque = true
+        guard let cg = renderer.cgImage else { return nil }
+        image = UIImage(cgImage: cg, scale: 1, orientation: .up)
+        return image
+    }
 
-        guard !AppConfig.facebookAppID.isEmpty,
-              let url = URL(string: "instagram-stories://share?source_application=\(AppConfig.facebookAppID)") else {
-            showFallback = true
-            return
-        }
-        UIPasteboard.general.setItems(
-            [[
-                "com.instagram.sharedSticker.backgroundImage": png,
-                UTType.url.identifier: AppConfig.appStoreURL.absoluteString
-            ]],
-            options: [.expirationDate: Date().addingTimeInterval(5 * 60)]
-        )
-        UIApplication.shared.open(url) { opened in
-            if opened {
+    @MainActor
+    private func shareToInstagram(_ card: StoryCard) async {
+        guard let rendered = render(card), let png = rendered.pngData() else { return }
+
+        // Best: straight into Stories with the card as the background (needs the App ID).
+        if !AppConfig.facebookAppID.isEmpty,
+           let url = URL(string: "instagram-stories://share?source_application=\(AppConfig.facebookAppID)") {
+            UIPasteboard.general.setItems(
+                [["com.instagram.sharedSticker.backgroundImage": png]],
+                options: [.expirationDate: Date().addingTimeInterval(5 * 60)]
+            )
+            if await UIApplication.shared.open(url) {
                 dismiss()
                 // After Instagram has the image, leave the link on the clipboard for a link sticker.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                     UIPasteboard.general.url = AppConfig.appStoreURL
                 }
-            } else {
-                showFallback = true
+                return
             }
+        }
+
+        // Until then: save it, then open Instagram's story camera (it's the newest photo).
+        guard await save(rendered) else { showFallback = true; return }
+        UIPasteboard.general.url = AppConfig.appStoreURL
+        if let camera = URL(string: "instagram://story-camera"), await UIApplication.shared.open(camera) {
+            status = "Saved to Photos. In Instagram, swipe up to pick it."
+        } else {
+            status = "Saved to Photos. Instagram isn't installed, so here's the share sheet."
+            showFallback = true
+        }
+    }
+
+    @MainActor
+    private func saveOnly(_ card: StoryCard) async {
+        guard let rendered = render(card) else { return }
+        if await save(rendered) {
+            UIPasteboard.general.url = AppConfig.appStoreURL
+            status = "Saved to Photos. Your App Store link is copied too."
+        } else {
+            status = "To save it, allow Photos in Settings → The Simplicity Challenge."
+        }
+    }
+
+    /// Adds the image to Photos (asks once, add-only: we never see their photos).
+    private func save(_ image: UIImage) async -> Bool {
+        let access = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+        guard access == .authorized || access == .limited else { return false }
+        do {
+            try await PHPhotoLibrary.shared().performChanges {
+                PHAssetChangeRequest.creationRequestForAsset(from: image)
+            }
+            return true
+        } catch {
+            return false
         }
     }
 }
 
-/// When Instagram isn't installed (or before the Facebook App ID is set): the usual share sheet.
+/// When Instagram isn't installed: the usual share sheet.
 private struct ShareFallback: View {
     let image: UIImage
 
@@ -114,65 +156,65 @@ private struct ShareFallback: View {
     }
 }
 
-/// The story card itself. Clean and grown-up: scalloped blue header with the logo,
-/// a check in the day's color, the task between gold hairlines, a navy "Join me" footer.
+/// The story card (approved Dec 9, screen 8b): all navy, no logo. The app-icon check, a gold
+/// hairline label, the task in white Butler (past tense, first person), the streak pill, then
+/// "Join me on The Simplicity Challenge®" and a quiet @simplified. Instagram's safe zones (top
+/// 15%, bottom 20%) stay empty, which leaves room for a link sticker.
 struct StoryCard: View {
     let label: String
     let title: String
-    let line: String
     let streak: Int
-    let color: Color
 
     var body: some View {
         GeometryReader { geo in
-            let k = geo.size.width / 224   // designed at 224 wide; scales to any size
+            let k = geo.size.width / 252   // designed at 252 × 448; scales to story size
             VStack(spacing: 0) {
-                SimplifiedLogo(height: 24 * k)
-                    .padding(.top, 22 * k)
-                    .padding(.bottom, 28 * k)
-                    .frame(maxWidth: .infinity)
-                    .background(Palette.sky)
-                    .scallopedBottom(Palette.sky, radius: 5.7 * k)
-                Circle()
-                    .fill(color)
-                    .frame(width: 44 * k, height: 44 * k)
-                    .overlay(Image(systemName: "checkmark").font(.system(size: 20 * k, weight: .bold)).foregroundStyle(.white))
-                    .padding(.top, 58 * k)
-                HairlineLabel(text: label, size: 8.5 * k, line: 22 * k)
-                    .padding(.top, 20 * k)
+                IconCheck(size: 90 * k)
+                    .padding(.top, 78 * k)
+                HStack(spacing: 8 * k) {
+                    Rectangle().fill(Color(hex: 0xC9A24A)).frame(width: 22 * k, height: max(1, k))
+                    Eyebrow(label, color: Color(hex: 0xD9B860), size: 8.5 * k)
+                    Rectangle().fill(Color(hex: 0xC9A24A)).frame(width: 22 * k, height: max(1, k))
+                }
+                .padding(.top, 16 * k)
                 Text(title)
-                    .font(Typeface.display(26 * k))
-                    .foregroundStyle(Palette.navy)
+                    .font(Typeface.display(24 * k))
+                    .lineSpacing(-1 * k)
+                    .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 18 * k)
-                    .padding(.top, 10 * k)
-                Text(line)
-                    .font(Typeface.permission(12 * k))
-                    .foregroundStyle(Palette.inkSoft)
-                    .padding(.top, 10 * k)
-                if streak > 1 {
-                    Eyebrow("\(streak) days in a row", size: 8 * k)
-                        .padding(.top, 14 * k)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.8)
+                    .padding(.horizontal, 20 * k)
+                    .padding(.top, 11 * k)
+                if streak > 0 {
+                    HStack(spacing: 4 * k) {
+                        Image(systemName: "trophy.fill").font(.system(size: 8 * k))
+                        Text("\(streak) DAY STREAK")
+                    }
+                    .font(Typeface.label(8 * k))
+                    .tracking(0.8 * k)
+                    .foregroundStyle(Palette.goldInk)
+                    .padding(.horizontal, 9 * k)
+                    .padding(.vertical, 6 * k)
+                    .background(Palette.goldSoft, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color(hex: 0xC9A24A), lineWidth: 1.5 * k))
+                    .padding(.top, 14 * k)
                 }
-                Spacer(minLength: 0)
-                VStack(spacing: 5 * k) {
-                    (Text("Join me on\nThe Simplicity Challenge")
-                     + Text("®").font(Typeface.display(7 * k)).baselineOffset(6 * k))
-                        .font(Typeface.display(14 * k))
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(.white)
-                    Text("ONE 15-MIN TASK A DAY · APP STORE")
-                        .font(Typeface.label(7.5 * k))
-                        .tracking(1.2 * k)
-                        .foregroundStyle(Palette.carolina)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 14 * k)
-                .padding(.bottom, 15 * k)
-                .background(Palette.navy)
+                (Text("Join me on\nThe Simplicity Challenge")
+                 + Text("®").font(Typeface.display(7 * k)).baselineOffset(6 * k))
+                    .font(Typeface.display(13.5 * k))
+                    .lineSpacing(2 * k)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Color(hex: 0xC9DFF0))
+                    .padding(.top, 18 * k)
+                Text("@simplified")
+                    .font(Typeface.body(9 * k))
+                    .foregroundStyle(Color(hex: 0x8FB3D3))
+                    .padding(.top, 8 * k)
+                Spacer(minLength: 0)   // the bottom 20% stays empty for a link sticker
             }
             .frame(width: geo.size.width, height: geo.size.height)
-            .background(Color.white)
+            .background(Palette.brand)
         }
     }
 }

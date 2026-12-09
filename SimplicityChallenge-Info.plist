@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Merged with the Info.plist Xcode generates. Lets the app check for Instagram (Share to Stories). -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>instagram-stories</string>
+		<string>instagram</string>
+	</array>
+	<!-- The widget opens Today with simplicitychallenge://today. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.emilyley.simplicitychallenge</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>simplicitychallenge</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

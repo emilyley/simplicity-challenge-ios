@@ -19,6 +19,8 @@ struct ProgressData: Codable {
     var pauseRanges: [PauseRange] = []
     var streaksOn = AppConfig.streaksOnByDefault
     var remindersOn = false
+    /// Said yes to "Simplified news" (launch and new-challenge pushes). Off unless they switch it on.
+    var newsOn = false
     var reminderHour = AppConfig.defaultReminderHour
     var reminderMinute = AppConfig.defaultReminderMinute
     var lastOpened: Date?
@@ -28,6 +30,12 @@ struct ProgressData: Codable {
     var modified = Date.distantPast
     /// Test builds only: pretend today is N days away.
     var previewDayOffset = 0
+    /// Stickers earned (Sticker.id). Once earned, kept for good.
+    var stickers: [String] = []
+    /// Optional, from setup: "Hi, Emily" on Me.
+    var firstName: String?
+    /// The year challenge packs were last reset (they reset on January 1).
+    var packYear = 0
 
     init() {}
 
@@ -46,6 +54,7 @@ struct ProgressData: Codable {
         pauseRanges = try c.decodeIfPresent([PauseRange].self, forKey: .pauseRanges) ?? d.pauseRanges
         streaksOn = try c.decodeIfPresent(Bool.self, forKey: .streaksOn) ?? d.streaksOn
         remindersOn = try c.decodeIfPresent(Bool.self, forKey: .remindersOn) ?? d.remindersOn
+        newsOn = try c.decodeIfPresent(Bool.self, forKey: .newsOn) ?? d.newsOn
         reminderHour = try c.decodeIfPresent(Int.self, forKey: .reminderHour) ?? d.reminderHour
         reminderMinute = try c.decodeIfPresent(Int.self, forKey: .reminderMinute) ?? d.reminderMinute
         lastOpened = try c.decodeIfPresent(Date.self, forKey: .lastOpened)
@@ -53,6 +62,9 @@ struct ProgressData: Codable {
         declinedFreeWeek = try c.decodeIfPresent(Bool.self, forKey: .declinedFreeWeek) ?? d.declinedFreeWeek
         modified = try c.decodeIfPresent(Date.self, forKey: .modified) ?? d.modified
         previewDayOffset = try c.decodeIfPresent(Int.self, forKey: .previewDayOffset) ?? d.previewDayOffset
+        stickers = try c.decodeIfPresent([String].self, forKey: .stickers) ?? d.stickers
+        firstName = try c.decodeIfPresent(String.self, forKey: .firstName)
+        packYear = try c.decodeIfPresent(Int.self, forKey: .packYear) ?? d.packYear
     }
 }
 
@@ -81,6 +93,11 @@ final class ProgressStore {
             self?.pullFromCloud()
         }
         cloud.synchronize()
+    }
+
+    /// The saved news choice, readable at launch before the store exists.
+    static func savedNewsChoice(defaults: UserDefaults = .standard) -> Bool {
+        decode(defaults.data(forKey: "progress.v2"))?.newsOn ?? false
     }
 
     private static func decode(_ raw: Data?) -> ProgressData? {
@@ -124,8 +141,13 @@ final class ProgressStore {
 
     // Read `now` before `update`: reading `data` inside the update closure would
     // overlap with the write and crash.
+    /// The task most recently checked off or saved in this session, so the done screen and its
+    /// story card show the task actually finished (Emily, Dec 9), not just today's date.
+    private(set) var recentlyFinished: TaskRef?
+
     func markDone(_ ref: TaskRef) {
         let now = self.now
+        recentlyFinished = ref
         update { d in
             d.done[ref.key] = now
             d.saved[ref.key] = nil
@@ -138,6 +160,7 @@ final class ProgressStore {
 
     func toggleSaved(_ ref: TaskRef) {
         let now = self.now
+        if data.saved[ref.key] == nil { recentlyFinished = ref }
         update { d in
             d.saved[ref.key] = d.saved[ref.key] == nil ? now : nil
         }
@@ -169,6 +192,14 @@ final class ProgressStore {
 
     var todayRef: TaskRef { .date(today) }
 
+    /// The free first task before sign-up is always Day 1 of the Original Simplicity Challenge
+    /// (Jan 1 of this year, a day already past or today), never today's dated task (Emily, Dec 8).
+    /// After sign-up the normal calendar applies.
+    var firstTaskRef: TaskRef {
+        let year = cal.component(.year, from: today)
+        return .date(cal.date(from: DateComponents(year: year, month: 1, day: 1)) ?? today)
+    }
+
     private var tomorrowRef: TaskRef {
         .date(cal.date(byAdding: .day, value: 1, to: today) ?? today)
     }
@@ -186,7 +217,13 @@ final class ProgressStore {
 
     /// The task just finished (or saved), for the done screen.
     var lastHandledRef: TaskRef {
-        pulledTomorrowAhead && isHandled(tomorrowRef) ? tomorrowRef : todayRef
+        // Only the free first task, today's or tomorrow's (pulled ahead), and only if it was
+        // finished today: a pack day or an old day from My Tasks never takes over Today.
+        if let r = recentlyFinished, r == firstTaskRef || r == todayRef || r == tomorrowRef,
+           let when = data.done[r.key] ?? data.saved[r.key], cal.isDate(when, inSameDayAs: now) {
+            return r
+        }
+        return pulledTomorrowAhead && isHandled(tomorrowRef) ? tomorrowRef : todayRef
     }
 
     /// Tomorrow's task, offered early on the done screen. Only when working ahead is switched on.
@@ -241,8 +278,10 @@ final class ProgressStore {
         !AppConfig.challengesOnlyOnTheirDates || challenge.date(ofDay: day, year: year, calendar: cal) <= today
     }
 
+    /// Pack days count only themselves: packs aren't on the 365 calendar, so doing that
+    /// date's everyday task never ticks a pack day.
     func isDone(_ challenge: Challenge, day: Int) -> Bool {
-        isDone(ref(challenge, day: day)) || isDone(.date(challenge.date(ofDay: day, year: year, calendar: cal)))
+        isDone(ref(challenge, day: day))
     }
 
     enum ChallengeTiming { case upcoming, running, ended }
@@ -254,7 +293,7 @@ final class ProgressStore {
         return today > last ? .ended : .running
     }
 
-    /// "May 22"
+    /// "Mar 1"
     func startText(_ challenge: Challenge) -> String {
         challenge.firstDate(year: year, calendar: cal).formatted(.dateTime.month(.abbreviated).day())
     }
@@ -371,7 +410,87 @@ final class ProgressStore {
         return true
     }
 
+    // MARK: Packs reset on January 1
+
+    /// Clears a pack's days so it can be done again ("Do it again").
+    func restart(_ challenge: Challenge) {
+        let keys = (1...max(1, challenge.days.count)).map { TaskRef.challenge(challenge.id, $0).key }
+        let id = challenge.id
+        update { d in
+            for k in keys { d.done[k] = nil; d.saved[k] = nil }
+            d.startedChallenges[id] = nil
+            d.celebratedChallenges.removeAll { $0 == id }
+        }
+    }
+
+    /// Call when the app opens: in a new year, finished packs start fresh ("Done · resets
+    /// January 1"). Their stickers stay earned.
+    func resetPacksForNewYear(_ library: ContentLibrary) {
+        let year = cal.component(.year, from: today)
+        guard data.packYear != year else { return }
+        if data.packYear != 0 {
+            for c in library.challenges where isComplete(c) { restart(c) }
+        }
+        update { $0.packYear = year }
+    }
+
+    // MARK: Stickers
+
+    /// Longest run of days in a row with something checked off (paused days never break it).
+    var bestStreak: Int {
+        let datedDone = data.done.keys.compactMap { key -> String? in
+            if case .dated(let day)? = Self.ref(from: key) { return day }
+            return nil
+        }
+        let days = Set(data.done.values.map { DayKey.string(from: $0) } + datedDone)
+            .compactMap { DayKey.date(from: $0) }
+            .sorted()
+        guard var day = days.first, let last = days.last else { return 0 }
+        let set = Set(days.map { DayKey.string(from: $0) })
+        var best = 0, run = 0
+        while day <= last {
+            if set.contains(DayKey.string(from: day)) { run += 1; best = max(best, run) }
+            else if !wasPaused(on: day) { run = 0 }
+            guard let next = cal.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        return best
+    }
+
+    /// A fun-day task counts if it was done on its day or the next (grace day, Emily Dec 9).
+    private func doneOnFunDay(month: Int, day: Int) -> Bool {
+        data.done.contains { key, when in
+            guard case .dated(let k)? = Self.ref(from: key), let date = DayKey.date(from: k) else { return false }
+            let c = cal.dateComponents([.month, .day], from: date)
+            guard c.month == month, c.day == day else { return false }
+            let lag = cal.dateComponents([.day], from: date, to: cal.startOfDay(for: when)).day ?? 99
+            return lag >= 0 && lag <= AppConfig.funDayGraceDays
+        }
+    }
+
+    /// Adds any stickers just earned. Never takes one away.
+    func refreshStickers(_ library: ContentLibrary) {
+        var earned: [Sticker] = []
+        if doneCount >= 1 { earned.append(.firstTask) }
+        let best = max(bestStreak, streak)
+        if best >= 7 { earned.append(.days7) }
+        if best >= 30 { earned.append(.days30) }
+        if best >= 100 { earned.append(.days100) }
+        if doneCount >= 10 { earned.append(.tasks10) }
+        if doneOnFunDay(month: 6, day: 27) { earned.append(.pineappleDay) }
+        if doneOnFunDay(month: 7, day: 12) { earned.append(.simplicityDay) }
+        for c in library.challenges where isComplete(c) {
+            if let s = Sticker.forPack(c.id) { earned.append(s) }
+        }
+        let new = earned.map(\.rawValue).filter { !data.stickers.contains($0) }
+        guard !new.isEmpty else { return }
+        update { $0.stickers.append(contentsOf: new) }
+    }
+
+    func hasSticker(_ s: Sticker) -> Bool { data.stickers.contains(s.rawValue) }
+
     func resetAll() {
         update { d in d = ProgressData() }
+        UserDefaults.standard.removeObject(forKey: NewsSignup.signedUpKey)   // setup shows the email step fresh
     }
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 
 /// Free week (screen 5): the win and the offer in the scalloped blue, then two plans and one button.
 struct PaywallView: View {
@@ -6,16 +7,17 @@ struct PaywallView: View {
     @Environment(ProgressStore.self) private var progress
     @Environment(AppRouter.self) private var router
     @State private var plan: MembershipPlan = .annual
+    @State private var showRedeem = false
 
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 16) {
                 Eyebrow("Day one, done", color: Palette.gold)
-                Text("Loved that? Keep going with a free week.")
-                    .font(Typeface.display(Metrics.heroTitle))
+                Text("Loved that?\nKeep going with a free week.")
+                    .font(Typeface.display(29))
                     .foregroundStyle(Palette.navy)
                     .multilineTextAlignment(.center)
-                Text("A new 15-minute task every day, plus challenges whenever you want more.")
+                Text("A new task every day of the year, 365 in all.\nPlus 10-day challenges whenever you want more.".noWidow)
                     .font(Typeface.body(15))
                     .foregroundStyle(Palette.inkSoft)
                     .multilineTextAlignment(.center)
@@ -27,7 +29,7 @@ struct PaywallView: View {
             .background(Palette.sky.ignoresSafeArea(edges: .top))
             .scallopedBottom(Palette.sky)
 
-            VStack(spacing: 12) {
+            VStack(spacing: 14) {
                 PlanRow(title: "Annual", detail: "Best value, \(subscriptions.perMonthNote())",
                         price: subscriptions.price(for: .annual), isSelected: plan == .annual) { plan = .annual }
                 PlanRow(title: "Monthly", detail: "Cancel anytime",
@@ -46,10 +48,7 @@ struct PaywallView: View {
                     progress.update { $0.declinedFreeWeek = true }
                     router.showPaywall = false
                 }
-                .font(Typeface.label(12))
-                .tracking(2.2)
-                .foregroundStyle(Palette.navy)
-                .frame(minHeight: 36)
+                .buttonStyle(TextLinkStyle(minHeight: 36))
 
                 if let error = subscriptions.errorMessage {
                     Text(error)
@@ -59,8 +58,7 @@ struct PaywallView: View {
                 }
                 if subscriptions.isPreviewMode {
                     Text("Preview mode: no real charges until RevenueCat is connected.")
-                        .font(Typeface.label(10))
-                        .tracking(1)
+                        .font(Typeface.body(12))
                         .foregroundStyle(Palette.gold)
                         .multilineTextAlignment(.center)
                 }
@@ -78,6 +76,9 @@ struct PaywallView: View {
                 HStack(spacing: 6) {
                     Button("Restore") { Task { await subscriptions.restore() } }
                     Text("·")
+                    Button("Redeem code") { showRedeem = true }
+                        .disabled(subscriptions.isPreviewMode)
+                    Text("·")
                     Link("Terms", destination: AppConfig.termsURL)
                     Text("·")
                     Link("Privacy", destination: AppConfig.privacyURL)
@@ -89,6 +90,9 @@ struct PaywallView: View {
             .padding(.bottom, 16)
         }
         .background(Color.white)
+        .offerCodeRedemption(isPresented: $showRedeem) { _ in
+            Task { await subscriptions.codeRedeemed() }
+        }
     }
 }
 
@@ -105,19 +109,22 @@ private struct PlanRow: View {
                 Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
                     .font(.system(size: 20))
                     .foregroundStyle(isSelected ? Palette.navy : Palette.carolina)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(Typeface.display(24)).foregroundStyle(Palette.navy)
+                // Name and subline: a little air between them (Emily, Dec 9 TestFlight pass).
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(Typeface.body(17, medium: true)).foregroundStyle(Palette.navy)
                     Text(detail).font(Typeface.body(13)).foregroundStyle(Palette.inkSoft)
                 }
                 Spacer()
                 Text(price)
-                    .font(Typeface.display(24))
+                    .font(Typeface.body(17, medium: true))
                     .foregroundStyle(Palette.navy)
                     .monospacedDigit()
             }
-            .padding(16)
-            .background(.white, in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(isSelected ? Palette.navy : Palette.rule, lineWidth: isSelected ? 1.5 : 1))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(minHeight: 72)
+            .background(isSelected ? Palette.sky : .white)
+            .overlay(Rectangle().stroke(isSelected ? Palette.navy : Palette.rule, lineWidth: isSelected ? 1.5 : 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

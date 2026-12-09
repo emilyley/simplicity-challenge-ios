@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct SimplicityChallengeApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var library = ContentLibrary.load()
     @State private var progress = ProgressStore()
     @State private var subscriptions = SubscriptionManager()
@@ -53,4 +54,6 @@ final class AppRouter {
     var tab: AppTab = .today
     var sheet: RootSheet?
     var showPaywall = false
+    /// Set to open a pack on the Challenges tab (from a sticker on Me).
+    var openChallengeID: String?
 }

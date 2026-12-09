@@ -9,58 +9,93 @@
 Columns are read by position (A = date ... S = upgrade image), so renaming a
 header in the sheet is fine; moving a column is not.
 
-The challenges are the dated runs on the calendar (label "Spring Cleaning · Day N"
-and so on). Their colors, blurbs and order live in CHALLENGES below.
+The challenge packs are separate from the 365 days (Emily, Dec 8): they live in
+content/challenge-packs.csv (same columns, label "Spring Cleaning · Day N" and so
+on; the date columns are ignored). Packs start anytime from the Challenges tab and
+never show on Today. Their colors, blurbs and order live in CHALLENGES below.
 """
 import csv
 import json
 import re
 from pathlib import Path
 
+from past_tense import past
+
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "content" / "calendar-365.csv"
+PACKS = ROOT / "content" / "challenge-packs.csv"
+# "Upgrade Backups" tab as CSV (A product, B other colorway, C same-job product,
+# D line for C, E color-free line for B). Row "HOUSE DEFAULT" = the last-resort pick.
+BACKUPS = ROOT / "content" / "upgrade-backups.csv"
+# Product titles -> url and photo (from the Simplified Shopify catalog).
+CATALOG = ROOT / "content" / "shop-catalog.json"
 OUT = ROOT / "SimplicityChallenge" / "Resources" / "tasks.json"
 LEAD = "give yourself permission "
+# Task upgrades are always physical products (Emily, Dec 9): never these Shopify types,
+# and never a link that says printable or digital. The app applies the same rule.
+EXCLUDED_TYPES = {"printables", "digital planners", "gift cards", "frame tv art", "tumblers"}
+EXCLUDED_WORDS = ("printable", "prinable", "digital", "frame-tv", "tv-art", "tumbler")  # "prinable" is a real shop link; all tumblers are Printful
+# Printful (print-on-demand) items never show either (Emily, Dec 9). shop-catalog.json marks
+# them "fulfilledBy": "printful", from the Shopify tag "printful". The app also checks the tag live.
 
-# Order here is the order of the year (the Challenges tab sorts by what's next).
+# Pack colors (approved Dec 9): Spring Chartreuse, Summer Carolina, BTS Azure, Holiday Medium Pink.
+# Pack colors = the deepened day colors (Emily, Dec 9 pm).
+# Order here is the order of the year. "start" = its season (for ordering and the
+# "best in" hint); packs can be started any day.
 CHALLENGES = [
     {"id": "spring", "name": "Spring Cleaning", "blurb": "closets and fresh air",
-     "color": "14796B", "tint": "D0E6E3", "ink": "14796B"},
+     "color": "7EAF35", "tint": "F2F7EB", "ink": "7EAF35", "start": [3, 1]},
     {"id": "summer", "name": "Summer Prep", "blurb": "beach bags to the fridge",
-     "color": "E0D470", "tint": "F6F2D3", "ink": "7A6F16"},
+     "color": "3E9FD6", "tint": "ECF5FB", "ink": "3E9FD6", "start": [6, 1]},
     {"id": "school", "name": "Back to School", "blurb": "get the family ready",
-     "color": "022857", "tint": "E6EDF8", "ink": "022857"},
+     "color": "1280BC", "tint": "E7F2F8", "ink": "1280BC", "start": [8, 1]},
     {"id": "holiday", "name": "Holiday Prep", "blurb": "simplify the season",
-     "color": "A33F63", "tint": "FAD8E6", "ink": "A33F63"},
+     "color": "F077AD", "tint": "FEF1F7", "ink": "F077AD", "start": [12, 1]},
 ]
 
 # Column positions (A = 0).
 MONTH, DAY, LABEL, TASK, MINUTES, PERM, WHY = 1, 2, 3, 4, 5, 7, 8
 STEPS = range(9, 15)            # J..O
 UP_COPY, UP_NAME, UP_URL, UP_IMG = 15, 16, 17, 18   # P..S
+DONE_LINE = 24                  # Y: "Edited my holiday decor" for the story card (X is not read)
 
 
 def cell(row, i):
-    s = (row[i] if i < len(row) else "").strip()
+    # No hard line breaks anywhere, e.g. inside the old permission line (Emily, Dec 9).
+    s = " ".join((row[i] if i < len(row) else "").split())
     return s or None
 
 
+def punctuated(s):
+    """Every title and done line ends with . ! or ? (Emily, Dec 9). Quotes may follow."""
+    if not s:
+        return s
+    if s.rstrip('"\u201d\u2019)')[-1:] in (".", "!", "?"):
+        return s
+    return s + "."
+
+
 def task(row):
+    # The note under the bullets (Emily, Dec 9 pm): col H, one sentence, shown word for
+    # word in Georgia italic after a hairline. Steps J-O are only the bullets.
     perm = cell(row, PERM)
-    if perm and perm.lower().startswith(LEAD):
-        perm = perm[len(LEAD):]
+    steps = [s for s in (cell(row, i) for i in STEPS) if s]
     t = {
         "mo": int(float(row[MONTH])),
         "d": int(float(row[DAY])),
         "label": cell(row, LABEL) or "Simplicity Challenge",
-        "t": cell(row, TASK),
+        "t": punctuated(cell(row, TASK)),
         "m": int(float(cell(row, MINUTES) or 15)),
-        "s": [s for s in (cell(row, i) for i in STEPS) if s],
+        "s": steps,
     }
     if perm:
         t["p"] = perm
     if cell(row, WHY):
         t["why"] = cell(row, WHY)
+    # Story card: the team's done line (col Y), else the title in past tense.
+    done_line = punctuated(cell(row, DONE_LINE) or past(t["t"] or ""))
+    if done_line:
+        t["dn"] = done_line
     if cell(row, UP_COPY) and cell(row, UP_URL):
         t["up"] = {"copy": cell(row, UP_COPY), "name": cell(row, UP_NAME),
                    "url": cell(row, UP_URL), "img": cell(row, UP_IMG)}
@@ -68,23 +103,99 @@ def task(row):
 
 
 def main():
-    with open(SRC, newline="", encoding="utf-8") as f:
-        rows = [r for r in list(csv.reader(f))[1:] if len(r) > TASK and r[TASK].strip()]
-    calendar = sorted((task(r) for r in rows), key=lambda t: (t["mo"], t["d"]))
+    def read(path):
+        with open(path, newline="", encoding="utf-8") as f:
+            return [task(r) for r in list(csv.reader(f))[1:] if len(r) > TASK and r[TASK].strip()]
+    calendar = sorted(read(SRC), key=lambda t: (t["mo"], t["d"]))
+    pack_rows = read(PACKS)
 
     challenges = []
     for meta in CHALLENGES:
         pattern = re.compile(re.escape(meta["name"]) + r"\s*·\s*Day\s*(\d+)$")
-        days = sorted(((int(m.group(1)), t) for t in calendar
+        on_calendar = [t for t in calendar if pattern.match(t["label"])]
+        if on_calendar:
+            dates = ", ".join("%d/%d" % (t["mo"], t["d"]) for t in on_calendar)
+            raise SystemExit(meta["name"] + " days are still on the 365 calendar (" + dates + "). "
+                             "Packs belong in content/challenge-packs.csv only.")
+        days = sorted(((int(m.group(1)), t) for t in pack_rows
                        if (m := pattern.match(t["label"]))), key=lambda x: x[0])
         if not days:
             continue
-        first = days[0][1]
-        challenges.append({**meta, "start": [first["mo"], first["d"]],
+        challenges.append({**meta,
                            "days": [{k: v for k, v in t.items() if k not in ("mo", "d", "label")}
                                     for _, t in days]})
 
-    data = {"calendar": calendar, "challenges": challenges}
+    # Sold-out backups: the app tries the day's product, then B, then C, then the house default.
+    catalog_list = json.loads(CATALOG.read_text(encoding="utf-8"))
+    catalog = {p["title"]: p for p in catalog_list}
+    by_handle = {p["url"].rstrip("/").rsplit("/", 1)[-1]: p for p in catalog_list}
+
+    def physical(up):
+        handle = up["url"].split("?")[0].rstrip("/").rsplit("/", 1)[-1].lower()
+        known = by_handle.get(handle, {})
+        if known.get("type", "").lower() in EXCLUDED_TYPES or known.get("fulfilledBy") == "printful":
+            return False
+        return not any(w in handle for w in EXCLUDED_WORDS)
+
+    def product(title, line):
+        p = catalog.get(title)
+        if not p:
+            raise SystemExit(f"Backup product not in catalog: {title}")
+        return {"copy": line, "name": title, "url": p["url"], "img": p.get("image")}
+    backups, fallback = {}, None
+    with open(BACKUPS, newline="", encoding="utf-8") as f:
+        for r in list(csv.reader(f))[1:]:
+            r = (r + [""] * 5)[:5]
+            a, b, c, d, e = (x.strip() for x in r)
+            if a == "HOUSE DEFAULT":
+                fallback = product(c, d)
+            elif a:
+                alts = []
+                if b and e:
+                    alts.append(product(b, e))
+                if c and d:
+                    alts.append(product(c, d))
+                backups[a] = alts
+    missing = set()
+    for t in calendar:
+        name = (t.get("up") or {}).get("name")
+        if name in backups:
+            t["up"]["alts"] = backups[name]
+        elif name:
+            missing.add(name)
+    for c in challenges:
+        for t in c["days"]:
+            name = (t.get("up") or {}).get("name")
+            if name in backups:
+                t["up"]["alts"] = backups[name]
+    if missing:
+        print("note: no backups for", ", ".join(sorted(missing)))
+
+    # Physical products only. A printable day falls to its first physical backup (with that
+    # backup's own line); with none, the day has no upgrade until CONTENT swaps it.
+    if fallback and not physical(fallback):
+        raise SystemExit(f"House default must be a physical product, not {fallback['name']}")
+    dropped = []
+    def keep_physical(t, where):
+        up = t.get("up")
+        if not up:
+            return
+        chain = [u for u in [{k: v for k, v in up.items() if k != "alts"}] + up.get("alts", []) if physical(u)]
+        if len(chain) < 1 + len(up.get("alts", [])):
+            dropped.append(f"{where} ({up['name']})")
+        if not chain:
+            del t["up"]
+            return
+        t["up"] = {**chain[0], **({"alts": chain[1:]} if chain[1:] else {})}
+    for t in calendar:
+        keep_physical(t, "%d/%d" % (t["mo"], t["d"]))
+    for c in challenges:
+        for i, t in enumerate(c["days"], 1):
+            keep_physical(t, f"{c['name']} {i}")
+    if dropped:
+        print(f"note: left out {len(dropped)} printable/digital/Printful upgrades:", "; ".join(dropped))
+
+    data = {"calendar": calendar, "challenges": challenges, "fallbackUpgrade": fallback}
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"Wrote {OUT.relative_to(ROOT)}: {len(calendar)} days, "
           + ", ".join(f"{c['name']} {len(c['days'])} (from {c['start'][0]}/{c['start'][1]})" for c in challenges))
