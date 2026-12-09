@@ -7,6 +7,8 @@ import Foundation
 /// on a later launch once a build with the keys is installed.
 enum NewsSignup {
     private static let pendingKey = "newsSignupPendingEmail"
+    /// The email they signed up with (Settings shows "Signed up" once set).
+    static let signedUpKey = "newsSignupEmail"
 
     static var isHookedUp: Bool {
         !AppConfig.klaviyoPublicKey.isEmpty && !AppConfig.klaviyoListID.isEmpty
@@ -21,6 +23,7 @@ enum NewsSignup {
         let e = email.trimmingCharacters(in: .whitespaces).lowercased()
         guard isValid(e) else { return }
         UserDefaults.standard.set(e, forKey: pendingKey)
+        UserDefaults.standard.set(e, forKey: signedUpKey)
         Task { await sendPending() }
     }
 

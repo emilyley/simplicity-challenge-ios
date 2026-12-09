@@ -491,5 +491,6 @@ final class ProgressStore {
 
     func resetAll() {
         update { d in d = ProgressData() }
+        UserDefaults.standard.removeObject(forKey: NewsSignup.signedUpKey)   // setup shows the email step fresh
     }
 }

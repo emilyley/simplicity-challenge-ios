@@ -127,6 +127,8 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @State private var showManage = false
     @State private var isTestBuild = false
+    @State private var newsEmail = ""
+    @AppStorage(NewsSignup.signedUpKey) private var signedUpEmail = ""
 
     var body: some View {
         ScrollView {
@@ -170,6 +172,7 @@ struct SettingsView: View {
                     if NewsPush.isAvailable { newsRow }
                     SettingsRow(title: "iCloud sync", value: "On ✓")
                     nameRow
+                    newsEmailRow
                 }
 
                 SettingsGroup {
@@ -226,6 +229,35 @@ struct SettingsView: View {
     }
 
     /// Optional first name for "Hi, Emily" on Me.
+    /// Join Simplified news later if they tapped Not now in setup (same Klaviyo path).
+    private var newsEmailRow: some View {
+        HStack {
+            Text("Simplified news").font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
+            Spacer()
+            if signedUpEmail.isEmpty {
+                TextField("Your email", text: $newsEmail)
+                    .font(Typeface.body(15))
+                    .foregroundStyle(Palette.inkSoft)
+                    .multilineTextAlignment(.trailing)
+                    .textContentType(.emailAddress)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.join)
+                    .onSubmit { if NewsSignup.isValid(newsEmail) { NewsSignup.subscribe(newsEmail); signedUpEmail = newsEmail } }
+                if NewsSignup.isValid(newsEmail) {
+                    Button("Join") { NewsSignup.subscribe(newsEmail); signedUpEmail = newsEmail }
+                        .font(Typeface.label(12))
+                        .foregroundStyle(Palette.brand)
+                }
+            } else {
+                Text("Signed up ✓").font(Typeface.body(15)).foregroundStyle(Palette.inkSoft)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 13)
+    }
+
     private var nameRow: some View {
         HStack {
             Text("Your name").font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
