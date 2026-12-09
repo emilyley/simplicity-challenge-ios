@@ -6,7 +6,7 @@ import SwiftUI
 struct TaskCard: View {
     let task: TaskItem
     let color: Color
-    var titleSize: CGFloat = 30
+    var titleSize: CGFloat = 29
     var fill = false
     /// Long tasks only: smaller type and closer steps, so every day fits one screen.
     var compact = false
@@ -26,13 +26,13 @@ struct TaskCard: View {
                     Chip("$0")
                 }
                 Text(task.title.noWidow)
-                    .font(Typeface.display(compact ? titleSize - 3 : titleSize))
+                    .font(Typeface.display(compact ? 24 : titleSize))
                     .foregroundStyle(Palette.navy)
                     .lineSpacing(-1)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, compact ? 2 : snug ? 4 : 6)
                     .padding(.bottom, compact ? 0 : snug ? 2 : 6)
-                VStack(alignment: .leading, spacing: compact ? 7 : snug ? 11 : 17) {
+                VStack(alignment: .leading, spacing: compact ? 6 : snug ? 5 : 8) {
                     ForEach(Array(task.steps.enumerated()), id: \.offset) { _, step in
                         StepRow(text: step, size: compact ? 15.5 : 17)
                     }
@@ -43,8 +43,9 @@ struct TaskCard: View {
                         .fill(Palette.navy.opacity(0.18))
                         .frame(height: 1 / scale)
                         .padding(.top, compact ? 2 : snug ? 6 : 10)
-                    Text(note.noWidow)
-                        .font(.custom("Georgia-Italic", size: compact ? 15.5 : 17, relativeTo: .body))
+                    // One paragraph, never a hard line break inside it (Emily, Dec 9 pm).
+                    Text(note.oneLine.noWidow)
+                        .font(.custom("Georgia-Italic", size: compact ? 15 : 16.5, relativeTo: .body))
                         .lineSpacing(3)
                         .foregroundStyle(Palette.navy)
                         .fixedSize(horizontal: false, vertical: true)
@@ -147,7 +148,7 @@ struct TaskButtons: View {
           } else if AppConfig.markDoneIsPrimary {
             // Board 7C in the day color, Brandon caps everywhere (Emily, Dec 9 pm, "back to
             // the original"): Mark it done filled, then Save for later (outline, day-color
-            // text) and the 15-min timer (filled, white text) side by side.
+            // text) and the 15-min timer (16% tint, day-color text) side by side.
             Button("Mark it done") { finish() }
                 .buttonStyle(PrimaryButtonStyle(fill: color))
             HStack(spacing: Metrics.buttonGap) {
@@ -159,7 +160,7 @@ struct TaskButtons: View {
                 Button { showTimer = true } label: {
                     Label(AppConfig.showSaveForLater ? "15-min timer" : "Start 15-min timer", systemImage: "timer")
                 }
-                .buttonStyle(SmallFilledButtonStyle(fill: color))
+                .buttonStyle(TintButtonStyle(color: color))   // light tint, day-color text (Emily, Dec 9 pm)
             }
             .padding(.top, 4)
           } else {
