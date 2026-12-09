@@ -38,10 +38,10 @@ def check(where, t, problems, warnings):
 
 
 def physical_only(where, up, problems):
-    """Upgrades are physical products only (Emily, Dec 9): no printables or digital."""
+    """Upgrades are physical products only (Emily, Dec 9): no printables, digital or Frame TV art."""
     for u in ([up] + (up.get("alts") or [])) if up else []:
         handle = str(u.get("url") or "").split("?")[0].rstrip("/").rsplit("/", 1)[-1].lower()
-        if any(w in handle for w in ("printable", "prinable", "digital")):
+        if any(w in handle for w in ("printable", "prinable", "digital", "frame-tv", "tv-art")):
             problems.append(f"{where}: not a physical product ({u.get('name')})")
 
 

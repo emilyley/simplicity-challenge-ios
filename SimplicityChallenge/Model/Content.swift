@@ -43,7 +43,7 @@ struct Upgrade: Codable, Hashable {
     /// This product, then its backups.
     var chain: [Upgrade] { [self] + alternates }
 
-    /// A real thing to hold (Emily, Dec 9): never a printable, digital planner or gift card.
+    /// A real thing to hold (Emily, Dec 9): never a printable, digital planner, gift card or Frame TV art.
     var isPhysical: Bool { ProductRule.isPhysical(handle: url.lastPathComponent) }
 }
 
@@ -51,13 +51,13 @@ struct Upgrade: Codable, Hashable {
 /// data, the shop feed, backups, the Shopify-tagged default and the remote file alike.
 enum ProductRule {
     /// Shopify product types that are never shown under a task.
-    static let excludedTypes: Set<String> = ["printables", "digital planners", "gift cards"]
+    static let excludedTypes: Set<String> = ["printables", "digital planners", "gift cards", "frame tv art"]
 
     static func isPhysical(handle: String, type: String? = nil) -> Bool {
         if let type, excludedTypes.contains(type.lowercased()) { return false }
         let h = handle.lowercased()
         // "prinable" is a real misspelled link in the shop.
-        return !["printable", "prinable", "digital"].contains { h.contains($0) }
+        return !["printable", "prinable", "digital", "frame-tv", "tv-art"].contains { h.contains($0) }
     }
 }
 

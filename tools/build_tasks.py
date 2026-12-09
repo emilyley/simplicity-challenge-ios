@@ -31,8 +31,8 @@ OUT = ROOT / "SimplicityChallenge" / "Resources" / "tasks.json"
 LEAD = "give yourself permission "
 # Task upgrades are always physical products (Emily, Dec 9): never these Shopify types,
 # and never a link that says printable or digital. The app applies the same rule.
-EXCLUDED_TYPES = {"printables", "digital planners", "gift cards"}
-EXCLUDED_WORDS = ("printable", "prinable", "digital")  # "prinable" is a real shop link
+EXCLUDED_TYPES = {"printables", "digital planners", "gift cards", "frame tv art"}
+EXCLUDED_WORDS = ("printable", "prinable", "digital", "frame-tv", "tv-art")  # "prinable" is a real shop link
 
 # Order here is the order of the year. "start" = its season (for ordering and the
 # "best in" hint); packs can be started any day.

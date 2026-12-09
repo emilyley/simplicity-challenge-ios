@@ -51,7 +51,7 @@ Each task's optional upgrade has backups from the sheet's "Upgrade Backups" tab:
 
 **Dated planners and calendars stay current on their own.** Once a day the app reads the shop's public product list (emilyley.com/products.json). A product whose link starts with a year ("2027-…" for January to December, "2027-2028-…" for a school year, July to June) is never suggested once its year is over or more than half gone. Instead the app shows the newest edition of the same planner, the same print if there is one, otherwise the same planner in a new print. A school-year planner rolls to the next school-year planner, so the task's line still fits.
 
-**Physical products only.** A task's upgrade is never a printable, a digital planner or a gift card (Emily, Dec 9). The build leaves those out (a day falls to its first physical backup, or shows no product until the sheet is swapped), `validate_tasks.py` flags any that slip in, and the app skips them too, including backups, the Shopify-tagged default and the newest-edition swap.
+**Physical products only.** A task's upgrade is never a printable, a digital planner, a gift card or Frame TV art (Emily, Dec 9). The build leaves those out (a day falls to its first physical backup, or shows no product until the sheet is swapped), `validate_tasks.py` flags any that slip in, and the app skips them too, including backups, the Shopify-tagged default and the newest-edition swap.
 
 **House default** (shown when everything else is sold out), first match wins:
 1. Any in-stock product tagged `app-default` in Shopify (as long as its year isn't more than half gone). Add or remove the tag to change it, no app update needed.
