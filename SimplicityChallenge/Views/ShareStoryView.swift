@@ -50,14 +50,12 @@ struct ShareStorySheet: View {
         }
     }
 
-    /// "Day 4 · done": the challenge day, or the day of the year for a daily task.
+    /// No day numbers on the card (Emily, Dec 9: someone starting in December isn't on
+    /// "Day 343"). The streak pill is the only number.
     private var storyLabel: String {
         switch ref {
-        case .dated:
-            let date = ref.date ?? progress.today
-            return "Day \(Calendar.current.ordinality(of: .day, in: .year, for: date) ?? 1) · done"
-        case .challenge(_, let day):
-            return "Day \(day) · done"
+        case .dated: return "Done today"
+        case .challenge: return "\(library.label(ref).components(separatedBy: " · ").first ?? "Challenge") · done"
         }
     }
 

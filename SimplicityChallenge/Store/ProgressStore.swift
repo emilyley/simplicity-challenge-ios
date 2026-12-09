@@ -141,8 +141,13 @@ final class ProgressStore {
 
     // Read `now` before `update`: reading `data` inside the update closure would
     // overlap with the write and crash.
+    /// The task most recently checked off or saved in this session, so the done screen and its
+    /// story card show the task actually finished (Emily, Dec 9), not just today's date.
+    private(set) var recentlyFinished: TaskRef?
+
     func markDone(_ ref: TaskRef) {
         let now = self.now
+        recentlyFinished = ref
         update { d in
             d.done[ref.key] = now
             d.saved[ref.key] = nil
@@ -155,6 +160,7 @@ final class ProgressStore {
 
     func toggleSaved(_ ref: TaskRef) {
         let now = self.now
+        if data.saved[ref.key] == nil { recentlyFinished = ref }
         update { d in
             d.saved[ref.key] = d.saved[ref.key] == nil ? now : nil
         }
@@ -211,7 +217,8 @@ final class ProgressStore {
 
     /// The task just finished (or saved), for the done screen.
     var lastHandledRef: TaskRef {
-        pulledTomorrowAhead && isHandled(tomorrowRef) ? tomorrowRef : todayRef
+        if let r = recentlyFinished, isHandled(r) { return r }
+        return pulledTomorrowAhead && isHandled(tomorrowRef) ? tomorrowRef : todayRef
     }
 
     /// Tomorrow's task, offered early on the done screen. Only when working ahead is switched on.
