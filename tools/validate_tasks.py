@@ -47,7 +47,7 @@ def physical_only(where, up, problems):
     or Printful items."""
     for u in ([up] + (up.get("alts") or [])) if up else []:
         handle = str(u.get("url") or "").split("?")[0].rstrip("/").rsplit("/", 1)[-1].lower()
-        if handle in PRINTFUL or any(w in handle for w in ("printable", "prinable", "digital", "frame-tv", "tv-art")):
+        if handle in PRINTFUL or any(w in handle for w in ("printable", "prinable", "digital", "frame-tv", "tv-art", "tumbler")):
             problems.append(f"{where}: not a physical product ({u.get('name')})")
 
 

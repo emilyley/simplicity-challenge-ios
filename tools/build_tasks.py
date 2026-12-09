@@ -31,8 +31,8 @@ OUT = ROOT / "SimplicityChallenge" / "Resources" / "tasks.json"
 LEAD = "give yourself permission "
 # Task upgrades are always physical products (Emily, Dec 9): never these Shopify types,
 # and never a link that says printable or digital. The app applies the same rule.
-EXCLUDED_TYPES = {"printables", "digital planners", "gift cards", "frame tv art"}
-EXCLUDED_WORDS = ("printable", "prinable", "digital", "frame-tv", "tv-art")  # "prinable" is a real shop link
+EXCLUDED_TYPES = {"printables", "digital planners", "gift cards", "frame tv art", "tumblers"}
+EXCLUDED_WORDS = ("printable", "prinable", "digital", "frame-tv", "tv-art", "tumbler")  # "prinable" is a real shop link; all tumblers are Printful
 # Printful (print-on-demand) items never show either (Emily, Dec 9). shop-catalog.json marks
 # them "fulfilledBy": "printful", from the Shopify tag "printful". The app also checks the tag live.
 

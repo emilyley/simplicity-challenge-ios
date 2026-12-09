@@ -52,8 +52,10 @@ struct Upgrade: Codable, Hashable {
 /// data, the shop feed, backups, the Shopify-tagged default and the remote file alike.
 enum ProductRule {
     /// Shopify product types that are never shown under a task.
-    static let excludedTypes: Set<String> = ["printables", "digital planners", "gift cards", "frame tv art"]
+    static let excludedTypes: Set<String> = ["printables", "digital planners", "gift cards", "frame tv art", "tumblers"]
     /// Shopify tags that are never shown: "printful" marks print-on-demand items (Emily, Dec 9).
+    /// Not every Printful item is tagged (Misty Meadow isn't), so tumblers, which are all
+    /// Printful, are also blocked by type and by "tumbler" in the link.
     static let excludedTags: Set<String> = ["printful"]
 
     static func isPhysical(handle: String, type: String? = nil, tags: [String] = []) -> Bool {
@@ -61,7 +63,7 @@ enum ProductRule {
         if tags.contains(where: { excludedTags.contains($0.lowercased()) }) { return false }
         let h = handle.lowercased()
         // "prinable" is a real misspelled link in the shop.
-        return !["printable", "prinable", "digital", "frame-tv", "tv-art"].contains { h.contains($0) }
+        return !["printable", "prinable", "digital", "frame-tv", "tv-art", "tumbler"].contains { h.contains($0) }
     }
 }
 
