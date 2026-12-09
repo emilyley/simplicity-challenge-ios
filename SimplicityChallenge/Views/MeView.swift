@@ -307,7 +307,7 @@ struct ShopBlock: View {
                     .scaledToFit()
                     .frame(width: 40, height: 40)
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 1) {   // title and line close together (Dec 9)
                     Text("SHOP SIMPLIFIED")
                         .font(Typeface.label(17))
                         .tracking(17 * 0.07)

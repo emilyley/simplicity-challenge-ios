@@ -92,7 +92,7 @@ struct StatTile: View {
     let label: String
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 2) {   // number close to its label (Emily, Dec 9)
             Text("\(value)")
                 .font(Typeface.display(30))
                 .foregroundStyle(Palette.navy)
