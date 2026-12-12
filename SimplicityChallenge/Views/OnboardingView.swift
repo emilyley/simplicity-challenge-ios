@@ -92,7 +92,7 @@ private struct NameStep: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 18) {
-                Eyebrow("Nice to meet you", color: Palette.gold)
+                Eyebrow("Nice to meet you", color: Palette.goldInk)
                 Text("What should we call you?")
                     .font(Typeface.display(Metrics.heroTitle))
                     .foregroundStyle(Palette.navy)
@@ -163,7 +163,7 @@ struct EmailSignupView: View {
             Envelope()
                 .frame(width: 150, height: 104)
                 .padding(.top, 64)
-            Eyebrow("Optional, but fun", color: Palette.gold)
+            Eyebrow("Optional, but fun", color: Palette.goldInk)
                 .padding(.top, 6)
             Text("Let's be\u{00A0}friends.")
                 .font(Typeface.display(34))
@@ -254,7 +254,7 @@ private struct ReminderStep: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 18) {
-                Eyebrow("A nudge at your time", color: Palette.gold)
+                Eyebrow("A nudge at your time", color: Palette.goldInk)
                 Text("When should today's task land?")
                     .font(Typeface.display(Metrics.heroTitle))
                     .foregroundStyle(Palette.navy)

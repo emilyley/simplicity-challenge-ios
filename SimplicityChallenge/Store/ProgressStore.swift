@@ -370,12 +370,19 @@ final class ProgressStore {
         if !days.contains(DayKey.string(from: day)) {
             day = cal.date(byAdding: .day, value: -1, to: day) ?? day
         }
+        // One missed day a week doesn't break the streak (Emily, Dec 12): a sick-kid day
+        // shouldn't wipe the count. A second miss within 7 days does.
         var count = 0
+        var lastMiss: Date?
         for _ in 0..<2000 {
             if days.contains(DayKey.string(from: day)) {
                 count += 1
             } else if !wasPaused(on: day) {
-                break
+                if lastMiss.map({ (cal.dateComponents([.day], from: day, to: $0).day ?? 0) >= 7 }) ?? true {
+                    lastMiss = day
+                } else {
+                    break
+                }
             }
             guard let previous = cal.date(byAdding: .day, value: -1, to: day) else { break }
             day = previous

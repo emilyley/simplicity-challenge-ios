@@ -134,7 +134,7 @@ struct ChallengeCard: View {
                 .buttonStyle(PillButtonStyle(fill: Palette.brand))
         } else {
             Button("Start") { progress.start(challenge); open() }
-                .buttonStyle(PillButtonStyle(fill: Palette.gold))
+                .buttonStyle(PillButtonStyle(fill: Palette.goldInk))
         }
     }
 
@@ -147,6 +147,14 @@ struct ChallengeCard: View {
         let last = challenge.date(ofDay: challenge.days.count, year: year)
         let month = first.formatted(.dateTime.month(.wide))
         let d1 = Calendar.current.component(.day, from: first), d2 = Calendar.current.component(.day, from: last)
+        // Say where the round stands, so nobody thinks they missed it (Dec 12).
+        let today = Calendar.current.startOfDay(for: progress.today)
+        if today >= Calendar.current.startOfDay(for: first) && today <= Calendar.current.startOfDay(for: last) {
+            return "Happening now · join anytime"
+        }
+        if today > last {
+            return "Ran \(month) \(d1)–\(d2) · start anytime"
+        }
         return "Together \(month) \(d1)–\(d2), or anytime"
     }
 }
@@ -282,7 +290,7 @@ struct ChallengeCompleteSheet: View {
                     }
                 }
                 .frame(height: 130)
-                Eyebrow(challenge.name, color: Palette.gold)
+                Eyebrow(challenge.name, color: Palette.goldInk)
                     .padding(.top, 12)
                 Text("Done!")
                     .font(Typeface.display(Metrics.heroTitle))
@@ -297,7 +305,7 @@ struct ChallengeCompleteSheet: View {
                     .buttonStyle(PrimaryButtonStyle())
                 .padding(.top, 20)
                 Button("Close") { dismiss() }
-                    .buttonStyle(OutlineButtonStyle(color: Palette.gold, tall: true))
+                    .buttonStyle(OutlineButtonStyle(color: Palette.goldInk, tall: true))
                     .padding(.top, 12)
                 Spacer(minLength: 0)
             }
@@ -340,7 +348,7 @@ struct CouponTicket: View {
                 Text("WE'RE SO PROUD OF YOU")
                     .font(Typeface.label(9.5))
                     .tracking(1.5)
-                    .foregroundStyle(Palette.gold)
+                    .foregroundStyle(Palette.goldInk)
                 Text("10% off")
                     .font(Typeface.display(30))
                     .foregroundStyle(Palette.navy)

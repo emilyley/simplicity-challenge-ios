@@ -359,7 +359,7 @@ struct ShopBlock: View {
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(width: 40, height: 40)
-                    .background(Palette.gold, in: Circle())
+                    .background(Palette.goldInk, in: Circle())
             }
             .padding(.leading, 18)
             .padding(.trailing, 16)
@@ -415,7 +415,7 @@ struct PauseSheet: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Eyebrow("Pause my challenge", color: Palette.gold)
+            Eyebrow("Pause my challenge", color: Palette.goldInk)
             Text("How long do you need?")
                 .font(Typeface.display(30))
                 .foregroundStyle(Palette.navy)
@@ -472,7 +472,7 @@ struct WelcomeBackSheet: View {
                 ConfettiBurst().frame(width: 150, height: 96)
                 Pineapple(height: 40)
             }
-            Eyebrow("So good to see you", color: Palette.gold)
+            Eyebrow("So good to see you", color: Palette.goldInk)
             Text("Welcome back.")
                 .font(Typeface.display(Metrics.heroTitle))
                 .foregroundStyle(Palette.navy)
@@ -508,7 +508,7 @@ struct PreviewTools: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Eyebrow("Preview tools · test builds only", color: Palette.gold)
+            Eyebrow("Preview tools · test builds only", color: Palette.goldInk)
             SettingsGroup {
                 Stepper(value: Binding(
                     get: { progress.data.previewDayOffset },

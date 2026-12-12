@@ -25,7 +25,7 @@ struct ShareStorySheet: View {
             streak: progress.data.streaksOn ? progress.streak : 0
         )
         VStack(spacing: 16) {
-            Eyebrow("Share your win", color: Palette.gold)
+            Eyebrow("Share your win", color: Palette.goldInk)
                 .padding(.top, 30)
             card
                 .frame(width: 252, height: 448)
@@ -234,7 +234,7 @@ struct MonthRecapSheet: View {
         let recap = progress.recap(for: progress.lastMonth)
         let card = RecapCard(recap: recap)
         VStack(spacing: 16) {
-            Eyebrow("Your " + recap.month.formatted(.dateTime.month(.wide)), color: Palette.gold)
+            Eyebrow("Your " + recap.month.formatted(.dateTime.month(.wide)), color: Palette.goldInk)
                 .padding(.top, 30)
             card
                 .frame(width: 252, height: 448)

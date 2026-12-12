@@ -34,10 +34,16 @@ struct TaskCard: View {
             }
             .sensoryFeedback(.selection, trigger: showBack)
 
-            HStack(spacing: 7) {
-                Circle().fill(showBack ? Palette.skyMid : Palette.brand).frame(width: 7, height: 7)
-                Circle().fill(showBack ? Palette.brand : Palette.skyMid).frame(width: 7, height: 7)
+            // Says what the tap does, in full-strength navy (was two dots, read as a swipe).
+            HStack(spacing: 6) {
+                Image(systemName: "hand.tap")
+                    .font(.system(size: 13, weight: .semibold))
+                Text(showBack ? "TAP TO FLIP BACK" : "TAP FOR STEPS")
+                    .font(.custom("BrandonGrotesque-Bold", size: 11.5))
+                    .tracking(11.5 * 0.18)
             }
+            .foregroundStyle(Palette.brand)
+            .frame(maxWidth: .infinity)
             .accessibilityHidden(true)
         }
         .onChange(of: task) { _, _ in showBack = false }
@@ -57,8 +63,8 @@ struct TaskCard: View {
                 let size = BoldTitle.fit(task.title, in: titleBox)
                 VStack(spacing: 12) {
                     Text(dayLabel.uppercased())
-                        .font(.custom("BrandonGrotesque-Bold", size: 13))
-                        .tracking(13 * 0.16)
+                        .font(.custom("BrandonGrotesque-Bold", size: 15))   // large-text size
+                        .tracking(15 * 0.14)
                         .foregroundStyle(.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -72,10 +78,10 @@ struct TaskCard: View {
                 .padding(.horizontal, 22)
                 .frame(width: g.size.width, height: g.size.height)
             }
-            Text("15 min · $0 · tap for steps".uppercased())
-                .font(.custom("BrandonGrotesque-Bold", size: 10.5))
-                .tracking(10.5 * 0.2)
-                .foregroundStyle(.white.opacity(0.8))
+            Text("15 MIN · $0")
+                .font(.custom("BrandonGrotesque-Bold", size: 14))
+                .tracking(14 * 0.18)
+                .foregroundStyle(.white)
                 .padding(.bottom, 18)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -86,7 +86,7 @@ struct PaywallView: View {
                 if subscriptions.isPreviewMode {
                     Text("Preview mode: no real charges until RevenueCat is connected.")
                         .font(Typeface.body(12))
-                        .foregroundStyle(Palette.gold)
+                        .foregroundStyle(Palette.goldInk)
                         .multilineTextAlignment(.center)
                 }
             }
@@ -173,7 +173,7 @@ private struct PlanRow: View {
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 5)
-                                .background(Palette.gold, in: RoundedRectangle(cornerRadius: Metrics.pillRadius))
+                                .background(Palette.goldInk, in: RoundedRectangle(cornerRadius: Metrics.pillRadius))
                         }
                     }
                     Text(detail).font(Typeface.body(13)).foregroundStyle(Palette.inkSoft)

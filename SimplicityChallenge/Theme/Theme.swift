@@ -8,7 +8,7 @@ enum Palette {
     static let navy = Color(hex: 0x375173)        // text
     static let brand = Color(hex: 0x14466C)       // app-logo navy: buttons, checks, active tabs
     static let cobalt = Color(hex: 0x3F6FB6)
-    static let french = Color(hex: 0x6D8CB0)      // small labels
+    static let french = Color(hex: 0x4D6283)      // small labels (darkened Dec 12 for contrast, 6.2:1)
     static let carolina = Color(hex: 0x94CBE9)    // brand accent: toggles, outlines, chevrons
     static let sky = Color(hex: 0xE4ECF7)         // headers and scallops
     static let skyMid = Color(hex: 0xCFDCEF)
@@ -16,8 +16,8 @@ enum Palette {
     static let paper = Color(hex: 0xF6F8FB)
     static let inkSoft = Color(hex: 0x4D6283)
     static let muted = Color(hex: 0x5E6E82)       // quiet lines ("Already did it?")
-    static let gray = Color(hex: 0x7B818B)
-    static let tabGray = Color(hex: 0x999999)
+    static let gray = Color(hex: 0x636B75)        // 5:1 on white (Dec 12)
+    static let tabGray = Color(hex: 0x636B75)     // 5:1 (Dec 12)
     static let rule = Color(hex: 0x375173).opacity(0.16)
     static let gold = Color(hex: 0xB8963E)        // small accents only: eyebrows, streak, Start, crest
     static let goldInk = Color(hex: 0x8A6B1F)     // text on the gold pills
@@ -192,7 +192,7 @@ struct GoldPill: View {
         .foregroundStyle(.white)
         .padding(.horizontal, 14)
         .padding(.vertical, 7)
-        .background(Capsule().fill(Palette.gold))
+        .background(Capsule().fill(Palette.goldInk))
         .accessibilityElement(children: .combine)
     }
 }
@@ -507,6 +507,8 @@ struct PillButtonStyle: ButtonStyle {
                 if outline { RoundedRectangle(cornerRadius: Metrics.pillRadius).strokeBorder(fill, lineWidth: 1.5) }
             }
             .opacity(configuration.isPressed ? 0.75 : 1)
+            .padding(.vertical, 7)          // a 44 pt tap target around the 30 pt pill
+            .contentShape(Rectangle())
     }
 }
 
@@ -606,7 +608,7 @@ struct StreakPill: View {
         }
         .font(Typeface.label(10))
         .tracking(1)
-        .foregroundStyle(Palette.goldInk)
+        .foregroundStyle(Color(hex: 0x6F5414))   // darker gold so the small caps read (Dec 12)
         .lineLimit(1)
         .fixedSize()
     }

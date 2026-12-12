@@ -267,8 +267,8 @@ struct TodayHeroCard: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
                     Text(eyebrow.uppercased())
-                        .font(.custom("BrandonGrotesque-Bold", size: 11))
-                        .tracking(11 * 0.22)
+                        .font(.custom("BrandonGrotesque-Bold", size: 14))
+                        .tracking(14 * 0.16)
                         .foregroundStyle(.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
@@ -280,7 +280,7 @@ struct TodayHeroCard: View {
                         .fixedSize()
                         .padding(.horizontal, 9)
                         .padding(.vertical, 7)
-                        .background(Palette.gold, in: RoundedRectangle(cornerRadius: Metrics.pillRadius))
+                        .background(Palette.goldInk, in: RoundedRectangle(cornerRadius: Metrics.pillRadius))
                 }
                 Text(BoldTitle.text(task.title))
                     .font(.custom("BrandonGrotesque-Bold", size: size))
@@ -289,9 +289,9 @@ struct TodayHeroCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 4)
                 Text("15 MIN · $0")
-                    .font(.custom("BrandonGrotesque-Bold", size: 10.5))
-                    .tracking(10.5 * 0.2)
-                    .foregroundStyle(.white.opacity(0.85))
+                    .font(.custom("BrandonGrotesque-Bold", size: 14))
+                    .tracking(14 * 0.18)
+                    .foregroundStyle(.white)
                 Button(isDone ? "See it" : "Let's do it", action: open)
                     .buttonStyle(PrimaryButtonStyle(fill: Palette.brand))
                     .padding(.top, 6)
@@ -361,7 +361,7 @@ struct TomorrowLine: View {
             Text("Tomorrow's task unlocks at midnight.")
                 .font(Typeface.body(14))
         }
-        .foregroundStyle(Palette.gray)
+        .foregroundStyle(Color(hex: 0x5A616B))   // 5.2:1 on the gray strip
         .padding(.horizontal, 16)
         .padding(.vertical, 13)
         .frame(maxWidth: .infinity, alignment: .leading)

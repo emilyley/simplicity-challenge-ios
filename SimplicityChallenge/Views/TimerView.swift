@@ -34,7 +34,7 @@ struct TimerView: View {
                     .accessibilityLabel("Close timer")
                 }
             VStack(spacing: 16) {
-                Eyebrow("15-minute timer", color: Palette.gold)
+                Eyebrow("15-minute timer", color: Palette.goldInk)
                 Text(task.title.noWidow)
                     .font(Typeface.display(24))
                     .foregroundStyle(Palette.navy)
