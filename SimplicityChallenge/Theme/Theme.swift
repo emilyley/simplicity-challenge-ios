@@ -26,6 +26,12 @@ enum Palette {
     static let carolinaWash = Color(hex: 0x94CBE9).tint(0.18)
     /// Free first task and its "Day one, done" check (Emily, Dec 9).
     static let firstTask = Color(hex: 0xF077AD)   // deepened Medium Pink (Dec 9 pm)
+    /// The 15-min timer button's light navy fill (Emily, Dec 12).
+    static let navyTint = Color(hex: 0xEEF2F6)
+    /// "Share to Instagram Stories" under a navy story card (deepened carolina, Dec 12).
+    static let shareBlue = Color(hex: 0x3E9FD6)
+    /// Light gold on navy (paywall timeline, Welcome stats).
+    static let goldLight = Color(hex: 0xD9B860)
 
     // Kept for older code paths: checks are navy now.
     static let done = brand
@@ -53,7 +59,7 @@ enum HappyStripe {
 }
 
 /// Each daily task wears one day color, rotating in rainbow order: Jan 1 navy, Jan 2 azure...
-/// Shown on the task (stripe top, wash, buttons, Shop pill, Today tab).
+/// Shown only on the task card and the Today tab (Emily, Dec 12). Every button is navy.
 /// Emily, Dec 9 pm: 11 colors. Light Pink is out; Carolina, Turquoise, Chartreuse, Yellow and
 /// Medium Pink are deepened so white button text reads. (Confetti and the launch ring keep the
 /// 12 official HappyStripe colors.)
@@ -66,7 +72,7 @@ enum DayColor {
         0x009CA7,   // teal
         0x2BB673,   // kelly
         0x7EAF35,   // chartreuse, deepened
-        0xE8A800,   // yellow, deepened
+        0xC28800,   // yellow, deepened again so big white titles read (Emily, Dec 12)
         0xF077AD,   // medium pink, deepened
         0xEE4097,   // raspberry
         0xE91E76,   // fuchsia
@@ -428,6 +434,8 @@ struct OutlineButtonStyle: ButtonStyle {
 /// The 15-min timer button: a light tint of the task's color with the color as text.
 struct TintButtonStyle: ButtonStyle {
     var color: Color = Palette.brand
+    /// Fill; nil = a 16% tint of `color`.
+    var fill: Color? = nil
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -439,7 +447,7 @@ struct TintButtonStyle: ButtonStyle {
             .foregroundStyle(color)
             .padding(.top, 1)
             .frame(maxWidth: .infinity, minHeight: 46)
-            .background(color.tint(0.16), in: RoundedRectangle(cornerRadius: Metrics.buttonRadius))
+            .background(fill ?? color.tint(0.16), in: RoundedRectangle(cornerRadius: Metrics.buttonRadius))
             .contentShape(RoundedRectangle(cornerRadius: Metrics.buttonRadius))
             .opacity(configuration.isPressed ? 0.7 : 1)
     }

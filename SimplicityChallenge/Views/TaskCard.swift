@@ -1,67 +1,174 @@
 import SwiftUI
+import UIKit
 
-/// The daily task card (Emily, Dec 9 pm): a bolder stripe top in the task's color, a 10% wash,
-/// chips, the task in Butler 30, roomy bullet steps in Helvetica 17, then a hairline and the
-/// note in navy Georgia italic. The card hugs its content so the buttons sit right under it.
+/// The daily task card, "the card is the post" (Emily, Dec 12): built from the Instagram
+/// challenge posts. The front is the full day color with "Day 1 of 365" and the task in big
+/// Brandon caps; long titles shrink to fit (never below two-thirds size, never a widow, never a
+/// broken word). Tap to flip to the back: the steps and the note in regular type on a pale tint.
 struct TaskCard: View {
     let task: TaskItem
     let color: Color
-    var titleSize: CGFloat = 29
-    var fill = false
-    /// Long tasks only: smaller type and closer steps, so every day fits one screen.
-    var compact = false
-    /// Middle step before compact: same type, closer steps.
-    var snug = false
+    /// "Day 1 of 365", or "Holiday Prep · Day 4 of 10".
+    let dayLabel: String
+    var height: CGFloat = 352
 
     static let stripeLine: CGFloat = 3   // line = gap, 7 pt tall
-    @Environment(\.displayScale) private var scale
+    @State private var showBack = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let wash = color.tint(0.10)
-        VStack(alignment: .leading, spacing: 0) {
-            Stripes(color: color, line: Self.stripeLine, gap: Self.stripeLine).frame(height: 7)
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 6) {
-                    Chip("\(task.minutes) min")
-                    Chip("$0")
-                }
-                Text(task.title.noWidow)
-                    .font(Typeface.display(compact ? 24 : titleSize))
-                    .foregroundStyle(Palette.navy)
-                    .lineSpacing(-1)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, compact ? 2 : snug ? 4 : 6)
-                    .padding(.bottom, compact ? 0 : snug ? 2 : 6)
-                VStack(alignment: .leading, spacing: compact ? 6 : snug ? 5 : 8) {
-                    ForEach(Array(task.steps.enumerated()), id: \.offset) { _, step in
-                        StepRow(text: step, size: compact ? 15.5 : 17)
-                    }
-                }
-                .padding(.leading, 8)
-                if let note = task.permission, !note.isEmpty {
-                    Rectangle()
-                        .fill(Palette.navy.opacity(0.18))
-                        .frame(height: 1 / scale)
-                        .padding(.top, compact ? 2 : snug ? 6 : 10)
-                    // One paragraph, never a hard line break inside it (Emily, Dec 9 pm).
-                    Text(note.oneLine.noWidow)
-                        .font(.custom("Georgia-Italic", size: compact ? 15 : 16.5, relativeTo: .body))
-                        .lineSpacing(3)
-                        .foregroundStyle(Palette.navy)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, compact ? 2 : 4)
-                }
-                if fill { Spacer(minLength: 0) }
+        VStack(spacing: 9) {
+            ZStack {
+                front
+                    .rotation3DEffect(.degrees(reduceMotion ? 0 : (showBack ? 180 : 0)), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
+                    .opacity(showBack ? 0 : 1)
+                back
+                    .rotation3DEffect(.degrees(reduceMotion ? 0 : (showBack ? 0 : -180)), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
+                    .opacity(showBack ? 1 : 0)
             }
-            .padding(.horizontal, 18)
-            .padding(.top, compact ? 13 : 16)
-            .padding(.bottom, compact ? 22 : 26)   // the peel sits in this corner
+            .frame(height: height)
+            .stripeSnapped(line: Self.stripeLine, gap: Self.stripeLine)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                withAnimation(.easeInOut(duration: reduceMotion ? 0.2 : 0.45)) { showBack.toggle() }
+            }
+            .sensoryFeedback(.selection, trigger: showBack)
+
+            HStack(spacing: 7) {
+                Circle().fill(showBack ? Palette.skyMid : Palette.brand).frame(width: 7, height: 7)
+                Circle().fill(showBack ? Palette.brand : Palette.skyMid).frame(width: 7, height: 7)
+            }
+            .accessibilityHidden(true)
         }
-        .frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil, alignment: .topLeading)
-        .background(wash)
-        .overlay(alignment: .bottomTrailing) { Peel(card: wash, color: color) }
-        .stripeSnapped(line: Self.stripeLine, gap: Self.stripeLine)
-        .accessibilityElement(children: .combine)
+        .onChange(of: task) { _, _ in showBack = false }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityHint(showBack ? "Double-tap to flip back." : "Double-tap to flip the card.")
+        .accessibilityAddTraits(.isButton)
+    }
+
+    // MARK: Front
+
+    private var front: some View {
+        VStack(spacing: 0) {
+            Stripes(color: .white.opacity(0.55), line: Self.stripeLine, gap: Self.stripeLine).frame(height: 7)
+            GeometryReader { g in
+                let titleBox = CGSize(width: g.size.width - 44, height: max(60, g.size.height - 70))
+                let size = BoldTitle.fit(task.title, in: titleBox)
+                VStack(spacing: 12) {
+                    Text(dayLabel.uppercased())
+                        .font(.custom("BrandonGrotesque-Bold", size: 13))
+                        .tracking(13 * 0.16)
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Text(BoldTitle.text(task.title))
+                        .font(.custom("BrandonGrotesque-Bold", size: size))
+                        .tracking(size * BoldTitle.tracking)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 22)
+                .frame(width: g.size.width, height: g.size.height)
+            }
+            Text("15 min · $0 · tap for steps".uppercased())
+                .font(.custom("BrandonGrotesque-Bold", size: 10.5))
+                .tracking(10.5 * 0.2)
+                .foregroundStyle(.white.opacity(0.8))
+                .padding(.bottom, 18)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(color)
+        .overlay(alignment: .bottomTrailing) { Peel(card: color, color: .black) }
+    }
+
+    // MARK: Back
+
+    private var back: some View {
+        let tint = color.tint(0.10)
+        return VStack(spacing: 0) {
+            Stripes(color: Palette.brand, line: Self.stripeLine, gap: Self.stripeLine).frame(height: 7)
+            ViewThatFits(in: .vertical) {
+                backBody(step: 19, noteSize: 16.5, gap: 20)
+                backBody(step: 17, noteSize: 15.5, gap: 16)
+                backBody(step: 15.5, noteSize: 14.5, gap: 12)
+                ScrollView { backBody(step: 15.5, noteSize: 14.5, gap: 12) }.scrollIndicators(.hidden)
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(tint)
+        .overlay(alignment: .bottomTrailing) { Peel(card: tint, color: color) }
+    }
+
+    private func backBody(step: CGFloat, noteSize: CGFloat, gap: CGFloat) -> some View {
+        VStack(spacing: gap) {
+            VStack(spacing: 6) {
+                ForEach(Array(task.steps.enumerated()), id: \.offset) { _, line in
+                    Text(line.noWidow)
+                        .font(.custom("HelveticaNeue-Light", size: step, relativeTo: .body))
+                        .lineSpacing(2)
+                }
+            }
+            if let note = task.permission, !note.isEmpty {
+                Text(note.oneLine.noWidow)
+                    .font(.custom("Georgia-Italic", size: noteSize, relativeTo: .body))
+                    .lineSpacing(3)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .foregroundStyle(Palette.brand)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 26)
+        .padding(.vertical, 22)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var accessibilityText: String {
+        var parts = ["\(dayLabel).", task.title]
+        if showBack || UIAccessibility.isVoiceOverRunning {
+            parts += task.steps
+            if let note = task.permission, !note.isEmpty { parts.append(note.oneLine) }
+        }
+        return parts.joined(separator: " ")
+    }
+}
+
+/// Sizing for the big caps titles (task card, My Tasks card). Shrinks a title until every word
+/// fits the width and the whole title fits the box, from 40 pt down to two-thirds (Emily, Dec 12).
+enum BoldTitle {
+    static let tracking: CGFloat = 0.04
+
+    /// The title in caps, its last two words held together and hyphens unbroken.
+    static func text(_ title: String) -> String { title.noWidow.uppercased() }
+
+    static func fit(_ title: String, in box: CGSize, largest: CGFloat = 40) -> CGFloat {
+        let text = Self.text(title)
+        let floor = (largest * 0.66).rounded()
+        var size = largest
+        while size > floor {
+            if fits(text, size: size, box: box) { return size }
+            size -= 1
+        }
+        return floor
+    }
+
+    private static func fits(_ text: String, size: CGFloat, box: CGSize) -> Bool {
+        guard box.width > 0, box.height > 0 else { return true }
+        let font = UIFont(name: "BrandonGrotesque-Bold", size: size) ?? .systemFont(ofSize: size, weight: .bold)
+        let attrs: [NSAttributedString.Key: Any] = [.font: font, .kern: size * tracking]
+        // Every word (a no-break space joins the last two) must fit on one line.
+        let words = text.components(separatedBy: " ")
+        for w in words where (w as NSString).size(withAttributes: attrs).width > box.width { return false }
+        let para = NSMutableParagraphStyle()
+        para.alignment = .center
+        var all = attrs
+        all[.paragraphStyle] = para
+        let rect = (text as NSString).boundingRect(with: CGSize(width: box.width, height: .greatestFiniteMagnitude),
+                                                    options: [.usesLineFragmentOrigin, .usesFontLeading],
+                                                    attributes: all, context: nil)
+        return rect.height <= box.height
     }
 }
 
@@ -149,18 +256,19 @@ struct TaskButtons: View {
             // Board 7C in the day color, Brandon caps everywhere (Emily, Dec 9 pm, "back to
             // the original"): Mark it done filled, then Save for later (outline, day-color
             // text) and the 15-min timer (16% tint, day-color text) side by side.
+            // Every button is navy; the day color lives on the card (Emily, Dec 12).
             Button("Mark it done") { finish() }
-                .buttonStyle(PrimaryButtonStyle(fill: color))
+                .buttonStyle(PrimaryButtonStyle(fill: Palette.brand))
             HStack(spacing: Metrics.buttonGap) {
                 if AppConfig.showSaveForLater {
                     Button(progress.isSaved(ref) ? "Saved" : "Save for later") { save() }
-                        .buttonStyle(OutlineButtonStyle(color: color))
+                        .buttonStyle(OutlineButtonStyle(color: Palette.brand))
                         .background(Color.white, in: RoundedRectangle(cornerRadius: Metrics.buttonRadius))
                 }
                 Button { showTimer = true } label: {
                     Label(AppConfig.showSaveForLater ? "15-min timer" : "Start 15-min timer", systemImage: "timer")
                 }
-                .buttonStyle(TintButtonStyle(color: color))   // light tint, day-color text (Emily, Dec 9 pm)
+                .buttonStyle(TintButtonStyle(color: Palette.brand, fill: Palette.navyTint))   // light navy (Emily, Dec 12)
             }
             .padding(.top, 4)
           } else {
@@ -270,7 +378,7 @@ struct UpgradeRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.trailing, 8)
             Button("Shop") { openURL(url) }
-                .buttonStyle(PillButtonStyle(fill: color))   // day color, white text (Emily, Dec 9 pm)
+                .buttonStyle(PillButtonStyle(fill: Palette.brand))   // navy, white text (Emily, Dec 12)
         }
         .padding(.horizontal, Metrics.margin)
         .padding(.vertical, 7)

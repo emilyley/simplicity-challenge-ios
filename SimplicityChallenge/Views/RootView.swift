@@ -16,18 +16,20 @@ struct RootView: View {
                 LaunchView(slow: !progress.data.hasOnboarded) { launchFinished = true }
             } else if !progress.data.hasOnboarded {
                 OnboardingView()
-            } else if !subscriptions.isSubscribed && progress.doneCount == 0 {
-                // Day 1 is free: a real task before any payment, no tabs yet.
-                FirstTaskView()
             } else {
+                // New members land on My Tasks with the free first task on top (screen 3c).
                 MainTabs()
             }
         }
         .animation(.easeInOut(duration: 0.3), value: subscriptions.isSubscribed)
         .animation(.easeInOut(duration: 0.3), value: progress.data.hasOnboarded)
         .animation(.easeInOut(duration: 0.3), value: launchFinished)
-        .fullScreenCover(isPresented: $router.showPaywall) {
+        .fullScreenCover(isPresented: $router.showPaywall, onDismiss: paywallClosed) {
             PaywallView()
+        }
+        // Right after the free week: the email ask, when people have just had a win (Dec 12).
+        .fullScreenCover(isPresented: $router.showEmail, onDismiss: emailClosed) {
+            EmailSignupView()
         }
         .task {
             Task.detached { await RemoteConfig.refresh() }
@@ -46,7 +48,21 @@ struct RootView: View {
             if phase == .active {
                 Task { await subscriptions.refresh() }
                 appBecameActive()
+            } else if phase == .background {
+                // Every open lands on My Tasks (Emily, Dec 12). The daily reminder and the
+                // widget still open Today: they set the tab after this.
+                router.tab = .myTasks
+                router.sheet = nil
             }
+        }
+        // Tapping the daily reminder opens Today.
+        .onReceive(NotificationCenter.default.publisher(for: .openToday)) { _ in
+            router.tab = .today
+            AppDelegate.openTodayNext = false
+        }
+        // A check-off from the widget or the Lock Screen timer.
+        .onReceive(NotificationCenter.default.publisher(for: .pendingDoneArrived)) { _ in
+            progress.mergePendingDone()
         }
         .onChange(of: reminderSignature) { _, _ in reschedule() }
         // Stickers are earned the moment a task is checked off.
@@ -63,6 +79,11 @@ struct RootView: View {
     /// Runs every time the app comes to the front.
     private func appBecameActive() {
         Task { await NewsSignup.sendPending() }
+        progress.mergePendingDone()
+        if AppDelegate.openTodayNext {
+            AppDelegate.openTodayNext = false
+            router.tab = .today
+        }
         WidgetBridge.update(library: library, progress: progress)
         guard progress.data.hasOnboarded else { return }
 
@@ -80,8 +101,26 @@ struct RootView: View {
         if showWelcome && subscriptions.isSubscribed && router.sheet == nil {
             router.tab = .today
             router.sheet = .welcomeBack
+        } else if subscriptions.isSubscribed && router.sheet == nil && !router.showEmail
+                    && progress.recapIsDue(library) {
+            // On the 1st: last month's recap slides up (screen 24).
+            router.sheet = .recap
         }
         reschedule()
+    }
+
+    /// After the free week screen: the email ask once, then home.
+    private func paywallClosed() {
+        if !progress.data.askedEmail {
+            router.showEmail = true
+        } else {
+            emailClosed()
+        }
+    }
+
+    /// Members go to My Tasks; "Not now" on the free week goes to Today (screen 5b).
+    private func emailClosed() {
+        router.tab = subscriptions.isSubscribed ? .myTasks : .today
     }
 
     private func reschedule() {
@@ -111,7 +150,8 @@ struct MainTabs: View {
             tab(.me) { MeView() }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            FlatTabBar(selection: $router.tab, todayColor: library.color(progress.todayRef))
+            FlatTabBar(selection: $router.tab, todayColor: library.color(progress.todayRef),
+                       day: Calendar.current.component(.day, from: progress.today))
         }
         .sheet(item: $router.sheet) { sheet in
             switch sheet {
@@ -126,6 +166,8 @@ struct MainTabs: View {
                 NavigationStack { ChallengeDetailView(challengeID: id) }
             case .challengeComplete(let id):
                 ChallengeCompleteSheet(challengeID: id)
+            case .recap:
+                MonthRecapSheet()
             }
         }
     }
@@ -155,15 +197,17 @@ struct FlagShape: Shape {
 }
 
 /// Flat, full-width tab bar. Inactive tabs gray; Today wears today's color; the others navy.
+/// The Today icon is a calendar page with today's date (Emily, Dec 12).
 struct FlatTabBar: View {
     @Binding var selection: AppTab
     let todayColor: Color
+    var day: Int = 1
 
     var body: some View {
         HStack(spacing: 0) {
-            item(.today, "Today") { FlagShape().frame(width: 18, height: 23.5) }
+            item(.today, "Today") { CalendarIcon(day: day).frame(width: 22, height: 23) }
             item(.myTasks, "My Tasks") { Image(systemName: "checkmark.circle.fill").font(.system(size: 22)) }
-            item(.challenges, "Bonus") { Image(systemName: "star.fill").font(.system(size: 22)) }
+            item(.challenges, "Bonuses") { Image(systemName: "star.fill").font(.system(size: 22)) }
             item(.me, "Me") { Image(systemName: "person.fill").font(.system(size: 21)) }
         }
         .padding(.top, 7)
@@ -190,6 +234,33 @@ struct FlatTabBar: View {
         .buttonStyle(.plain)
         .accessibilityLabel(title)
         .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+    }
+}
+
+/// A calendar page with today's date for the Today tab: two rings on top, the date in white.
+struct CalendarIcon: View {
+    let day: Int
+
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            ZStack(alignment: .top) {
+                RoundedRectangle(cornerRadius: w * 0.12)
+                    .frame(width: w * 0.84, height: h * 0.8)
+                    .offset(y: h * 0.12)
+                HStack(spacing: w * 0.3) {
+                    Capsule().frame(width: w * 0.1, height: h * 0.2)
+                    Capsule().frame(width: w * 0.1, height: h * 0.2)
+                }
+                Text("\(day)")
+                    .font(.system(size: h * 0.36, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+                    .offset(y: h * 0.36)
+            }
+            .frame(width: w, height: h)
+        }
+        .accessibilityHidden(true)
     }
 }
 

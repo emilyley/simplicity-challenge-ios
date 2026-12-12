@@ -30,9 +30,10 @@ struct ShareStorySheet: View {
             card
                 .frame(width: 252, height: 448)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .shadow(color: Palette.navy.opacity(0.45), radius: 17, y: 14)
+                .shadow(color: .black.opacity(0.3), radius: 17, y: 14)   // never a blue shadow
+            // Carolina under the navy card, so it isn't navy on navy (Emily, Dec 12).
             Button("Share to Instagram Stories") { Task { await shareToInstagram(card) } }
-                .buttonStyle(PrimaryButtonStyle())
+                .buttonStyle(PrimaryButtonStyle(fill: Palette.shareBlue))
                 .padding(.top, 6)
             Text(status ?? "We'll copy the App Store link, so you can add\na link sticker for friends.")
                 .font(Typeface.body(12.5))
@@ -216,5 +217,131 @@ struct StoryCard: View {
             .frame(width: geo.size.width, height: geo.size.height)
             .background(Palette.brand)
         }
+    }
+}
+
+// MARK: - Monthly recap (screen 24)
+
+/// On the 1st, last month's recap slides up: "January, simplified." with tasks done, the best
+/// run of days and stickers, sized for Instagram Stories (a small Wrapped, 12 times a year).
+struct MonthRecapSheet: View {
+    @Environment(ProgressStore.self) private var progress
+    @Environment(\.dismiss) private var dismiss
+    @State private var shareImage: UIImage?
+    @State private var showFallback = false
+
+    var body: some View {
+        let recap = progress.recap(for: progress.lastMonth)
+        let card = RecapCard(recap: recap)
+        VStack(spacing: 16) {
+            Eyebrow("Your " + recap.month.formatted(.dateTime.month(.wide)), color: Palette.gold)
+                .padding(.top, 30)
+            card
+                .frame(width: 252, height: 448)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .shadow(color: .black.opacity(0.3), radius: 17, y: 14)
+            Button("Share to Instagram Stories") { Task { await share(card) } }
+                .buttonStyle(PrimaryButtonStyle(fill: Palette.shareBlue))
+                .padding(.top, 6)
+            Button("Close") { dismiss() }
+                .buttonStyle(TextLinkStyle(minHeight: 36))
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Metrics.margin)
+        .presentationDragIndicator(.visible)
+        .onAppear { progress.markRecapShown() }
+        .sheet(isPresented: $showFallback) {
+            if let shareImage {
+                ShareLink(item: Image(uiImage: shareImage),
+                          message: Text("Join me on The Simplicity Challenge®: \(AppConfig.appStoreURL.absoluteString)"),
+                          preview: SharePreview("My month, simplified", image: Image(uiImage: shareImage))) {
+                    Text("Share")
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .padding(Metrics.margin)
+                .presentationDetents([.height(140)])
+            }
+        }
+    }
+
+    @MainActor
+    private func share(_ card: RecapCard) async {
+        let renderer = ImageRenderer(content: card.frame(width: 1080, height: 1920).environment(\.displayScale, 1))
+        renderer.proposedSize = ProposedViewSize(width: 1080, height: 1920)
+        renderer.scale = 1
+        renderer.isOpaque = true
+        guard let cg = renderer.cgImage else { return }
+        let image = UIImage(cgImage: cg, scale: 1, orientation: .up)
+        shareImage = image
+        if !AppConfig.facebookAppID.isEmpty, let png = image.pngData(),
+           let url = URL(string: "instagram-stories://share?source_application=\(AppConfig.facebookAppID)") {
+            UIPasteboard.general.setItems([["com.instagram.sharedSticker.backgroundImage": png]],
+                                          options: [.expirationDate: Date().addingTimeInterval(5 * 60)])
+            if await UIApplication.shared.open(url) {
+                dismiss()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { UIPasteboard.general.url = AppConfig.appStoreURL }
+                return
+            }
+        }
+        showFallback = true
+    }
+}
+
+/// The recap story card: navy, "January, simplified." in white Butler, three numbers in
+/// Brandon with gold labels, then "Join me on The Simplicity Challenge®" and @simplified.
+struct RecapCard: View {
+    let recap: ProgressStore.MonthRecap
+
+    var body: some View {
+        GeometryReader { geo in
+            let k = geo.size.width / 252
+            VStack(spacing: 0) {
+                IconCheck(size: 70 * k)
+                    .padding(.top, 72 * k)
+                Text(recap.month.formatted(.dateTime.month(.wide)) + ",\nsimplified.")
+                    .font(Typeface.display(30 * k))
+                    .lineSpacing(-1 * k)
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 16 * k)
+                HStack(spacing: 0) {
+                    stat("\(recap.tasks)", "Tasks", k)
+                    stat("\(recap.bestStreak)", "Best\nstreak", k)
+                    stat("\(recap.stickers)", "Stickers", k)
+                }
+                .padding(.horizontal, 18 * k)
+                .padding(.top, 22 * k)
+                (Text("Join me on\nThe Simplicity Challenge")
+                 + Text("®").font(Typeface.display(7 * k)).baselineOffset(6 * k))
+                    .font(Typeface.display(13.5 * k))
+                    .lineSpacing(2 * k)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Color(hex: 0xC9DFF0))
+                    .padding(.top, 22 * k)
+                Text("@simplified")
+                    .font(Typeface.body(9 * k))
+                    .foregroundStyle(Color(hex: 0x8FB3D3))
+                    .padding(.top, 8 * k)
+                Spacer(minLength: 0)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .background(Palette.brand)
+        }
+    }
+
+    private func stat(_ value: String, _ label: String, _ k: CGFloat) -> some View {
+        VStack(spacing: 5 * k) {
+            Text(value)
+                .font(.custom("BrandonGrotesque-Bold", size: 30 * k))
+                .foregroundStyle(.white)
+                .monospacedDigit()
+            Text(label.uppercased())
+                .font(.custom("BrandonGrotesque-Bold", size: 7.5 * k))
+                .tracking(1.2 * k)
+                .foregroundStyle(Palette.goldLight)
+                .multilineTextAlignment(.center)
+                .fixedSize()
+        }
+        .frame(maxWidth: .infinity)
     }
 }

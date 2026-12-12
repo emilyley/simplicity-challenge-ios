@@ -20,7 +20,7 @@ enum ReminderScheduler {
     static func openingTitle(_ challenge: Challenge) -> String { "\(challenge.name) opens today!" }
     static func openingBody(task: TaskItem, challenge: Challenge) -> String {
         // Titles end with their own punctuation now (Emily, Dec 9), so no period added here.
-        "Today: \(task.title.endingPunctuated) Start \(challenge.name) anytime in Bonus Challenges."
+        "Today: \(task.title.endingPunctuated) Start \(challenge.name) anytime in Bonuses."
     }
 
     private static func scheduleChallengeStarts(progress: ProgressStore, library: ContentLibrary) {
@@ -49,11 +49,35 @@ enum ReminderScheduler {
         }
     }
 
+    /// The heads-up 2 days before the free week ends (screen 25), if they left the switch on.
+    /// Plain and honest: what's been done, what it costs, how to cancel.
+    private static func scheduleTrialHeadsUp(progress: ProgressStore) {
+        let data = progress.data
+        guard data.trialReminderOn, let started = data.trialStarted else { return }
+        let cal = Calendar.current
+        let days = AppConfig.freeTrialDays
+        guard let headsUpDay = cal.date(byAdding: .day, value: days - 2, to: cal.startOfDay(for: started)),
+              let endDay = cal.date(byAdding: .day, value: days, to: cal.startOfDay(for: started)) else { return }
+        var comps = cal.dateComponents([.year, .month, .day], from: headsUpDay)
+        comps.hour = data.reminderHour
+        comps.minute = data.reminderMinute
+        guard let fire = cal.date(from: comps), fire > Date() else { return }
+        let n = data.done.count
+        let content = UNMutableNotificationContent()
+        content.title = "Your free week ends \(endDay.formatted(.dateTime.weekday(.wide)))"
+        content.body = "You've done \(n) \(n == 1 ? "task" : "tasks") so far. Keep going for \(AppConfig.fallbackAnnualPrice) a year, or cancel anytime in Settings."
+        content.sound = .default
+        UNUserNotificationCenter.current().add(UNNotificationRequest(
+            identifier: "trial-heads-up", content: content,
+            trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
+    }
+
     static func reschedule(progress: ProgressStore, library: ContentLibrary) {
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
 
         let data = progress.data
+        scheduleTrialHeadsUp(progress: progress)
         // Paused "until I'm ready": no reminders at all.
         if data.isPaused && data.pausedUntil == nil { return }
         guard data.remindersOn else {

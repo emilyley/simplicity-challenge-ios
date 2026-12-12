@@ -14,7 +14,7 @@ struct ChallengesView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Eyebrow("Want more?")
-                    Text("Bonus Challenges")
+                    Text("Bonus Rounds")
                         .font(Typeface.display(Metrics.pageTitle))
                         .foregroundStyle(Palette.navy)
                         .padding(.top, 6)
@@ -32,7 +32,7 @@ struct ChallengesView: View {
                     section("Start anytime", notStarted)
                     section("Completed", completed)
 
-                    Text("More challenges coming.")
+                    Text("More rounds coming.")
                         .font(Typeface.body(13))
                         .foregroundStyle(Palette.gray)
                         .frame(maxWidth: .infinity)

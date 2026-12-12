@@ -36,6 +36,7 @@ enum RootSheet: Identifiable, Hashable {
     case task(TaskRef)
     case challenge(String)
     case challengeComplete(String)
+    case recap
 
     var id: String {
         switch self {
@@ -44,6 +45,7 @@ enum RootSheet: Identifiable, Hashable {
         case .task(let r): "task-\(r.key)"
         case .challenge(let id): "challenge-\(id)"
         case .challengeComplete(let id): "complete-\(id)"
+        case .recap: "recap"
         }
     }
 }
@@ -51,9 +53,19 @@ enum RootSheet: Identifiable, Hashable {
 /// Which tab is showing and which big moment (sheet) is open.
 @Observable
 final class AppRouter {
-    var tab: AppTab = .today
+    /// Every open lands on My Tasks (Emily, Dec 12).
+    var tab: AppTab = .myTasks
     var sheet: RootSheet?
     var showPaywall = false
+    /// The email ask, right after the free week (screen 3b·2).
+    var showEmail = false
     /// Set to open a pack on the Challenges tab (from a sticker on Me).
     var openChallengeID: String?
+}
+
+extension Notification.Name {
+    /// The daily reminder was tapped: open Today.
+    static let openToday = Notification.Name("openToday")
+    /// The widget or the Lock Screen timer checked off a task while the app was in the back.
+    static let pendingDoneArrived = Notification.Name("pendingDoneArrived")
 }

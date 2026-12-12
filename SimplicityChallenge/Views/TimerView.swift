@@ -1,5 +1,8 @@
+import ActivityKit
+import AppIntents
 import SwiftUI
 import UIKit
+import WidgetKit
 
 /// Optional 15-minute timer (screen 9). "Done early!" marks the task done.
 struct TimerView: View {
@@ -71,7 +74,23 @@ struct TimerView: View {
             toggle()
             UIApplication.shared.isIdleTimerDisabled = true
         }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            TimerActivity.end()
+        }
+        // Pause or resume from the Lock Screen.
+        .onReceive(NotificationCenter.default.publisher(for: .timerStateChanged)) { _ in
+            Task { @MainActor in
+                guard let state = TimerActivity.current?.content.state else { return }
+                endDate = state.endDate
+                remaining = state.endDate.map { max(0, $0.timeIntervalSinceNow) } ?? state.remaining
+            }
+        }
+        // "Mark it done" from the Lock Screen.
+        .onReceive(NotificationCenter.default.publisher(for: .pendingDoneArrived)) { _ in
+            progress.mergePendingDone()
+            if progress.isDone(ref) { finish() }
+        }
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(250))
@@ -102,6 +121,9 @@ struct TimerView: View {
         } else if remaining > 0 {
             endDate = Date().addingTimeInterval(remaining)
         }
+        // The countdown on the Lock Screen and in the Dynamic Island follows along.
+        TimerActivity.show(title: library.task(ref).title, refKey: ref.key,
+                           state: .init(endDate: endDate, remaining: remaining))
     }
 
     private func tick() {
@@ -110,11 +132,100 @@ struct TimerView: View {
         if remaining == 0 {
             endDate = nil
             showTimesUp = true
+            TimerActivity.show(title: library.task(ref).title, refKey: ref.key,
+                               state: .init(endDate: nil, remaining: 0))
         }
     }
 
     private func finish() {
+        TimerActivity.end()
         dismiss()
         onDone()
     }
+}
+
+// MARK: - Live Activity (screen 23)
+
+/// The timer as a Live Activity. Keep in step with the widget's copy in SimplicityWidget.swift.
+struct TimerActivityAttributes: ActivityAttributes {
+    struct ContentState: Codable, Hashable {
+        /// Set while running; nil while paused.
+        var endDate: Date?
+        /// Seconds left when paused.
+        var remaining: Double
+    }
+    var title: String
+    var refKey: String
+}
+
+enum TimerActivity {
+    static var current: Activity<TimerActivityAttributes>? {
+        Activity<TimerActivityAttributes>.activities.first
+    }
+
+    /// Starts the Live Activity, or updates the one already showing.
+    static func show(title: String, refKey: String, state: TimerActivityAttributes.ContentState) {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        let content = ActivityContent(state: state, staleDate: nil)
+        if let activity = current, activity.attributes.refKey == refKey {
+            Task { await activity.update(content) }
+        } else {
+            end()
+            _ = try? Activity.request(attributes: TimerActivityAttributes(title: title, refKey: refKey),
+                                      content: content, pushType: nil)
+        }
+    }
+
+    static func end() {
+        for activity in Activity<TimerActivityAttributes>.activities {
+            Task { await activity.end(nil, dismissalPolicy: .immediate) }
+        }
+    }
+}
+
+/// Pause or resume from the Lock Screen (runs here, in the app).
+struct TimerPauseIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Pause or resume the timer"
+    static var isDiscoverable: Bool = false
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        for activity in Activity<TimerActivityAttributes>.activities {
+            let s = activity.content.state
+            let next: TimerActivityAttributes.ContentState = s.endDate != nil
+                ? .init(endDate: nil, remaining: max(0, s.endDate!.timeIntervalSinceNow))
+                : .init(endDate: Date().addingTimeInterval(s.remaining), remaining: s.remaining)
+            await activity.update(ActivityContent(state: next, staleDate: nil))
+        }
+        await MainActor.run { NotificationCenter.default.post(name: .timerStateChanged, object: nil) }
+        return .result()
+    }
+}
+
+/// Mark it done without unlocking (runs here, in the app).
+struct TimerDoneIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Mark it done"
+    static var isDiscoverable: Bool = false
+    @Parameter(title: "Task") var refKey: String
+    init() {}
+    init(refKey: String) { self.refKey = refKey }
+
+    func perform() async throws -> some IntentResult {
+        if let group = UserDefaults(suiteName: PendingDone.appGroup) {
+            var pending = group.dictionary(forKey: PendingDone.key) as? [String: Double] ?? [:]
+            pending[refKey] = Date().timeIntervalSince1970
+            group.set(pending, forKey: PendingDone.key)
+        }
+        for activity in Activity<TimerActivityAttributes>.activities {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
+        await MainActor.run { NotificationCenter.default.post(name: .pendingDoneArrived, object: nil) }
+        WidgetCenter.shared.reloadAllTimelines()
+        return .result()
+    }
+}
+
+extension Notification.Name {
+    /// The timer was paused or resumed from the Lock Screen.
+    static let timerStateChanged = Notification.Name("timerStateChanged")
 }

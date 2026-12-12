@@ -2,6 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- The 15-minute timer on the Lock Screen and in the Dynamic Island (screen 23). -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<!-- Merged with the Info.plist Xcode generates. Lets the app check for Instagram (Share to Stories). -->
 	<key>LSApplicationQueriesSchemes</key>
 	<array>

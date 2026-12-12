@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// First launch: Welcome (screen 2), an optional first name (for "Hi, Emily" on Me), an
-/// optional email for Simplified news, then the reminder time (screen 3).
+/// First launch (Emily, Dec 12): Welcome (screen 2), then the reminder time (screen 3), then
+/// My Tasks with the free first task on top. The email ask comes later, after the free week.
+/// The first name is set in Settings ("Hi, Emily" on Me).
 struct OnboardingView: View {
     @State private var step = 0
 
@@ -11,14 +12,8 @@ struct OnboardingView: View {
             case 0:
                 WelcomeStep { withAnimation(.easeInOut) { step = 1 } }
                     .transition(.move(edge: .leading))
-            case 1:
-                NameStep(back: { withAnimation(.easeInOut) { step = 0 } }) { withAnimation(.easeInOut) { step = 2 } }
-                    .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
-            case 2:
-                EmailStep(back: { withAnimation(.easeInOut) { step = 1 } }) { withAnimation(.easeInOut) { step = 3 } }
-                    .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
             default:
-                ReminderStep { withAnimation(.easeInOut) { step = 2 } }
+                ReminderStep { withAnimation(.easeInOut) { step = 0 } }
                     .transition(.move(edge: .trailing))
             }
         }
@@ -155,73 +150,97 @@ private struct NameStep: View {
     }
 }
 
-/// Optional email for Simplified news + launch perks (Emily, Dec 9). "Not now" is fine.
-private struct EmailStep: View {
-    var back: () -> Void
-    var next: () -> Void
+/// The email ask, right after the first task and the free week (screen 3b·2, Emily Dec 12):
+/// a navy envelope with a gold pineapple seal, "Let's be friends." Asked once.
+struct EmailSignupView: View {
+    @Environment(ProgressStore.self) private var progress
+    @Environment(\.dismiss) private var dismiss
     @State private var email = ""
     @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            VStack(spacing: 18) {
-                Eyebrow("Stay in the loop", color: Palette.gold)
-                Text("Get Simplified news & launch perks")
-                    .font(Typeface.display(Metrics.heroTitle))
-                    .foregroundStyle(Palette.navy)
-                    .multilineTextAlignment(.center)
-                Text("New products, sales and first dibs. Unsubscribe anytime.".noWidow)
-                    .font(Typeface.body(15))
-                    .foregroundStyle(Palette.inkSoft)
-                    .multilineTextAlignment(.center)
-            }
-            .padding(.horizontal, Metrics.margin)
-            .padding(.top, 42)
-            .padding(.bottom, 30)
-            .frame(maxWidth: .infinity)
-            .overlay(alignment: .topLeading) {
-                BackCircleButton(action: back).padding(.leading, Metrics.margin - 4).padding(.top, 2)
-            }
-            .background(Palette.sky.ignoresSafeArea(edges: .top))
-            .scallopedBottom(Palette.sky)
-
-            TextField("Email", text: $email)
-                .font(Typeface.display(24))
+        VStack(spacing: 14) {
+            Envelope()
+                .frame(width: 150, height: 104)
+                .padding(.top, 64)
+            Eyebrow("Optional, but fun", color: Palette.gold)
+                .padding(.top, 6)
+            Text("Let's be\u{00A0}friends.")
+                .font(Typeface.display(34))
                 .foregroundStyle(Palette.navy)
                 .multilineTextAlignment(.center)
+            Text("Be the first to hear about new planners, sales and product launches.".noWidow)
+                .font(Typeface.body(16))
+                .foregroundStyle(Palette.inkSoft)
+                .multilineTextAlignment(.center)
+            TextField("you@email.com", text: $email)
+                .font(Typeface.body(16))
+                .foregroundStyle(Palette.navy)
                 .textContentType(.emailAddress)
                 .keyboardType(.emailAddress)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .submitLabel(.continue)
+                .submitLabel(.done)
                 .focused($focused)
                 .onSubmit(save)
-                .padding(.vertical, 10)
-                .overlay(alignment: .bottom) { Rectangle().fill(Palette.carolina).frame(height: 1.5) }
-                .padding(.horizontal, Metrics.margin + 20)
-                .padding(.top, 50)
-
-            Spacer(minLength: 20)
-
-            VStack(spacing: Metrics.buttonGap) {
-                Button("Sign me up", action: save)
-                    .buttonStyle(PrimaryButtonStyle())
-                    .disabled(!NewsSignup.isValid(email))
-                    .opacity(NewsSignup.isValid(email) ? 1 : 0.5)
-                Button("Not now") { focused = false; next() }
-                    .buttonStyle(OutlineButtonStyle())
-            }
-            .padding(.horizontal, Metrics.margin)
-            .padding(.bottom, 24)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 15)
+                .background(.white)
+                .overlay(Rectangle().strokeBorder(Color(hex: 0xC9D3E0), lineWidth: 1.5))
+                .padding(.top, 10)
+            Spacer(minLength: 12)
+            Button("Count me in", action: save)
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(!NewsSignup.isValid(email))
+                .opacity(NewsSignup.isValid(email) ? 1 : 0.5)
+            Button("Not now") { finish() }
+                .buttonStyle(OutlineButtonStyle())
+            Text("Unsubscribe anytime.")
+                .font(Typeface.body(12))
+                .foregroundStyle(Palette.gray)
         }
+        .padding(.horizontal, Metrics.margin)
+        .padding(.bottom, 20)
         .background(Color.white)
+        .interactiveDismissDisabled()
     }
 
     private func save() {
         guard NewsSignup.isValid(email) else { return }
         NewsSignup.subscribe(email)
+        finish()
+    }
+
+    private func finish() {
         focused = false
-        next()
+        progress.update { $0.askedEmail = true }
+        dismiss()
+    }
+}
+
+/// A navy envelope with a lighter flap and a white seal holding the gold pineapple.
+private struct Envelope: View {
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            ZStack(alignment: .top) {
+                Rectangle().fill(Palette.brand)
+                Path { p in
+                    p.move(to: .zero)
+                    p.addLine(to: CGPoint(x: w / 2, y: h * 0.56))
+                    p.addLine(to: CGPoint(x: w, y: 0))
+                    p.closeSubpath()
+                }
+                .fill(Color(hex: 0x1D5A88))
+                Circle()
+                    .fill(.white)
+                    .frame(width: 38, height: 38)
+                    .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
+                    .overlay { Pineapple(height: 24) }
+                    .offset(y: h * 0.56 - 19)
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

@@ -36,6 +36,14 @@ struct ProgressData: Codable {
     var firstName: String?
     /// The year challenge packs were last reset (they reset on January 1).
     var packYear = 0
+    /// The email ask (screen 3b·2) has been shown once, after the free week (Dec 12).
+    var askedEmail = false
+    /// The free week started (from the paywall), for the "ends in 2 days" heads-up.
+    var trialStarted: Date?
+    /// "Remind me 2 days before my free week ends" (on by default, Dec 12).
+    var trialReminderOn = true
+    /// The last month whose recap card was shown, "2027-01" (screen 24).
+    var recapShown: String?
 
     init() {}
 
@@ -65,6 +73,10 @@ struct ProgressData: Codable {
         stickers = try c.decodeIfPresent([String].self, forKey: .stickers) ?? d.stickers
         firstName = try c.decodeIfPresent(String.self, forKey: .firstName)
         packYear = try c.decodeIfPresent(Int.self, forKey: .packYear) ?? d.packYear
+        askedEmail = try c.decodeIfPresent(Bool.self, forKey: .askedEmail) ?? d.askedEmail
+        trialStarted = try c.decodeIfPresent(Date.self, forKey: .trialStarted)
+        trialReminderOn = try c.decodeIfPresent(Bool.self, forKey: .trialReminderOn) ?? d.trialReminderOn
+        recapShown = try c.decodeIfPresent(String.self, forKey: .recapShown)
     }
 }
 
@@ -489,8 +501,83 @@ final class ProgressStore {
 
     func hasSticker(_ s: Sticker) -> Bool { data.stickers.contains(s.rawValue) }
 
+    // MARK: Widget and Lock Screen check-offs
+
+    /// Tasks checked off from the Home Screen widget or the Lock Screen timer land in the App
+    /// Group (the widget can't reach the app's own storage). Fold them in here.
+    func mergePendingDone() {
+        guard let group = UserDefaults(suiteName: PendingDone.appGroup),
+              let pending = group.dictionary(forKey: PendingDone.key) as? [String: Double],
+              !pending.isEmpty else { return }
+        group.removeObject(forKey: PendingDone.key)
+        let fresh = pending.filter { data.done[$0.key] == nil }
+        guard !fresh.isEmpty else { return }
+        if let last = fresh.max(by: { $0.value < $1.value }), let ref = Self.ref(from: last.key) {
+            recentlyFinished = ref
+        }
+        update { d in
+            for (key, when) in fresh {
+                d.done[key] = Date(timeIntervalSince1970: when)
+                d.saved[key] = nil
+            }
+        }
+    }
+
+    // MARK: Monthly recap (screen 24)
+
+    struct MonthRecap {
+        let month: Date        // first day of the month
+        let tasks: Int
+        let bestStreak: Int
+        let stickers: Int
+    }
+
+    /// Last month, for the recap card: tasks done, best run of days in a row, stickers earned.
+    func recap(for month: Date) -> MonthRecap {
+        let start = cal.date(from: cal.dateComponents([.year, .month], from: month)) ?? month
+        let end = cal.date(byAdding: .month, value: 1, to: start) ?? start
+        let doneDays = Set(data.done.values.filter { $0 >= start && $0 < end }.map { cal.startOfDay(for: $0) })
+        let tasks = data.done.values.filter { $0 >= start && $0 < end }.count
+        var best = 0, run = 0
+        var day = start
+        while day < end {
+            run = doneDays.contains(day) ? run + 1 : 0
+            best = max(best, run)
+            day = cal.date(byAdding: .day, value: 1, to: day) ?? end
+        }
+        return MonthRecap(month: start, tasks: tasks, bestStreak: best, stickers: data.stickers.count)
+    }
+
+    var lastMonth: Date {
+        cal.date(byAdding: .month, value: -1, to: today) ?? today
+    }
+
+    private func monthKey(_ date: Date) -> String {
+        let c = cal.dateComponents([.year, .month], from: date)
+        return String(format: "%04d-%02d", c.year ?? 0, c.month ?? 0)
+    }
+
+    /// On the first few days of a month, once, if they did at least one task last month.
+    func recapIsDue(_ library: ContentLibrary) -> Bool {
+        guard cal.component(.day, from: today) <= 3 else { return false }
+        let key = monthKey(lastMonth)
+        guard data.recapShown != key else { return false }
+        return recap(for: lastMonth).tasks > 0
+    }
+
+    func markRecapShown() {
+        let key = monthKey(lastMonth)
+        update { $0.recapShown = key }
+    }
+
     func resetAll() {
         update { d in d = ProgressData() }
         UserDefaults.standard.removeObject(forKey: NewsSignup.signedUpKey)   // setup shows the email step fresh
     }
+}
+
+/// Where the widget and the Lock Screen timer leave check-offs for the app (App Group).
+enum PendingDone {
+    static let appGroup = "group.com.emilyley.simplicitychallenge"
+    static let key = "pendingDone"
 }

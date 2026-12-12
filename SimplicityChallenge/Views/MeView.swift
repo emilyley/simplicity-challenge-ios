@@ -525,6 +525,10 @@ struct PreviewTools: View {
                     .buttonStyle(.plain)
                 Button { router.showPaywall = true } label: { SettingsRow(title: "Show free week", value: "›") }
                     .buttonStyle(.plain)
+                Button { router.showEmail = true } label: { SettingsRow(title: "Show email sign-up", value: "›") }
+                    .buttonStyle(.plain)
+                Button { router.sheet = .recap } label: { SettingsRow(title: "Show monthly recap", value: "›") }
+                    .buttonStyle(.plain)
                 if subscriptions.isPreviewMode {
                     Button { subscriptions.signOutOfPreview() } label: { SettingsRow(title: "End preview membership", value: "›") }
                         .buttonStyle(.plain)
@@ -539,7 +543,7 @@ struct PreviewTools: View {
                     UserDefaults.standard.removeObject(forKey: "today.later")
                     subscriptions.signOutOfPreview()
                     subscriptions.startReplay()
-                    router.tab = .today
+                    router.tab = .myTasks
                 } label: {
                     SettingsRow(title: "Start over", value: "First-time journey")
                 }

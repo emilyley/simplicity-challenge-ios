@@ -1,3 +1,4 @@
+import UserNotifications
 import Foundation
 import UIKit
 #if canImport(OneSignalFramework)
@@ -59,10 +60,28 @@ enum NewsPush {
 }
 
 /// Hands launch details to OneSignal (so a tapped news push opens the app correctly).
-final class AppDelegate: NSObject, UIApplicationDelegate {
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    /// Set when the daily reminder opened the app, in case the screen wasn't up yet.
+    @MainActor static var openTodayNext = false
+
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         NewsPush.start(launchOptions: launchOptions, optedIn: ProgressStore.savedNewsChoice())
+        if AppConfig.oneSignalAppID.isEmpty {
+            UNUserNotificationCenter.current().delegate = self
+        }
         return true
+    }
+
+    /// Every open lands on My Tasks, but tapping the daily reminder opens Today (Emily, Dec 12).
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                didReceive response: UNNotificationResponse) async {
+        let id = response.notification.request.identifier
+        if id.hasPrefix("daily-") || id.hasPrefix("challenge-") {
+            await MainActor.run {
+                AppDelegate.openTodayNext = true
+                NotificationCenter.default.post(name: .openToday, object: nil)
+            }
+        }
     }
 }

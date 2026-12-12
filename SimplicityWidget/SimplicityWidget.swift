@@ -1,15 +1,57 @@
+import ActivityKit
+import AppIntents
 import CoreText
 import SwiftUI
 import WidgetKit
 
 // Today's task on the Home Screen (small, medium) and Lock Screen (rectangular).
 // Approved board screens 19/19b (Emily, Dec 9). Data comes from the app through the
-// App Group (WidgetBridge in the app). A tap opens Today.
+// App Group (WidgetBridge in the app). A tap opens Today; a tap on the circle checks it off
+// (screen 22, Dec 12). Also the 15-minute timer on the Lock Screen (screen 23).
 
 @main
 struct SimplicityWidgets: WidgetBundle {
     var body: some Widget {
         TodayWidget()
+        TimerLiveActivity()
+    }
+}
+
+// MARK: - Check it off from the widget (screen 22)
+
+/// One tap on the circle marks today's task done, no need to open the app. The app folds it in
+/// next time it opens (the widget can't reach the app's own storage).
+struct CheckOffTodayIntent: AppIntent {
+    static var title: LocalizedStringResource = "Mark today's task done"
+    static var isDiscoverable: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        SharedDone.mark(SharedDone.todayKey())
+        WidgetCenter.shared.reloadAllTimelines()
+        return .result()
+    }
+}
+
+/// The App Group mailbox the app reads (ProgressStore.mergePendingDone).
+enum SharedDone {
+    static let appGroup = "group.com.emilyley.simplicitychallenge"
+
+    static func todayKey() -> String {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        return String(format: "d-%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+
+    static func mark(_ refKey: String) {
+        guard let group = UserDefaults(suiteName: appGroup) else { return }
+        var pending = group.dictionary(forKey: "pendingDone") as? [String: Double] ?? [:]
+        pending[refKey] = Date().timeIntervalSince1970
+        group.set(pending, forKey: "pendingDone")
+        // Flip the widget's own copy of the day right away.
+        guard refKey.hasPrefix("d-"), let data = group.data(forKey: "widgetSnapshot"),
+              var days = try? JSONDecoder().decode([StoredDay].self, from: data) else { return }
+        let date = String(refKey.dropFirst(2))
+        days = days.map { $0.date == date ? StoredDay(date: $0.date, title: $0.title, color: $0.color, done: true) : $0 }
+        if let out = try? JSONEncoder().encode(days) { group.set(out, forKey: "widgetSnapshot") }
     }
 }
 
@@ -35,7 +77,7 @@ struct DayEntry: TimelineEntry {
     let done: Bool
 }
 
-private struct StoredDay: Codable {
+struct StoredDay: Codable {
     let date: String
     let title: String
     let color: String
@@ -134,7 +176,7 @@ struct TodayWidgetView: View {
                         .tracking(2)
                         .foregroundStyle(Color(hex: "B8963E"))
                     Spacer(minLength: 0)
-                    if small || entry.done { checkCircle }
+                    if small || entry.done { tappableCircle }
                 }
                 if entry.done {
                     Text("Done!")
@@ -153,7 +195,7 @@ struct TodayWidgetView: View {
                     Spacer(minLength: 0)
                     if !small {
                         HStack(alignment: .center, spacing: 7) {
-                            checkCircle
+                            tappableCircle
                             Text("THE SIMPLICITY CHALLENGE")
                                 .font(WidgetFonts.brandon(8.5))
                                 .tracking(1.5)
@@ -172,6 +214,22 @@ struct TodayWidgetView: View {
             .padding(.bottom, 13)
         }
         .containerBackground(for: .widget) { entry.color.wash(0.10) }
+    }
+
+    /// The ring checks the task off in place (iOS 17 and later); a happy buzz is the system's.
+    @ViewBuilder private var tappableCircle: some View {
+        if entry.done {
+            checkCircle
+        } else {
+            Button(intent: CheckOffTodayIntent()) {
+                checkCircle
+                    .padding(6)          // a bigger target than the 18 pt ring
+                    .contentShape(Rectangle())
+                    .padding(-6)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Mark today's task done")
+        }
     }
 
     /// Empty ring to check off; filled day-color circle with a white check once done.
@@ -245,5 +303,171 @@ extension Color {
         UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a)
         let k = amount
         return Color(.sRGB, red: 1 - (1 - r) * k, green: 1 - (1 - g) * k, blue: 1 - (1 - b) * k, opacity: 1)
+    }
+}
+
+// MARK: - The 15-minute timer on the Lock Screen and in the Dynamic Island (screen 23)
+
+/// Same shape as the app's copy in TimerView.swift (the app starts and updates it).
+struct TimerActivityAttributes: ActivityAttributes {
+    struct ContentState: Codable, Hashable {
+        /// Set while running; nil while paused.
+        var endDate: Date?
+        /// Seconds left when paused.
+        var remaining: Double
+    }
+    var title: String
+    var refKey: String
+}
+
+/// Pause or resume from the Lock Screen. Runs in the app (a Live Activity intent).
+struct TimerPauseIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Pause or resume the timer"
+    static var isDiscoverable: Bool = false
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        for activity in Activity<TimerActivityAttributes>.activities {
+            let s = activity.content.state
+            let next: TimerActivityAttributes.ContentState = s.endDate != nil
+                ? .init(endDate: nil, remaining: max(0, s.endDate!.timeIntervalSinceNow))
+                : .init(endDate: Date().addingTimeInterval(s.remaining), remaining: s.remaining)
+            await activity.update(ActivityContent(state: next, staleDate: nil))
+            NotificationCenter.default.post(name: Notification.Name("timerStateChanged"), object: nil)
+        }
+        return .result()
+    }
+}
+
+/// Mark it done without unlocking. Runs in the app (a Live Activity intent).
+struct TimerDoneIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Mark it done"
+    static var isDiscoverable: Bool = false
+    @Parameter(title: "Task") var refKey: String
+    init() {}
+    init(refKey: String) { self.refKey = refKey }
+
+    func perform() async throws -> some IntentResult {
+        SharedDone.mark(refKey)
+        for activity in Activity<TimerActivityAttributes>.activities {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
+        NotificationCenter.default.post(name: Notification.Name("pendingDoneArrived"), object: nil)
+        WidgetCenter.shared.reloadAllTimelines()
+        return .result()
+    }
+}
+
+struct TimerLiveActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: TimerActivityAttributes.self) { context in
+            TimerLockScreenView(context: context)
+                .activityBackgroundTint(Color(hex: "14466C"))
+                .activitySystemActionForegroundColor(.white)
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Text("15-MIN TIMER")
+                        .font(WidgetFonts.brandon(10))
+                        .tracking(1.4)
+                        .foregroundStyle(Color(hex: "D9B860"))
+                        .padding(.leading, 6)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    TimerClock(state: context.state)
+                        .font(.system(size: 22, weight: .semibold).monospacedDigit())
+                        .padding(.trailing, 6)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(context.attributes.title)
+                            .font(.custom("HelveticaNeue", size: 15))
+                            .lineLimit(1)
+                        TimerButtons(context: context)
+                    }
+                    .padding(.horizontal, 6)
+                }
+            } compactLeading: {
+                Image(systemName: "timer").foregroundStyle(Color(hex: "D9B860"))
+            } compactTrailing: {
+                TimerClock(state: context.state)
+                    .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                    .frame(width: 44)
+            } minimal: {
+                Image(systemName: "timer").foregroundStyle(Color(hex: "D9B860"))
+            }
+        }
+    }
+}
+
+/// Counts down by itself while running; shows the time left while paused.
+struct TimerClock: View {
+    let state: TimerActivityAttributes.ContentState
+
+    var body: some View {
+        if let end = state.endDate, end > Date() {
+            Text(timerInterval: Date()...end, countsDown: true)
+                .multilineTextAlignment(.trailing)
+        } else {
+            let s = Int(state.remaining.rounded(.up))
+            Text(String(format: "%d:%02d", s / 60, s % 60))
+        }
+    }
+}
+
+struct TimerButtons: View {
+    let context: ActivityViewContext<TimerActivityAttributes>
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(intent: TimerPauseIntent()) {
+                Text(context.state.endDate == nil ? "RESUME" : "PAUSE")
+                    .font(WidgetFonts.brandon(11))
+                    .tracking(1.6)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 34)
+                    .background(RoundedRectangle(cornerRadius: 9).strokeBorder(.white.opacity(0.6), lineWidth: 1.5))
+            }
+            .buttonStyle(.plain)
+            Button(intent: TimerDoneIntent(refKey: context.attributes.refKey)) {
+                Text("MARK IT DONE")
+                    .font(WidgetFonts.brandon(11))
+                    .tracking(1.6)
+                    .foregroundStyle(Color(hex: "14466C"))
+                    .frame(maxWidth: .infinity, minHeight: 34)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 9))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+struct TimerLockScreenView: View {
+    let context: ActivityViewContext<TimerActivityAttributes>
+
+    init(context: ActivityViewContext<TimerActivityAttributes>) {
+        self.context = context
+        WidgetFonts.register()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("15-MINUTE TIMER")
+                    .font(WidgetFonts.brandon(11))
+                    .tracking(1.8)
+                    .foregroundStyle(Color(hex: "D9B860"))
+                Spacer()
+                TimerClock(state: context.state)
+                    .font(.system(size: 30, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(.white)
+            }
+            Text(context.attributes.title)
+                .font(.custom("HelveticaNeue", size: 16))
+                .foregroundStyle(.white)
+                .lineLimit(2)
+            TimerButtons(context: context)
+        }
+        .padding(16)
     }
 }

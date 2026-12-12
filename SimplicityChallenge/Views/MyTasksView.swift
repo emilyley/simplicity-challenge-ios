@@ -1,25 +1,25 @@
 import SwiftUI
 
-/// My Tasks (screen 10): two lists matching the two buttons. Saved for later = anything not
-/// done yet (saved, or a day that was skipped). Done = everything checked off. Oldest first,
-/// titles only, back to their first day; nothing ahead.
+/// My Tasks, home on every open (screens 3c and 10, Emily Dec 12): the week strip, today's task
+/// on top as a big card in the day color, a line that tomorrow unlocks at midnight, then
+/// Saved for later and Done in navy. On the very first open, three lines on how it works.
 struct MyTasksView: View {
     @Environment(ContentLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
+    @Environment(SubscriptionManager.self) private var subscriptions
     @Environment(AppRouter.self) private var router
 
     var body: some View {
         let open = openRefs
         let done = doneRefs
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Eyebrow("The Simplicity Challenge")
                         Spacer(minLength: 8)
                         if progress.data.streaksOn {
                             // "Start your streak" looks like a button, so it goes to Today (Dec 9).
-                            // No .disabled: it dimmed the pill (Emily, Dec 9: lighter than on Today).
                             Button { if progress.streak == 0 { router.tab = .today } } label: { StreakPill(days: progress.streak) }
                                 .buttonStyle(.plain)
                         }
@@ -29,11 +29,21 @@ struct MyTasksView: View {
                         .foregroundStyle(Palette.navy)
                 }
 
-                HStack(spacing: 10) {
-                    StatTile(value: done.count, label: "Done")
-                    StatTile(value: open.count, label: "Saved for later")
+                WeekStrip()
+
+                if let hero = heroRef {
+                    TodayHeroCard(ref: hero.ref, color: hero.color, eyebrow: hero.eyebrow, isDone: hero.done) {
+                        router.tab = .today
+                    }
+                    if !progress.data.isPaused {
+                        TomorrowLine()
+                    }
                 }
 
+                if open.isEmpty && done.isEmpty {
+                    HowItWorks()
+                        .padding(.top, 6)
+                }
                 if !open.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         Eyebrow("Saved for later")
@@ -41,6 +51,7 @@ struct MyTasksView: View {
                             TitleRow(ref: ref, done: false) { router.sheet = .task(ref) }
                         }
                     }
+                    .padding(.top, 6)
                 }
                 if !done.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
@@ -49,6 +60,7 @@ struct MyTasksView: View {
                             TitleRow(ref: ref, done: true) { router.sheet = .task(ref) }
                         }
                     }
+                    .padding(.top, 6)
                 }
             }
             .padding(.horizontal, Metrics.margin)
@@ -56,7 +68,20 @@ struct MyTasksView: View {
             .padding(.bottom, 32)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicators(.hidden)
         .background(Color.white)
+    }
+
+    /// The card on top: the free first task for new members, otherwise today's task.
+    private var heroRef: (ref: TaskRef, color: Color, eyebrow: String, done: Bool)? {
+        if progress.data.isPaused { return nil }
+        if !subscriptions.isSubscribed {
+            guard progress.doneCount == 0 else { return nil }
+            return (progress.firstTaskRef, Palette.firstTask, "Your first task is on us", false)
+        }
+        let ref = progress.todayRef
+        let eyebrow = "Today · " + progress.today.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        return (ref, library.color(ref), eyebrow, progress.isDone(ref))
     }
 
     /// Not done: saved tasks plus past days that were skipped, oldest first. Today's task
@@ -121,10 +146,10 @@ struct TitleRow: View {
             Button {
                 withAnimation { if done { progress.undo(ref) } else { progress.markDone(ref) } }
             } label: {
-                // Open circle or check, both in the task's own day color (Emily, Dec 9).
+                // Open circle or check in navy: the day color lives on the card (Emily, Dec 12).
                 Image(systemName: done ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 21, weight: done ? .regular : .light))
-                    .foregroundStyle(library.color(ref))
+                    .foregroundStyle(Palette.brand)
                     .padding(.leading, 4)
                     .frame(width: 40, height: 42, alignment: .leading)
                     .contentShape(Rectangle())
@@ -219,6 +244,152 @@ struct TaskRow: View {
         return switch ref {
         case .dated: String(format: "%02d", ref.date.map { Calendar.current.component(.day, from: $0) } ?? 0)
         case .challenge(_, let day): String(format: "%02d", day)
+        }
+    }
+}
+
+/// Today's task on My Tasks (screens 3c, 10): the full day color, white caps, a gold
+/// "New today" tag, "15 min · $0" and a navy "Let's do it" that opens Today.
+struct TodayHeroCard: View {
+    let ref: TaskRef
+    let color: Color
+    let eyebrow: String
+    var isDone = false
+    var open: () -> Void
+    @Environment(ContentLibrary.self) private var library
+    @State private var width: CGFloat = 330
+
+    var body: some View {
+        let task = library.task(ref)
+        let size = BoldTitle.fit(task.title, in: CGSize(width: width - 36, height: 104), largest: 30)
+        VStack(spacing: 0) {
+            Stripes(color: .white.opacity(0.55), line: TaskCard.stripeLine, gap: TaskCard.stripeLine).frame(height: 7)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    Text(eyebrow.uppercased())
+                        .font(.custom("BrandonGrotesque-Bold", size: 11))
+                        .tracking(11 * 0.22)
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Spacer(minLength: 0)
+                    Text(isDone ? "DONE" : "NEW TODAY")
+                        .font(.custom("BrandonGrotesque-Bold", size: 9.5))
+                        .tracking(9.5 * 0.16)
+                        .foregroundStyle(.white)
+                        .fixedSize()
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 7)
+                        .background(Palette.gold, in: RoundedRectangle(cornerRadius: Metrics.pillRadius))
+                }
+                Text(BoldTitle.text(task.title))
+                    .font(.custom("BrandonGrotesque-Bold", size: size))
+                    .tracking(size * BoldTitle.tracking)
+                    .foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 4)
+                Text("15 MIN · $0")
+                    .font(.custom("BrandonGrotesque-Bold", size: 10.5))
+                    .tracking(10.5 * 0.2)
+                    .foregroundStyle(.white.opacity(0.85))
+                Button(isDone ? "See it" : "Let's do it", action: open)
+                    .buttonStyle(PrimaryButtonStyle(fill: Palette.brand))
+                    .padding(.top, 6)
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 14)
+            .padding(.bottom, 18)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(color)
+        .overlay(alignment: .bottomTrailing) { Peel(card: color, color: .black) }
+        .stripeSnapped(line: TaskCard.stripeLine, gap: TaskCard.stripeLine)
+        .shadow(color: .black.opacity(0.22), radius: 13, y: 12)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: open)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Sunday to Saturday: navy dots with a check for days with a task done, a ring for today.
+struct WeekStrip: View {
+    @Environment(ProgressStore.self) private var progress
+
+    var body: some View {
+        let cal = Calendar.current
+        let today = progress.today
+        let weekday = cal.component(.weekday, from: today)   // 1 = Sunday
+        let sunday = cal.date(byAdding: .day, value: 1 - weekday, to: today) ?? today
+        let doneDays = Set(progress.data.done.values.map { cal.startOfDay(for: $0) })
+        let letters = ["S", "M", "T", "W", "T", "F", "S"]
+        HStack(spacing: 0) {
+            ForEach(0..<7, id: \.self) { i in
+                let day = cal.date(byAdding: .day, value: i, to: sunday) ?? today
+                let isToday = day == today
+                let done = doneDays.contains(day)
+                VStack(spacing: 7) {
+                    Text(letters[i])
+                        .font(.custom("BrandonGrotesque-Bold", size: 10))
+                        .tracking(1)
+                        .foregroundStyle(isToday ? Palette.brand : Palette.french)
+                    ZStack {
+                        if done {
+                            Circle().fill(Palette.brand)
+                            Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+                        } else {
+                            Circle().strokeBorder(isToday ? Palette.brand : Color(hex: 0xD5DCE6), lineWidth: isToday ? 2 : 1.5)
+                        }
+                    }
+                    .frame(width: 24, height: 24)
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(day.formatted(.dateTime.weekday(.wide)) + (done ? ", done" : ""))
+            }
+        }
+    }
+}
+
+/// "Tomorrow's task unlocks at midnight." in a quiet gray strip.
+struct TomorrowLine: View {
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "lock")
+                .font(.system(size: 14))
+            Text("Tomorrow's task unlocks at midnight.")
+                .font(Typeface.body(14))
+        }
+        .foregroundStyle(Palette.gray)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 13)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(hex: 0xF4F6F9))
+    }
+}
+
+/// First open only: three quiet lines on how it works (screen 3c).
+struct HowItWorks: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Eyebrow("How it works", color: Palette.french)
+            line(1, "A new task lands here every morning.")
+            line(2, "Each one takes 15 minutes or less.")
+            line(3, "None of them cost a thing.")
+        }
+    }
+
+    private func line(_ n: Int, _ text: String) -> some View {
+        HStack(spacing: 14) {
+            Text("\(n)")
+                .font(.custom("BrandonGrotesque-Bold", size: 12))
+                .foregroundStyle(.white)
+                .frame(width: 26, height: 26)
+                .background(Palette.brand, in: Circle())
+            Text(text)
+                .font(Typeface.body(15.5))
+                .foregroundStyle(Palette.navy)
         }
     }
 }

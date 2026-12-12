@@ -19,6 +19,9 @@ struct TodayView: View {
     private var content: some View {
         if progress.data.isPaused {
             Screen { PausedCard() }
+        } else if !subscriptions.isSubscribed && progress.doneCount == 0 {
+            // Day 1 is free: a real task before any payment (screen 4).
+            FirstTask()
         } else if !subscriptions.isSubscribed {
             Screen { LockedCard() }
         } else if let ref = progress.currentRef {
@@ -76,6 +79,21 @@ extension ContentLibrary {
         let l = label(ref)
         return challenge(forLabel: l) != nil ? l : "The Simplicity Challenge"
     }
+
+    /// Over the big caps title on the card: "Day 1 of 365", or "Holiday Prep · Day 4 of 10".
+    func cardLabel(_ ref: TaskRef) -> String {
+        switch ref {
+        case .dated:
+            let cal = Calendar.current
+            let date = ref.date ?? Date()
+            let n = cal.ordinality(of: .day, in: .year, for: date) ?? 1
+            let total = cal.range(of: .day, in: .year, for: date)?.count ?? 365
+            return "Day \(n) of \(total)"
+        case .challenge(let id, let day):
+            let c = challenge(id)
+            return "\(c?.name ?? "Bonus Round") · Day \(day) of \(c?.days.count ?? 10)"
+        }
+    }
 }
 
 /// The task layout shared by Today, the free first task, past days and challenge days:
@@ -95,14 +113,14 @@ struct TaskScreen<Top: View>: View {
     var body: some View {
         let task = library.task(ref)
         VStack(spacing: 0) {
-            // Approved spacing first; a long task gets a slightly tighter card (smaller title,
-            // closer steps) so it still fits with no scrolling. Scrolling is a last resort.
-            // The card hugs its content and the buttons sit right under it (Emily, Dec 9 pm).
+            // The full card first; a smaller iPhone gets a shorter card so nothing scrolls.
+            // Scrolling is a last resort (bigger iPhone text sizes).
             ViewThatFits(in: .vertical) {
-                column(task)
-                column(task, snug: true)
-                column(task, compact: true)
-                ScrollView { column(task, compact: true) }
+                column(task, cardHeight: 352)
+                column(task, cardHeight: 320)
+                column(task, cardHeight: 290)
+                column(task, cardHeight: 262)
+                ScrollView { column(task, cardHeight: 352) }
                     .scrollIndicators(.hidden)
             }
             .frame(maxHeight: .infinity, alignment: .top)
@@ -112,15 +130,16 @@ struct TaskScreen<Top: View>: View {
         }
     }
 
-    private func column(_ task: TaskItem, snug: Bool = false, compact: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+    private func column(_ task: TaskItem, cardHeight: CGFloat) -> some View {
+        let tight = cardHeight < 300
+        return VStack(alignment: .leading, spacing: 10) {
             top
-            TaskCard(task: task, color: color, compact: compact, snug: snug)
+            TaskCard(task: task, color: color, dayLabel: library.cardLabel(ref), height: cardHeight)
             TaskButtons(ref: ref, color: color, showSave: showSave, onSaveInstead: onSaveInstead, onDone: onDone)
-                .padding(.top, 8)
+                .padding(.top, 2)
         }
         .padding(.horizontal, Metrics.margin)
-        .padding(.top, compact ? max(12, topPadding - 14) : topPadding)
+        .padding(.top, tight ? max(12, topPadding - 14) : topPadding)
         .padding(.bottom, 14)
     }
 }
@@ -139,30 +158,26 @@ struct TodayTask: View {
     }
 }
 
-/// Day 1, before any payment (screen 4): Medium Pink, no tabs, no product strip.
-struct FirstTaskView: View {
+/// Day 1, before any payment (screen 4): the free first task in medium pink, on the Today tab.
+/// Mark it done (or Save for later) opens the free week.
+struct FirstTask: View {
     @Environment(ProgressStore.self) private var progress
     @Environment(AppRouter.self) private var router
 
     var body: some View {
         let ref = progress.firstTaskRef
-        VStack(spacing: 0) {
-            ScallopHeader(date: progress.today)
-            TaskScreen(ref: ref, color: Palette.firstTask, showSave: false, showUpgrade: false,
-                       onSaveInstead: {
-                           if !progress.isSaved(ref) { progress.toggleSaved(ref) }
-                           router.showPaywall = true
-                       },
-                       onDone: { router.showPaywall = true }) {
-                HStack {
-                    Eyebrow("Your first task is on us")
-                    Spacer(minLength: 8)
-                    StreakPill(days: 0)
-                }
+        TaskScreen(ref: ref, color: Palette.firstTask, showSave: false,
+                   onSaveInstead: {
+                       if !progress.isSaved(ref) { progress.toggleSaved(ref) }
+                       router.showPaywall = true
+                   },
+                   onDone: { router.showPaywall = true }) {
+            HStack {
+                Eyebrow("Your first task is on us")
+                Spacer(minLength: 8)
+                StreakPill(days: 0)
             }
-            .padding(.bottom, 10)
         }
-        .background(Color.white)
     }
 }
 
