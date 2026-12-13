@@ -98,7 +98,7 @@ enum AppConfig {
 
     /// From OneSignal (free): onesignal.com → your app → Settings → Keys & IDs → "OneSignal App ID".
     /// Leave "" to hide the "Simplified news" switch in Me.
-    static let oneSignalAppID = ""
+    static let oneSignalAppID = "ffd76852-a876-4d08-919d-478b4895d819"
 
     // MARK: Remote settings
 
