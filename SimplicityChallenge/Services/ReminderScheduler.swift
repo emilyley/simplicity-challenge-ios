@@ -9,6 +9,23 @@ enum ReminderScheduler {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
     }
 
+    /// iOS lists the app under Settings > Notifications only after it has asked once.
+    /// If reminders (or news) are on and iOS was never asked, ask now. Runs every time the app opens.
+    @MainActor
+    static func askIfNeverAsked(progress: ProgressStore) async {
+        let d = progress.data
+        guard d.hasOnboarded, d.remindersOn || d.newsOn else { return }
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        if settings.authorizationStatus == .notDetermined {
+            _ = await requestPermission()
+        }
+    }
+
+    /// True when iOS has notifications turned off for the app.
+    static func isDenied() async -> Bool {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
+    }
+
     /// The pack whose "join everyone" opening day this is (Spring Cleaning Mar 1, Summer Prep
     /// Jun 1, Back to School Aug 1, Holiday Prep Dec 1). Packs start anytime; this is just the
     /// day we invite everyone in. Comes from the pack's own start date, not the calendar.

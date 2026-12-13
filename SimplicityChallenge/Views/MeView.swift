@@ -297,7 +297,18 @@ struct SettingsView: View {
                 get: { progress.data.remindersOn },
                 set: { on in
                     progress.update { $0.remindersOn = on }
-                    if on { Task { _ = await ReminderScheduler.requestPermission() } }
+                    if on {
+                        Task {
+                            // If they said no to iOS before, the only way back is Settings.
+                            if await ReminderScheduler.isDenied() {
+                                if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                                    await UIApplication.shared.open(url)
+                                }
+                            } else {
+                                _ = await ReminderScheduler.requestPermission()
+                            }
+                        }
+                    }
                 }
             )) {
                 Text("Daily reminder").font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)

@@ -86,6 +86,7 @@ struct RootView: View {
         }
         WidgetBridge.update(library: library, progress: progress)
         guard progress.data.hasOnboarded else { return }
+        Task { await ReminderScheduler.askIfNeverAsked(progress: progress) }
 
         var showWelcome = progress.resumeIfPauseEnded()
         if let last = progress.data.lastOpened, !progress.data.isPaused,
