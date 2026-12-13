@@ -2,6 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Lets news pushes arrive and update while the app is closed (OneSignal). -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<!-- The 15-minute timer on the Lock Screen and in the Dynamic Island (screen 23). -->
 	<key>NSSupportsLiveActivities</key>
 	<true/>

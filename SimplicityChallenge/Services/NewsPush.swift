@@ -67,9 +67,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         NewsPush.start(launchOptions: launchOptions, optedIn: ProgressStore.savedNewsChoice())
-        if AppConfig.oneSignalAppID.isEmpty {
-            UNUserNotificationCenter.current().delegate = self
-        }
+        // OneSignal passes taps through to this delegate, so reminders still open Today.
+        UNUserNotificationCenter.current().delegate = self
         return true
     }
 
