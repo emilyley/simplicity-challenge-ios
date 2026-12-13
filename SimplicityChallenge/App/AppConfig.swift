@@ -110,8 +110,8 @@ enum AppConfig {
 
     /// Klaviyo PUBLIC site key (6 characters, Klaviyo → Settings → API keys) and the list id
     /// to add people to. Empty = the step still shows; emails wait on the phone until filled in.
-    static let klaviyoPublicKey = ""
-    static let klaviyoListID = ""
+    static let klaviyoPublicKey = "Kbmdgk"
+    static let klaviyoListID = "PKjkJP"
 
     // MARK: Shop tracking
 
