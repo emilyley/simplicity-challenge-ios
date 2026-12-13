@@ -402,7 +402,7 @@ struct UpgradeRow: View {
 /// Emily's book titles are always in italics where we recommend them (Emily, Dec 9).
 enum BookTitles {
     static let all = [
-        "Grace Not Perfection for Young Readers", "Grace Not Perfection", "A Simplified Life",
+        "Grace Not Perfection for Young Readers", "Grace Not Perfection Study Guide", "Grace Not Perfection", "A Simplified Life",
         "When Less Becomes More", "Growing Boldly", "The Simplified Cookbook",
         "You're Always Enough", "You’re Always Enough", "You'll Always Have a Friend",
         "You’ll Always Have a Friend", "Near in the Night", "Sure as the Sunrise",
