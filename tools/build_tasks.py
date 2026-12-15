@@ -107,6 +107,16 @@ def main():
         with open(path, newline="", encoding="utf-8") as f:
             return [task(r) for r in list(csv.reader(f))[1:] if len(r) > TASK and r[TASK].strip()]
     calendar = sorted(read(SRC), key=lambda t: (t["mo"], t["d"]))
+    # Hand-picked line counts for the big caps title (Emily, Dec 15 card review):
+    # "M-D": lines. Titles with "emergency contacts" always get 3.
+    lines_path = ROOT / "content" / "title-lines.json"
+    title_lines = json.loads(lines_path.read_text(encoding="utf-8")) if lines_path.exists() else {}
+    for t in calendar:
+        n = title_lines.get("%d-%d" % (t["mo"], t["d"]))
+        if n is None and "emergency contacts" in (t["t"] or "").lower():
+            n = 3
+        if n:
+            t["tl"] = n
     pack_rows = read(PACKS)
 
     challenges = []
