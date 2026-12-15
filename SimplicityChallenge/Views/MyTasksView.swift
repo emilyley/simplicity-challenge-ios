@@ -298,13 +298,13 @@ struct TodayHeroCard: View {
             }
             .padding(.horizontal, 18)
             .padding(.top, 14)
-            .padding(.bottom, 18)
+            .padding(.bottom, 30)   // the 22pt corner peel sits clear below the button (Dec 15)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(color)
         .overlay(alignment: .bottomTrailing) { Peel(card: color, color: .black) }
         .stripeSnapped(line: TaskCard.stripeLine, gap: TaskCard.stripeLine)
-        .shadow(color: .black.opacity(0.22), radius: 13, y: 12)
+        // No drop shadow: flat like a post-it, same as the Today card (Emily, Dec 15).
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .contentShape(Rectangle())
         .onTapGesture(perform: open)
@@ -352,7 +352,8 @@ struct WeekStrip: View {
     }
 }
 
-/// "Tomorrow's task unlocks at midnight." in a quiet gray strip.
+/// "Tomorrow's task unlocks at midnight." Soft gray words on white in a thin outlined box:
+/// no fill, no shadow, unassuming (Emily, Dec 15).
 struct TomorrowLine: View {
     var body: some View {
         HStack(spacing: 10) {
@@ -361,11 +362,12 @@ struct TomorrowLine: View {
             Text("Tomorrow's task unlocks at midnight.")
                 .font(Typeface.body(14))
         }
-        .foregroundStyle(Color(hex: 0x5A616B))   // 5.2:1 on the gray strip
+        .foregroundStyle(Palette.gray)   // soft gray, 5:1 on white
         .padding(.horizontal, 16)
         .padding(.vertical, 13)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(hex: 0xF4F6F9))
+        .background(Color.white)
+        .overlay(Rectangle().strokeBorder(Color(hex: 0xD5DCE6), lineWidth: 1))
     }
 }
 

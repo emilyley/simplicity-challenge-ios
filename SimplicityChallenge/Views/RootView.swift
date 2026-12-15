@@ -298,10 +298,11 @@ struct LaunchView: View {
             }
             .frame(width: 110, height: 110)
             .accessibilityHidden(true)
-            Text("A new task\nevery day, all year.")
+            Text("A new task every day, all year.")   // one line, as on the Screen Map (Emily, Dec 15)
                 .font(Typeface.display(26))
                 .foregroundStyle(Palette.navy)
-                .multilineTextAlignment(.center)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .padding(.top, 28)
             SimplifiedLogo(height: 36)  // smaller, under the line; no crest (Emily, Dec 9)
                 .padding(.top, 10)
