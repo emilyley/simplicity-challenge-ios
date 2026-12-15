@@ -452,7 +452,14 @@ struct TimerLockScreenView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .center, spacing: 8) {
+                // The app icon, so it's clear whose timer this is (Emily, Dec 15).
+                Image("AppMark")
+                    .resizable()
+                    .frame(width: 24, height: 24)
+                    .clipShape(RoundedRectangle(cornerRadius: 5.5, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                        .strokeBorder(.white.opacity(0.25), lineWidth: 0.5))
                 Text("15-MINUTE TIMER")
                     .font(WidgetFonts.brandon(11))
                     .tracking(1.8)
