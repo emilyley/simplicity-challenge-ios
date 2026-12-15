@@ -19,7 +19,7 @@ struct TaskCard: View {
     /// "Day 2 of 10" instead of the round's name (Emily, Dec 15).
     var bonus = false
     /// The round's hand-drawn sticker (from our sticker sheets), shown in place of the flag
-    /// when the round has one (Emily, Dec 15). Asset "RoundArt-<round id>".
+    /// when the round has one (Emily, Dec 15). Asset "RoundArt-<round id>-<day>": one sticker per task, each round from one sheet.
     var roundArt: String? = nil
     private var hasArt: Bool { roundArt.map { UIImage(named: $0) != nil } ?? false }
 
@@ -78,7 +78,7 @@ struct TaskCard: View {
                             Image(art)
                                 .resizable()
                                 .scaledToFit()
-                                .frame(height: 64)
+                                .frame(maxWidth: 84, maxHeight: 64)
                                 .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
                                 .accessibilityHidden(true)
                         } else if bonus {

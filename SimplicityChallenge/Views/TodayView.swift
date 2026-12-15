@@ -134,7 +134,7 @@ struct TaskScreen<Top: View>: View {
             top
             TaskCard(task: task, color: color, dayLabel: library.cardLabel(ref), height: cardHeight, grows: true,
                      bonus: { if case .challenge = ref { return true }; return false }(),
-                     roundArt: { if case .challenge(let id, _) = ref { return "RoundArt-\(id)" }; return nil }())
+                     roundArt: { if case .challenge(let id, let day) = ref { return "RoundArt-\(id)-\(day)" }; return nil }())
             TaskButtons(ref: ref, color: color, showSave: showSave, onSaveInstead: onSaveInstead, onDone: onDone)
             if showUpgrade, let upgrade = task.upgrade {
                 UpgradeRow(upgrade: upgrade, color: color)
