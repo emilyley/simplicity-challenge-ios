@@ -368,8 +368,8 @@ struct WeekStrip: View {
     }
 }
 
-/// "Tomorrow's task unlocks at midnight." Soft gray words on white in a thin outlined box:
-/// no fill, no shadow, unassuming (Emily, Dec 15).
+/// "Tomorrow's task unlocks at midnight." Soft gray words in a very light gray box:
+/// no outline, no shadow, unassuming (Emily, Dec 15).
 struct TomorrowLine: View {
     var body: some View {
         HStack(spacing: 10) {
@@ -382,8 +382,7 @@ struct TomorrowLine: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 13)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white)
-        .overlay(Rectangle().strokeBorder(Color(hex: 0xD5DCE6), lineWidth: 1))
+        .background(Color(hex: 0xF4F6F9))   // very light gray fill, no outline, no shadow (Emily, Dec 15)
     }
 }
 
