@@ -295,7 +295,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Simplicity;
+				INFOPLIST_KEY_CFBundleDisplayName = "Simplicity Challenge";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save your share card to Photos so you can post it to Instagram Stories.";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
@@ -329,7 +329,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Simplicity;
+				INFOPLIST_KEY_CFBundleDisplayName = "Simplicity Challenge";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save your share card to Photos so you can post it to Instagram Stories.";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
