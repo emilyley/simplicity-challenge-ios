@@ -227,7 +227,7 @@ struct ChallengeDetailView: View {
                          + (AppConfig.challengesOnlyOnTheirDates ? "One a day from \(progress.startText(challenge))." : "Any order, any pace."))
                         .font(Typeface.body(15))
                         .foregroundStyle(Palette.inkSoft)
-                        .padding(.top, 4)
+                        .padding(.top, 12)   // a little air under the title (Emily, Dec 15)
                         .padding(.bottom, 10)
                     ForEach(1...max(1, challenge.days.count), id: \.self) { day in
                         let ref = progress.ref(challenge, day: day)
