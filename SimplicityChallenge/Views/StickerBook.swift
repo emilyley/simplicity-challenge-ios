@@ -82,30 +82,29 @@ struct StickerView: View {
     var earned: Bool
     var size: CGFloat = 69
 
-    /// An old-school foil gold star, like the ones on straight-A homework (Emily, Dec 15:
-    /// "the sticker is the gold star"). Earned: metallic gold foil with a white die-cut edge.
-    /// Not yet: a pale gray star.
+    /// A round sticker in its rainbow color with a small metallic gold star in the middle,
+    /// like the gold stars on straight-A homework (Emily, Dec 15). Earned: color circle,
+    /// white die-cut ring, foil star with a thin white edge. Not yet: a pale gray circle
+    /// with a faint white star.
     var body: some View {
         ZStack {
+            Circle()
+                .fill(earned ? sticker.color : Color(hexString: "E6EAF0"))
+                .overlay(Circle().strokeBorder(.white, lineWidth: earned ? size * 0.05 : 0))
+            Image(systemName: "star.fill")
+                .font(.system(size: size * 0.5))
+                .foregroundStyle(earned ? .white : .white.opacity(0.75))
             if earned {
                 Image(systemName: "star.fill")
-                    .font(.system(size: size * 0.98))
-                    .foregroundStyle(.white)
-                Image(systemName: "star.fill")
-                    .font(.system(size: size * 0.86))
+                    .font(.system(size: size * 0.42))
                     .foregroundStyle(Self.foil)
                     .overlay {
-                        // A soft shine across the foil.
                         Image(systemName: "star.fill")
-                            .font(.system(size: size * 0.86))
+                            .font(.system(size: size * 0.42))
                             .foregroundStyle(LinearGradient(
-                                colors: [.white.opacity(0.55), .white.opacity(0), .white.opacity(0)],
+                                colors: [.white.opacity(0.6), .white.opacity(0), .white.opacity(0)],
                                 startPoint: .topLeading, endPoint: .center))
                     }
-            } else {
-                Image(systemName: "star.fill")
-                    .font(.system(size: size * 0.86))
-                    .foregroundStyle(Color(hexString: "E6EAF0"))
             }
         }
         .frame(width: size, height: size)
