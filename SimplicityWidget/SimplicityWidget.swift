@@ -158,62 +158,55 @@ struct TodayWidgetView: View {
         .containerBackground(for: .widget) { Color.clear }
     }
 
-    /// 10% day-color wash, solid day-color bar, our flag + gold TODAY, a Helvetica title.
-    /// Small: the check circle sits top right, level with the flag; nothing at the bottom.
-    /// Medium: circle bottom left with a dainty THE SIMPLICITY CHALLENGE (no ®), centered on
-    /// the circle by cap height. Done: same top row with a filled circle, then "Done!" and
-    /// "See you tomorrow.", all left-aligned (Emily, Dec 9).
+    /// A mini task card (Emily, Dec 15, slide 22): the full day color, the stripe ribbon on
+    /// top, TODAY in Figtree Bold caps, the title in big Figtree Bold caps with balanced
+    /// lines, 15 MIN · $0 at the bottom, and a white circle to tap. Done: a solid white
+    /// circle with a day-color check, DONE! and "See you tomorrow." in Figtree italic.
     private var homeScreen: some View {
-        let navy = Color(hex: "14466C")
         let small = family == .systemSmall
-        return VStack(alignment: .leading, spacing: 0) {
-            Rectangle().fill(entry.color).frame(height: 5)   // solid bar, no stripes (Emily, Dec 9)
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 5) {
-                    WidgetFlag().fill(entry.color).frame(width: 9, height: 12)
-                    Text("TODAY")
-                        .font(WidgetFonts.brandon(11))
-                        .tracking(2)
-                        .foregroundStyle(Color(hex: "B8963E"))
-                    Spacer(minLength: 0)
-                    if small || entry.done { tappableCircle }
-                }
-                if entry.done {
-                    Text("Done!")
-                        .font(.custom("HelveticaNeue", size: small ? 17 : 20))
-                        .foregroundStyle(navy)
-                    Text("See you tomorrow.")
-                        .font(.custom("HelveticaNeue", size: 13))
-                        .foregroundStyle(Color(hex: "5E6E82"))
-                    Spacer(minLength: 0)
-                } else {
-                    Text(entry.title)
-                        .font(.custom("HelveticaNeue", size: small ? 17 : 20))   // regular (Emily, Dec 9)
-                        .foregroundStyle(navy)
-                        .lineLimit(small ? 4 : 3)
-                        .minimumScaleFactor(0.75)
-                    Spacer(minLength: 0)
-                    if !small {
-                        HStack(alignment: .center, spacing: 7) {
-                            tappableCircle
-                            Text("THE SIMPLICITY CHALLENGE")
-                                .font(WidgetFonts.brandon(8.5))
-                                .tracking(1.5)
-                                .foregroundStyle(navy.opacity(0.6))
-                                // Center the CAPS (not the line box) on the circle.
-                                .alignmentGuide(VerticalAlignment.center) { d in
-                                    d[.firstTextBaseline] - WidgetFonts.brandonCapHeight(8.5) / 2
-                                }
-                        }
-                    }
-                }
+        return VStack(spacing: 0) {
+            HStack(alignment: .center) {
+                Text("TODAY")
+                    .font(WidgetFonts.figtree(10, "Figtree-Bold"))
+                    .tracking(2)
+                    .foregroundStyle(.white.opacity(0.9))
+                Spacer(minLength: 0)
+                tappableCircle
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(.horizontal, 15)
-            .padding(.top, 12)
-            .padding(.bottom, 13)
+            Spacer(minLength: 4)
+            if entry.done {
+                VStack(spacing: 5) {
+                    Text("DONE!")
+                        .font(WidgetFonts.figtree(small ? 20 : 22, "Figtree-Bold"))
+                        .tracking(0.9)
+                    Text("See you tomorrow.")
+                        .font(WidgetFonts.figtree(13, "Figtree-Italic"))
+                }
+                .foregroundStyle(.white)
+            } else {
+                Text(WidgetTitle.balanced(entry.title.uppercased()))
+                    .font(WidgetFonts.figtree(small ? 17 : 21, "Figtree-Bold"))
+                    .tracking(small ? 0.6 : 0.8)
+                    .lineSpacing(1)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.white)
+                    .lineLimit(small ? 4 : 3)
+                    .minimumScaleFactor(0.7)
+            }
+            Spacer(minLength: 4)
+            if !entry.done {
+                Text("15 MIN · $0")
+                    .font(WidgetFonts.figtree(10, "Figtree-Bold"))
+                    .tracking(2)
+                    .foregroundStyle(.white.opacity(0.9))
+            }
         }
-        .containerBackground(for: .widget) { entry.color.wash(0.10) }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, small ? 14 : 16)
+        .padding(.top, 18)
+        .padding(.bottom, 13)
+        .overlay(alignment: .top) { WidgetStripes().frame(height: 7) }
+        .containerBackground(for: .widget) { entry.color }
     }
 
     /// The ring checks the task off in place (iOS 17 and later); a happy buzz is the system's.
@@ -223,7 +216,7 @@ struct TodayWidgetView: View {
         } else {
             Button(intent: CheckOffTodayIntent()) {
                 checkCircle
-                    .padding(6)          // a bigger target than the 18 pt ring
+                    .padding(6)          // a bigger target than the ring
                     .contentShape(Rectangle())
                     .padding(-6)
             }
@@ -232,19 +225,67 @@ struct TodayWidgetView: View {
         }
     }
 
-    /// Empty ring to check off; filled day-color circle with a white check once done.
+    /// Open white ring to check off; solid white circle with a day-color check once done.
     private var checkCircle: some View {
         ZStack {
             if entry.done {
-                Circle().fill(entry.color)
+                Circle().fill(.white)
                 Image(systemName: "checkmark")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(entry.color)
             } else {
-                Circle().strokeBorder(entry.color, lineWidth: 1.6)
+                Circle().strokeBorder(.white, lineWidth: 1.6)
             }
         }
-        .frame(width: 18, height: 18)
+        .frame(width: 20, height: 20)
+    }
+}
+
+/// The card ribbon: white lines at 55%, every line and every gap the same width, snapped to
+/// whole device pixels so they stay equal on every iPhone.
+private struct WidgetStripes: View {
+    @Environment(\.displayScale) private var scale
+    var body: some View {
+        Canvas { ctx, size in
+            let line = max(2, (2 * scale).rounded()) / scale
+            var x: CGFloat = 0
+            while x < size.width {
+                ctx.fill(Path(CGRect(x: x, y: 0, width: line, height: size.height)),
+                         with: .color(.white.opacity(0.55)))
+                x += line * 2
+            }
+        }
+    }
+}
+
+/// Balanced title lines for the widget, the same idea as the app's cards: no lone word on a
+/// line if it can be helped, lines close in length, a 3-line title with the middle longest.
+enum WidgetTitle {
+    static func balanced(_ title: String) -> String {
+        let words = title.split(separator: " ").map(String.init)
+        guard words.count > 2 else { return words.count == 2 ? words.joined(separator: "\n") : title }
+        func len(_ w: ArraySlice<String>) -> Int { w.joined(separator: " ").count }
+        var best = title, bestCost = Int.max
+        // Two lines.
+        for i in 1..<words.count {
+            let a = len(words[0..<i]), b = len(words[i...])
+            let cost = abs(a - b) * 2
+            if cost < bestCost { bestCost = cost; best = words[0..<i].joined(separator: " ") + "\n" + words[i...].joined(separator: " ") }
+        }
+        // Three lines for five words or more: top and bottom shorter than the middle.
+        if words.count >= 5 {
+            for i in 1..<(words.count - 1) {
+                for j in (i + 1)..<words.count {
+                    let a = len(words[0..<i]), m = len(words[i..<j]), c = len(words[j...])
+                    let cost = max(a, m, c) - min(a, m, c) + (max(a, c) > m ? 6 : 0) - 4
+                    if cost < bestCost {
+                        bestCost = cost
+                        best = [words[0..<i], words[i..<j], words[j...]].map { $0.joined(separator: " ") }.joined(separator: "\n")
+                    }
+                }
+            }
+        }
+        return best
     }
 }
 
@@ -271,7 +312,7 @@ enum WidgetFonts {
         done = true
         // …/SimplicityChallenge.app/PlugIns/SimplicityWidget.appex -> …/SimplicityChallenge.app
         let app = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
-        for name in ["Butler-Light.otf", "BrandonGrotesque-Bold.otf"] {
+        for name in ["Butler-Light.otf", "BrandonGrotesque-Bold.otf", "Figtree_700Bold.ttf", "Figtree_400Regular_Italic.ttf"] {
             let url = app.appendingPathComponent(name)
             CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
         }
@@ -283,6 +324,12 @@ enum WidgetFonts {
 
     static func brandonCapHeight(_ size: CGFloat) -> CGFloat {
         (UIFont(name: "BrandonGrotesque-Bold", size: size) ?? .systemFont(ofSize: size, weight: .bold)).capHeight
+    }
+
+    /// Figtree by PostScript name ("Figtree-Bold", "Figtree-Italic"), system font as a fallback.
+    static func figtree(_ size: CGFloat, _ name: String) -> Font {
+        UIFont(name: name, size: size) != nil ? .custom(name, size: size)
+            : .system(size: size, weight: name.hasSuffix("Bold") ? .bold : .regular)
     }
 
     static func brandon(_ size: CGFloat) -> Font {
