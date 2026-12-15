@@ -39,6 +39,7 @@ struct TimerView: View {
                 // Butler means a page, Figtree caps mean a task).
                 BoldTitle.view(BoldTitle.layout(task, in: CGSize(width: 300, height: 90), largest: 21, stack: false),
                                color: Palette.navy)
+                    .multilineTextAlignment(.center)
                     .frame(maxWidth: 300)
                 ZStack {
                     Circle().stroke(Palette.brand.tint(0.10), lineWidth: 10)
