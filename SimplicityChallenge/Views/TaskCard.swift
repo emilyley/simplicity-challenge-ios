@@ -63,26 +63,26 @@ struct TaskCard: View {
             GeometryReader { g in
                 // Room above the centered title for the label (and flag), mirrored below.
                 let headroom: CGFloat = bonus ? 66 : 36
-                let titleBox = CGSize(width: g.size.width - 44, height: max(60, g.size.height - 2 * headroom))
+                let titleBox = CGSize(width: g.size.width - 44, height: max(60, g.size.height - headroom - 44))
                 let title = BoldTitle.layout(task, in: titleBox, largest: BoldTitle.cardLargest, stack: true)
-                // The title sits dead center on the card; the day label (and a round's flag)
-                // ride above it, so nothing feels low (Emily, Dec 15).
-                BoldTitle.view(title)
-                    .multilineTextAlignment(.center)
-                    .overlay(alignment: .top) {
-                        VStack(spacing: 12) {
-                            if bonus {
-                                Image(systemName: "bookmark.fill")
-                                    .font(.system(size: 19))
-                                    .foregroundStyle(.white.opacity(0.9))
-                                    .accessibilityLabel("Bonus round")
-                            }
-                            CardSmallCaps(text: dayLabel)
-                                .lineLimit(1)
+                // Label (and a round's flag) above the title, the group nudged up a little
+                // from true center: halfway between "all centered" and "title centered"
+                // (Emily, Dec 15).
+                VStack(spacing: 20) {
+                    VStack(spacing: 12) {
+                        if bonus {
+                            Image(systemName: "bookmark.fill")
+                                .font(.system(size: 19))
+                                .foregroundStyle(.white.opacity(0.9))
+                                .accessibilityLabel("Bonus round")
                         }
-                        .fixedSize()
-                        .alignmentGuide(.top) { d in d[.bottom] + 20 }
+                        CardSmallCaps(text: dayLabel)
+                            .lineLimit(1)
                     }
+                    BoldTitle.view(title)
+                        .multilineTextAlignment(.center)
+                }
+                .offset(y: bonus ? -16 : -8)
                 .padding(.horizontal, 22)
                 .frame(width: g.size.width, height: g.size.height)
             }
