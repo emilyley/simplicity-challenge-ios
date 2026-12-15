@@ -62,10 +62,10 @@ enum Sticker: String, CaseIterable, Identifiable {
         case .tasks10: return "Check off 10 tasks in all."
         case .pineappleDay:
             return earned ? "You did the fun task on National Pineapple Day, June 27."
-                          : "A secret sticker. It shows up on a fun day, so keep checking in."
+                          : "A secret gold star. It shows up on a fun day, so keep checking in."
         case .simplicityDay:
             return earned ? "You did the fun task on National Simplicity Day, July 12."
-                          : "A secret sticker. It shows up on a fun day, so keep checking in."
+                          : "A secret gold star. It shows up on a fun day, so keep checking in."
         case .wrapped: return "Coming December 31: your year, wrapped."
         case .holiday, .spring, .summer, .school: return "Finish all 10 days of \(label)."
         }
@@ -166,7 +166,7 @@ struct StickerGrid: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(sticker.isSecret && !earned ? "Secret sticker" : sticker.label)
+                .accessibilityLabel(sticker.isSecret && !earned ? "Secret gold star" : sticker.label)
                 .accessibilityValue(earned ? "Earned" : sticker.accessibilityHint)
                 .accessibilityAddTraits(.isButton)
             }

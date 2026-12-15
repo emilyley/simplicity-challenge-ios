@@ -177,7 +177,7 @@ struct EmailSignupView: View {
                 .font(Typeface.display(34))
                 .foregroundStyle(Palette.navy)
                 .multilineTextAlignment(.center)
-            Text("Be the first to hear about new planners, sales and product launches.".noWidow)
+            Text("Be the first to hear about new planners,\nsales and product launches.")   // break per Emily, Dec 15
                 .font(Typeface.body(16))
                 .foregroundStyle(Palette.inkSoft)
                 .multilineTextAlignment(.center)

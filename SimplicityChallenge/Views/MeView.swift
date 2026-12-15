@@ -27,7 +27,7 @@ struct MeView: View {
                     .foregroundStyle(Palette.inkSoft)
                     .padding(.top, 4)
 
-                Eyebrow("Your sticker book")
+                Eyebrow("Your gold stars")
                     .padding(.top, 26)
                     .padding(.bottom, 14)
                 StickerGrid(selected: selected) { sticker in
@@ -92,9 +92,9 @@ struct MeView: View {
     private var earnedLine: String {
         let n = Sticker.allCases.filter { progress.hasSticker($0) }.count
         switch n {
-        case 0: return "Your first sticker is one task away."
-        case 1: return "1 sticker earned. These are your gold stars."
-        default: return "\(n) stickers earned. These are your gold stars."
+        case 0: return "Your first gold star is one task away."
+        case 1: return "1 gold star earned. Keep going."
+        default: return "\(n) gold stars earned. Look at you go."
         }
     }
 }

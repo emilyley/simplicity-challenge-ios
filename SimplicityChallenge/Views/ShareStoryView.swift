@@ -312,10 +312,10 @@ struct RecapCard: View {
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .padding(.top, 16 * k)
-                HStack(spacing: 0) {
-                    stat("\(recap.tasks)", "Tasks", k)
+                HStack(alignment: .top, spacing: 0) {   // numbers line up; every label is two lines (Dec 15)
+                    stat("\(recap.tasks)", "Tasks\ndone", k)
                     stat("\(recap.bestStreak)", "Best\nstreak", k)
-                    stat("\(recap.stickers)", "Stickers", k)
+                    stat("\(recap.stickers)", "Gold stars\nearned", k)
                 }
                 .padding(.horizontal, 18 * k)
                 .padding(.top, 22 * k)
@@ -350,6 +350,6 @@ struct RecapCard: View {
                 .multilineTextAlignment(.center)
                 .fixedSize()
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .top)
     }
 }
