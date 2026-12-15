@@ -159,10 +159,23 @@ struct TitleRow: View {
 
             Button(action: action) {
                 HStack(spacing: 12) {
-                    Text(library.task(ref).title)
-                        .font(Typeface.body(15))
-                        .foregroundStyle(Palette.navy)
-                        .lineLimit(1)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(library.task(ref).title)
+                            .font(Typeface.body(15))
+                            .foregroundStyle(Palette.navy)
+                            .lineLimit(1)
+                        // A Bonus Round task says so: our flag and the round's name in its own
+                        // color, so it never reads as a past daily task (Emily, Dec 15).
+                        if case .challenge(let id, _) = ref, let round = library.challenge(id) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "bookmark.fill").font(.system(size: 9))
+                                Text("BONUS · \(round.name.uppercased())")
+                                    .font(Typeface.figtree(9.5, weight: .bold))
+                                    .tracking(1.2)
+                            }
+                            .foregroundStyle(round.color)
+                        }
+                    }
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 14, weight: .semibold))
