@@ -28,6 +28,14 @@ private struct WelcomeStep: View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
             SimplifiedLogo(white: true, height: 40)
+                // A very small ® at the top right of the wordmark (Emily, Dec 15).
+                .overlay(alignment: .topTrailing) {
+                    Text("®")
+                        .font(.system(size: 7, weight: .regular))
+                        .foregroundStyle(.white)
+                        .offset(x: 8, y: -1)
+                        .accessibilityHidden(true)
+                }
             GoldPill(text: "Viral on Instagram for 10 years")
                 .padding(.top, 28)
             ChallengeTitle(size: 44, color: .white)
