@@ -40,17 +40,19 @@ EXCLUDED_WORDS = ("printable", "prinable", "digital", "frame-tv", "tv-art", "tum
 
 # Pack colors (approved Dec 9): Spring Chartreuse, Summer Carolina, BTS Azure, Holiday Medium Pink.
 # Pack colors = the deepened day colors (Emily, Dec 9 pm).
+# Dec 15: their own colors, outside our palette, to feel fresh: Spring lilac, Summer
+# tangerine, Back to School chalkboard green, Holiday berry.
 # Order here is the order of the year. "start" = its season (for ordering and the
 # "best in" hint); packs can be started any day.
 CHALLENGES = [
     {"id": "spring", "name": "Spring Cleaning", "blurb": "closets and fresh air",
-     "color": "7EAF35", "tint": "F2F7EB", "ink": "7EAF35", "start": [3, 1]},
+     "color": "8A6FC0", "tint": "F3F1F9", "ink": "8A6FC0", "start": [3, 1]},
     {"id": "summer", "name": "Summer Prep", "blurb": "beach bags to the fridge",
-     "color": "3E9FD6", "tint": "ECF5FB", "ink": "3E9FD6", "start": [6, 1]},
+     "color": "D9621A", "tint": "FBEFE8", "ink": "D9621A", "start": [6, 1]},
     {"id": "school", "name": "Back to School", "blurb": "get the family ready",
-     "color": "1280BC", "tint": "E7F2F8", "ink": "1280BC", "start": [8, 1]},
+     "color": "2F6B55", "tint": "EAF0EE", "ink": "2F6B55", "start": [8, 1]},
     {"id": "holiday", "name": "Holiday Prep", "blurb": "simplify the season",
-     "color": "F077AD", "tint": "FEF1F7", "ink": "F077AD", "start": [12, 1]},
+     "color": "A4243B", "tint": "F6E9EB", "ink": "A4243B", "start": [12, 1]},
 ]
 
 # Column positions (A = 0).
