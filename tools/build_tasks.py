@@ -48,6 +48,7 @@ EXCLUDED_WORDS = ("printable", "prinable", "digital", "frame-tv", "tv-art", "tum
 # Summer tangerine, Back to School raspberry berry, Holiday evergreen. White text always.
 # Then Sherbet Stripe (Emily, Dec 15): each stripe deepened for white text, in page order:
 # blue, mint, lime, peach, bubblegum, and a warm sherbet crimson for Holiday (not purple).
+# Then (Emily, Dec 15): Holiday a pretty emerald, Summer a deep tangerine leaning pink.
 # Order here is the order of the year. "start" = its season (for ordering and the
 # "best in" hint); packs can be started any day.
 CHALLENGES = [
@@ -59,11 +60,11 @@ CHALLENGES = [
     {"id": "spring", "name": "Spring Cleaning", "blurb": "closets and fresh air",
      "color": "7FA14A", "tint": "F2F6ED", "ink": "7FA14A", "start": [3, 1]},
     {"id": "summer", "name": "Summer Prep", "blurb": "beach bags to the fridge",
-     "color": "E5795E", "tint": "FCF2EF", "ink": "E5795E", "start": [6, 1]},
+     "color": "E2683C", "tint": "FCF0EC", "ink": "E2683C", "start": [6, 1]},
     {"id": "school", "name": "Back to School", "blurb": "start the season organized",
      "color": "D9619F", "tint": "FBEFF5", "ink": "D9619F", "start": [8, 1]},
     {"id": "holiday", "name": "Holiday Prep", "blurb": "simplify the season",
-     "color": "C2455C", "tint": "F9ECEF", "ink": "C2455C", "start": [12, 1]},
+     "color": "1B7F5B", "tint": "E8F2EF", "ink": "1B7F5B", "start": [12, 1]},
 ]
 
 # Column positions (A = 0).
