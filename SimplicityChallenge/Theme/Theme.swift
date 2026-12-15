@@ -62,7 +62,8 @@ enum HappyStripe {
 /// Shown only on the task card and the Today tab (Emily, Dec 12). Every button is navy.
 /// Emily, Dec 9 pm: 11 colors. Light Pink is out; Carolina, Turquoise, Chartreuse, Yellow and
 /// Medium Pink are deepened so white button text reads. (Confetti and the launch ring keep the
-/// 12 official HappyStripe colors.)
+/// 12 official HappyStripe colors.) Dec 15: yellow is out of the day colors; it doesn't hold up as a
+/// full card. 10 colors now, chartreuse goes straight to medium pink.
 enum DayColor {
     static let hex: [UInt32] = [
         0x14466C,   // navy
@@ -72,7 +73,6 @@ enum DayColor {
         0x009CA7,   // teal
         0x2BB673,   // kelly
         0x7EAF35,   // chartreuse, deepened
-        0xD89B00,   // yellow: golden, closer to Simplified yellow (Emily, Dec 15; white title text about 2.4:1, her call)
         0xF077AD,   // medium pink, deepened
         0xEE4097,   // raspberry
         0xE91E76,   // fuchsia
