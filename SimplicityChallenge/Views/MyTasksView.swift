@@ -248,8 +248,10 @@ struct TaskRow: View {
     }
 }
 
-/// Today's task on My Tasks (screens 3c, 10): the full day color, white caps, a gold
-/// "New today" tag, "15 min · $0" and a navy "Let's do it" that opens Today.
+/// Today's task on My Tasks (screens 3c, 10; restyled Dec 15): the full day color, thin
+/// Figtree caps for the date and "15 min · $0", the title in Figtree Bold caps, and a white
+/// "Let's do it" with navy words (pops on every day color). Date, title, time and button sit an
+/// equal 16 pt apart; the gold "New today" tag doesn't push the title down.
 struct TodayHeroCard: View {
     let ref: TaskRef
     let color: Color
@@ -261,40 +263,32 @@ struct TodayHeroCard: View {
 
     var body: some View {
         let task = library.task(ref)
-        let title = BoldTitle.layout(task.title, in: CGSize(width: width - 36, height: 104), largest: BoldTitle.heroLargest)
-        let size = title.size
+        let title = BoldTitle.layout(task, in: CGSize(width: width - 36, height: 110),
+                                     largest: BoldTitle.heroLargest, stack: false)
         VStack(spacing: 0) {
             Stripes(color: .white.opacity(0.55), line: TaskCard.stripeLine, gap: TaskCard.stripeLine).frame(height: 7)
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 10) {
-                    Text(eyebrow.uppercased())
-                        .font(.custom("BrandonGrotesque-Bold", size: 14))
-                        .tracking(14 * 0.16)
-                        .foregroundStyle(.white)
+                    CardSmallCaps(text: eyebrow)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     Spacer(minLength: 0)
+                }
+                .frame(height: 11)
+                .overlay(alignment: .trailing) {
                     if !isDone {
-                    Text("NEW TODAY")
-                        .font(.custom("BrandonGrotesque-Bold", size: 9.5))
-                        .tracking(9.5 * 0.16)
-                        .foregroundStyle(.white)
-                        .fixedSize()
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 7)
-                        .background(Palette.goldInk, in: RoundedRectangle(cornerRadius: Metrics.pillRadius))
+                        Text("NEW TODAY")
+                            .font(.custom("BrandonGrotesque-Bold", size: 9.5))
+                            .tracking(9.5 * 0.16)
+                            .foregroundStyle(.white)
+                            .fixedSize()
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 7)
+                            .background(Palette.goldInk, in: RoundedRectangle(cornerRadius: Metrics.pillRadius))
                     }
                 }
-                Text(title.text)
-                    .font(.custom("BrandonGrotesque-Bold", size: size))
-                    .tracking(size * BoldTitle.tracking)
-                    .foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 4)
-                Text("15 MIN · $0")
-                    .font(.custom("BrandonGrotesque-Bold", size: 14))
-                    .tracking(14 * 0.18)
-                    .foregroundStyle(.white)
+                BoldTitle.view(title)
+                CardSmallCaps(text: "15 min · $0")
                 if isDone {
                     // Done: no button, just a quiet check so it reads as finished (Emily, Dec 15).
                     // The card still opens the task when tapped.
@@ -313,15 +307,13 @@ struct TodayHeroCard: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .overlay(RoundedRectangle(cornerRadius: Metrics.buttonRadius).strokeBorder(.white.opacity(0.6), lineWidth: 1.5))
-                    .padding(.top, 6)
                 } else {
                     Button("Let's do it", action: open)
-                        .buttonStyle(PrimaryButtonStyle(fill: Palette.brand))
-                        .padding(.top, 6)
+                        .buttonStyle(PrimaryButtonStyle(fill: .white, ink: Palette.brand))
                 }
             }
             .padding(.horizontal, 18)
-            .padding(.top, 14)
+            .padding(.top, 18)
             .padding(.bottom, 30)   // the 22pt corner peel sits clear below the button (Dec 15)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

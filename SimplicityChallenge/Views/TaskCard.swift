@@ -1,10 +1,11 @@
 import SwiftUI
 import UIKit
 
-/// The daily task card, "the card is the post" (Emily, Dec 12): built from the Instagram
-/// challenge posts. The front is the full day color with "Day 1 of 365" and the task in big
-/// Brandon caps; long titles shrink to fit (never below two-thirds size, never a widow, never a
-/// broken word). Tap to flip to the back: the steps and the note in regular type on a pale tint.
+/// The daily task card, "the card is the post" (Emily, Dec 12; restyled Dec 15 from the
+/// "All 366 Task Cards" review). Two slides like an Instagram carousel, both in the day color:
+/// the front has "Day 1 of 365" and the task in big Figtree Bold caps; swipe left for the steps
+/// (one short paragraph), a little white squiggle, and the note in Figtree italic. Two dots under
+/// the card show which slide is up. No "tap for steps" (it read as a button).
 struct TaskCard: View {
     let task: TaskItem
     let color: Color
@@ -13,44 +14,28 @@ struct TaskCard: View {
     var height: CGFloat = 352
 
     static let stripeLine: CGFloat = 3   // line = gap, 7 pt tall
-    @State private var showBack = false
+    @State private var page = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 9) {
-            ZStack {
-                front
-                    .rotation3DEffect(.degrees(reduceMotion ? 0 : (showBack ? 180 : 0)), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
-                    .opacity(showBack ? 0 : 1)
-                back
-                    .rotation3DEffect(.degrees(reduceMotion ? 0 : (showBack ? 0 : -180)), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
-                    .opacity(showBack ? 1 : 0)
+            TabView(selection: $page) {
+                front.tag(0)
+                back.tag(1)
             }
+            .tabViewStyle(.page(indexDisplayMode: .never))
             .frame(height: height)
             .stripeSnapped(line: Self.stripeLine, gap: Self.stripeLine)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                withAnimation(.easeInOut(duration: reduceMotion ? 0.2 : 0.45)) { showBack.toggle() }
-            }
-            .sensoryFeedback(.selection, trigger: showBack)
+            .sensoryFeedback(.selection, trigger: page)
 
-            // Says what the tap does, in full-strength navy (was two dots, read as a swipe).
-            HStack(spacing: 6) {
-                Image(systemName: "hand.tap")
-                    .font(.system(size: 13, weight: .semibold))
-                Text(showBack ? "TAP TO FLIP BACK" : "TAP FOR STEPS")
-                    .font(.custom("BrandonGrotesque-Bold", size: 11.5))
-                    .tracking(11.5 * 0.18)
-            }
-            .foregroundStyle(Palette.brand)
-            .frame(maxWidth: .infinity)
-            .accessibilityHidden(true)
+            CarouselDots(count: 2, current: page)
         }
-        .onChange(of: task) { _, _ in showBack = false }
+        .onChange(of: task) { _, _ in page = 0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
-        .accessibilityHint(showBack ? "Double-tap to flip back." : "Double-tap to flip the card.")
+        .accessibilityHint(page == 0 ? "Swipe left or double-tap for the steps." : "Double-tap to go back.")
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction { withAnimation { page = page == 0 ? 1 : 0 } }
     }
 
     // MARK: Front
@@ -59,73 +44,68 @@ struct TaskCard: View {
         VStack(spacing: 0) {
             Stripes(color: .white.opacity(0.55), line: Self.stripeLine, gap: Self.stripeLine).frame(height: 7)
             GeometryReader { g in
-                let titleBox = CGSize(width: g.size.width - 44, height: max(60, g.size.height - 70))
-                let title = BoldTitle.layout(task.title, in: titleBox)
-                let size = title.size
-                VStack(spacing: 12) {
-                    Text(dayLabel.uppercased())
-                        .font(.custom("BrandonGrotesque-Bold", size: 15))   // large-text size
-                        .tracking(15 * 0.14)
-                        .foregroundStyle(.white)
+                let titleBox = CGSize(width: g.size.width - 44, height: max(60, g.size.height - 80))
+                let title = BoldTitle.layout(task, in: titleBox, largest: BoldTitle.cardLargest, stack: true)
+                VStack(spacing: 20) {
+                    CardSmallCaps(text: dayLabel)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    Text(title.text)
-                        .font(.custom("BrandonGrotesque-Bold", size: size))
-                        .tracking(size * BoldTitle.tracking)
+                    BoldTitle.view(title)
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(.white)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, 22)
                 .frame(width: g.size.width, height: g.size.height)
             }
-            Text("15 MIN · $0")
-                .font(.custom("BrandonGrotesque-Bold", size: 14))
-                .tracking(14 * 0.18)
-                .foregroundStyle(.white)
-                .padding(.bottom, 18)
+            CardSmallCaps(text: "15 min · $0")
+                .padding(.bottom, 20)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(color)
         .overlay(alignment: .bottomTrailing) { Peel(card: color, color: .black) }
+        .contentShape(Rectangle())
+        .onTapGesture { withAnimation(.easeInOut(duration: 0.3)) { page = 1 } }
     }
 
     // MARK: Back
 
     private var back: some View {
-        let tint = color.tint(0.10)
-        return VStack(spacing: 0) {
-            Stripes(color: Palette.brand, line: Self.stripeLine, gap: Self.stripeLine).frame(height: 7)
+        VStack(spacing: 0) {
+            Stripes(color: .white.opacity(0.55), line: Self.stripeLine, gap: Self.stripeLine).frame(height: 7)
             ViewThatFits(in: .vertical) {
-                backBody(step: 19, noteSize: 16.5, gap: 20)
-                backBody(step: 17, noteSize: 15.5, gap: 16)
-                backBody(step: 15.5, noteSize: 14.5, gap: 12)
-                ScrollView { backBody(step: 15.5, noteSize: 14.5, gap: 12) }.scrollIndicators(.hidden)
+                backBody(step: 17, noteSize: 15.5, gap: 20)
+                backBody(step: 16, noteSize: 14.5, gap: 16)
+                backBody(step: 15, noteSize: 13.5, gap: 12)
+                ScrollView { backBody(step: 15, noteSize: 13.5, gap: 12) }.scrollIndicators(.hidden)
             }
             .frame(maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(tint)
-        .overlay(alignment: .bottomTrailing) { Peel(card: tint, color: color) }
+        .background(color)
+        .overlay(alignment: .bottomTrailing) { Peel(card: color, color: .black) }
+        .contentShape(Rectangle())
+        .onTapGesture { withAnimation(.easeInOut(duration: 0.3)) { page = 0 } }
     }
 
+    /// The steps run together as one short paragraph with even line spacing, then the squiggle
+    /// with the same space above and below it, then the note (Emily, Dec 15).
     private func backBody(step: CGFloat, noteSize: CGFloat, gap: CGFloat) -> some View {
         VStack(spacing: gap) {
-            VStack(spacing: 6) {
-                ForEach(Array(task.steps.enumerated()), id: \.offset) { _, line in
-                    Text(line.noWidow)
-                        .font(.custom("HelveticaNeue-Light", size: step, relativeTo: .body))
-                        .lineSpacing(2)
-                }
-            }
+            Text(task.steps.joined(separator: " ").noWidow)
+                .font(.custom("HelveticaNeue", size: step, relativeTo: .body))
+                .lineSpacing(step * 0.22)
             if let note = task.permission, !note.isEmpty {
+                Squiggle()
+                    .stroke(.white.opacity(0.8), style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
+                    .frame(width: 44, height: 6)
+                    .accessibilityHidden(true)
                 Text(note.oneLine.noWidow)
-                    .font(.custom("Georgia-Italic", size: noteSize, relativeTo: .body))
-                    .lineSpacing(3)
+                    .font(Typeface.figtree(noteSize, weight: .italic))
+                    .lineSpacing(noteSize * 0.25)
+                    .opacity(0.9)
             }
         }
         .multilineTextAlignment(.center)
-        .foregroundStyle(Palette.brand)
+        .foregroundStyle(.white)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 26)
         .padding(.vertical, 22)
@@ -134,7 +114,7 @@ struct TaskCard: View {
 
     private var accessibilityText: String {
         var parts = ["\(dayLabel).", task.title]
-        if showBack || UIAccessibility.isVoiceOverRunning {
+        if page == 1 || UIAccessibility.isVoiceOverRunning {
             parts += task.steps
             if let note = task.permission, !note.isEmpty { parts.append(note.oneLine) }
         }
@@ -142,67 +122,173 @@ struct TaskCard: View {
     }
 }
 
-/// Sizing for the big caps titles (task card, My Tasks card). Shrinks a title until every word
-/// fits the width and the whole title fits the box, from 40 pt down to two-thirds (Emily, Dec 12).
-/// The big caps title on the bold card and the My Tasks card.
-/// Line breaks are chosen here, not by the system (Emily, Dec 15): lines as even as possible
-/// and never one word stranded on a first or middle line. One word alone on the last line is
-/// fine at this size. Three-word titles stack one word per line, like the Instagram posts.
-/// The type starts a little smaller than before and may step down a size or two when that
-/// gives evener lines. Same rule as the "All 366 Task Cards" review page.
+/// Small thin caps on the cards: "Day 1 of 365", "Today · Fri, Jan 1", "15 min · $0".
+/// Figtree Light, 11 pt, widely spaced, white at 90% (Emily, Dec 15).
+struct CardSmallCaps: View {
+    let text: String
+    var body: some View {
+        Text(text.uppercased())
+            .font(Typeface.figtree(11, weight: .light, relativeTo: .caption))
+            .tracking(11 * 0.22)
+            .foregroundStyle(.white.opacity(0.9))
+    }
+}
+
+/// Two dots under the card, like an Instagram carousel: navy for the slide that's up.
+struct CarouselDots: View {
+    let count: Int
+    let current: Int
+    var body: some View {
+        HStack(spacing: 7) {
+            ForEach(0..<count, id: \.self) { i in
+                Circle()
+                    .fill(i == current ? Palette.brand : Color(hex: 0xC9D3E0))
+                    .frame(width: 7, height: 7)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .animation(.easeOut(duration: 0.2), value: current)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The little hand-drawn squiggle between the steps and the note: shallow, even waves.
+struct Squiggle: Shape {
+    var waves = 8
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let w = r.width / CGFloat(waves)
+        let mid = r.midY, amp = r.height * 0.45
+        p.move(to: CGPoint(x: r.minX, y: mid))
+        for i in 0..<waves {
+            let x0 = r.minX + CGFloat(i) * w
+            let up = i % 2 == 0
+            p.addCurve(to: CGPoint(x: x0 + w, y: mid),
+                       control1: CGPoint(x: x0 + w * 0.33, y: up ? mid - amp : mid + amp),
+                       control2: CGPoint(x: x0 + w * 0.67, y: up ? mid - amp : mid + amp))
+        }
+        return p
+    }
+}
+
+/// The big caps title on the bold card and the My Tasks card (Emily, Dec 15 card review).
+/// Figtree Bold with a little extra line space. Line breaks are chosen here, not by the system:
+///  - three-word titles stack one word per line ("Tackle / your / t-shirts."), card only;
+///  - four words go two over two; five or more go on three lines;
+///  - two very uneven lines, or a line that runs nearly edge to edge, become three lines;
+///  - on three lines the middle line is the longest;
+///  - never one word alone on a first or middle line, never a line starting with "a" or "or";
+///  - hand picks from the content (exact lines, or a line count) always win.
+/// Type stays as big as it can; it steps down only when nothing else fits.
+/// Same rules as the "All 366 Task Cards" review page.
 enum BoldTitle {
     static let tracking: CGFloat = 0.04
-    /// Largest size on the bold Today card (was 40).
-    static let cardLargest: CGFloat = 34
-    /// Largest size on the My Tasks card (was 30).
-    static let heroLargest: CGFloat = 26
+    /// Largest size on the bold card (Figtree Bold, 80% of the old 34).
+    static let cardLargest: CGFloat = 27
+    /// Largest size on the My Tasks card.
+    static let heroLargest: CGFloat = 21
+    static let font = "Figtree-Bold"
 
-    struct Layout { let text: String; let size: CGFloat }
+    struct Layout { let lines: [String]; let size: CGFloat }
 
-    /// The title in caps with its line breaks, and the size that fits the box.
-    static func layout(_ title: String, in box: CGSize, largest: CGFloat = cardLargest) -> Layout {
-        let words = title.trimmingCharacters(in: .whitespacesAndNewlines)
-            .uppercased()
-            .replacingOccurrences(of: "-", with: "-\u{2060}")   // hyphenated words stay whole
-            .components(separatedBy: " ").filter { !$0.isEmpty }
+    static func extraLineSpace(_ size: CGFloat) -> CGFloat { size * 0.08 }
+
+    /// The title as a Text, one line per line, with the extra line space.
+    static func view(_ l: Layout) -> some View {
+        Text(l.lines.joined(separator: "\n"))
+            .font(.custom(font, size: l.size))
+            .tracking(l.size * tracking)
+            .lineSpacing(extraLineSpace(l.size))
+            .foregroundStyle(.white)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    static func layout(_ task: TaskItem, in box: CGSize, largest: CGFloat, stack: Bool) -> Layout {
+        let words = caps(task.title).components(separatedBy: " ").filter { !$0.isEmpty }
         let floor = (largest * 0.66).rounded()
-        var best: (lines: [String], size: CGFloat, score: CGFloat)?
+        if stack, let exact = task.titleBreaks, !exact.isEmpty {
+            let lines = exact.map(caps)
+            var size = largest
+            while size > floor {
+                let a = attrs(size)
+                if lines.allSatisfy({ width($0, a) <= box.width }) && fits(lines.count, size, box) { break }
+                size -= 1
+            }
+            return Layout(lines: lines, size: size)
+        }
+        var force: Int? = stack ? task.titleLines : nil
+        let handPicked = force != nil
+        if stack, force == nil, words.count > 4 { force = 3 }
+        var best = search(words, box: box, largest: largest, stack: stack, force: force)
+        if !handPicked, force == 3, best == nil || best!.size < largest * 0.9 {
+            if let free = search(words, box: box, largest: largest, stack: stack, force: nil),
+               best == nil || free.size > best!.size { best = free }
+        }
+        return best ?? Layout(lines: [words.joined(separator: " ")], size: floor)
+    }
+
+    private static func search(_ words: [String], box: CGSize, largest: CGFloat, stack: Bool, force: Int?) -> Layout? {
+        let floor = (largest * 0.66).rounded()
+        var best: (layout: Layout, score: CGFloat)?
         var size = largest
         while size >= floor {
             let a = attrs(size)
-            var result: (lines: [String], cost: CGFloat)?
-            if words.count == 3, words.allSatisfy({ width($0, a) <= box.width }) {
-                result = (words, 0)
+            var r: (lines: [String], cost: CGFloat)?
+            if let force {
+                r = breakLines(words, attrs: a, width: box.width, force: force)
+            } else if stack, words.count == 3, words.allSatisfy({ width($0, a) <= box.width }) {
+                r = (words, 0)
+            } else if words.count == 4 {
+                let l1 = words[0..<2].joined(separator: " "), l2 = words[2...].joined(separator: " ")
+                let w1 = width(l1, a), w2 = width(l2, a)
+                if w1 <= box.width && w2 <= box.width {
+                    let s = (max(w1, w2) - min(w1, w2)) / box.width
+                    r = ([l1, l2], s * s)
+                }
             } else {
-                result = breakLines(words, attrs: a, width: box.width)
+                r = breakLines(words, attrs: a, width: box.width, force: nil)
             }
-            if let r = result, CGFloat(r.lines.count) * lineHeight(size) <= box.height || box.height <= 0 {
-                let score = r.cost + 0.25 * CGFloat(max(0, r.lines.count - 2)) + 2 * (largest - size) / largest
-                if best == nil || score < best!.score { best = (r.lines, size, score) }
+            if stack, force == nil, let two = r, two.lines.count == 2, words.count >= 3 {
+                let w0 = width(two.lines[0], a), w1 = width(two.lines[1], a)
+                if min(w0, w1) / max(w0, w1) < 0.65 || max(w0, w1) > 0.72 * box.width,
+                   let three = breakLines(words, attrs: a, width: box.width, force: 3) {
+                    r = (three.lines, 0)
+                }
+            }
+            if let r, fits(r.lines.count, size, box) {
+                let score = r.cost + 0.1 * CGFloat(max(0, r.lines.count - 2)) + 8 * (largest - size) / largest
+                if best == nil || score < best!.score { best = (Layout(lines: r.lines, size: size), score) }
             }
             size -= 1
         }
-        if let best { return Layout(text: best.lines.joined(separator: "\n"), size: best.size) }
-        return Layout(text: words.joined(separator: " "), size: floor)
+        return best?.layout
+    }
+
+    /// Caps, with hyphenated words held together.
+    private static func caps(_ s: String) -> String {
+        s.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            .replacingOccurrences(of: "-", with: "-\u{2060}")
+    }
+
+    private static func fits(_ lines: Int, _ size: CGFloat, _ box: CGSize) -> Bool {
+        guard box.height > 0 else { return true }
+        let lh = (UIFont(name: font, size: size) ?? .systemFont(ofSize: size, weight: .bold)).lineHeight
+        return CGFloat(lines) * lh + CGFloat(max(0, lines - 1)) * extraLineSpace(size) <= box.height
     }
 
     private static func attrs(_ size: CGFloat) -> [NSAttributedString.Key: Any] {
-        let font = UIFont(name: "BrandonGrotesque-Bold", size: size) ?? .systemFont(ofSize: size, weight: .bold)
-        return [.font: font, .kern: size * tracking]
-    }
-
-    private static func lineHeight(_ size: CGFloat) -> CGFloat {
-        (UIFont(name: "BrandonGrotesque-Bold", size: size) ?? .systemFont(ofSize: size, weight: .bold)).lineHeight
+        let f = UIFont(name: font, size: size) ?? .systemFont(ofSize: size, weight: .bold)
+        return [.font: f, .kern: size * tracking]
     }
 
     private static func width(_ s: String, _ a: [NSAttributedString.Key: Any]) -> CGFloat {
         (s as NSString).size(withAttributes: a).width
     }
 
-    /// Fewest lines that fit, then the most even split into that many lines.
+    /// The most even split into the fewest lines that fit (or exactly `force` lines).
     private static func breakLines(_ words: [String], attrs a: [NSAttributedString.Key: Any],
-                                   width maxW: CGFloat) -> (lines: [String], cost: CGFloat)? {
-        guard maxW > 0, !words.isEmpty else { return ([words.joined(separator: " ")], 0) }
+                                   width maxW: CGFloat, force: Int?) -> (lines: [String], cost: CGFloat)? {
+        guard maxW > 0, !words.isEmpty else { return nil }
         let n = words.count
         var w = Array(repeating: Array(repeating: CGFloat.infinity, count: n + 1), count: n + 1)
         for i in 0..<n {
@@ -220,6 +306,10 @@ enum BoldTitle {
             if w[i][j] == .infinity { return nil }
             count += 1; i = j
         }
+        if let force {
+            guard force >= count, force <= n else { return nil }
+            count = force
+        }
         var best: [Int]?
         var bestCost = CGFloat.infinity
         func cost(_ ends: [Int]) -> CGFloat {
@@ -232,9 +322,15 @@ enum BoldTitle {
             for (k, e) in ends.enumerated() {
                 let isLast = k == ends.count - 1
                 let slack = (longest - widths[k]) / maxW
-                c += slack * slack * (isLast ? 0.4 : 1)
-                if !isLast && ends.count > 1 && e - s == 1 { c += 4 }   // a lone word mid-title
+                c += 4 * slack * slack
+                if !isLast && ends.count > 1 && e - s == 1 { c += 4 }          // a lone word mid-title
+                let first = words[s].trimmingCharacters(in: .punctuationCharacters)
+                if k > 0 && ["A", "AN", "OR"].contains(first) { c += 3 }     // no line starts on "a" or "or"
+                if e - s == 1 && words[s].count <= 2 { c += 3 }                 // no tiny word alone
                 s = e
+            }
+            if widths.count == 3 {                                              // middle line longest
+                c += 6 * max(0, (max(widths[0], widths[2]) - widths[1]) / maxW)
             }
             return c
         }

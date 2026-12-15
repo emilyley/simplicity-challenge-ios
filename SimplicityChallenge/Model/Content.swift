@@ -79,9 +79,14 @@ struct TaskItem: Decodable, Hashable {
     let area: String?
     /// Past tense, first person, for the story card: "Edited my holiday decor" (sheet col Y).
     let doneLine: String?
+    /// Hand-picked line count for the big caps title (Emily, Dec 15 card review).
+    var titleLines: Int? = nil
+    /// Hand-picked exact lines for the big caps title.
+    var titleBreaks: [String]? = nil
 
     enum CodingKeys: String, CodingKey {
         case title = "t", minutes = "m", steps = "s", permission = "p", why, upgrade = "up", area, doneLine = "dn"
+        case titleLines = "tl", titleBreaks = "tb"
     }
 
     init(title: String, minutes: Int = 15, steps: [String], permission: String? = nil,
@@ -108,6 +113,8 @@ struct TaskItem: Decodable, Hashable {
         upgrade = try? c.decodeIfPresent(Upgrade.self, forKey: .upgrade)
         area = try c.decodeIfPresent(String.self, forKey: .area)
         doneLine = try c.decodeIfPresent(String.self, forKey: .doneLine)?.endingPunctuated
+        titleLines = try? c.decodeIfPresent(Int.self, forKey: .titleLines)
+        titleBreaks = try? c.decodeIfPresent([String].self, forKey: .titleBreaks)
     }
 
     static let placeholder = TaskItem(

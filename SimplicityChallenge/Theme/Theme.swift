@@ -139,6 +139,14 @@ enum Typeface {
     static func label(_ size: CGFloat = 11) -> Font {
         .custom("BrandonGrotesque-Bold", size: size, relativeTo: .caption)
     }
+    /// Figtree (Emily, Dec 15): thin caps for small card lines, italic for the note, bold titles.
+    static func figtree(_ size: CGFloat, weight: FigtreeWeight = .light, relativeTo style: Font.TextStyle = .body) -> Font {
+        .custom(weight.rawValue, size: size, relativeTo: style)
+    }
+    enum FigtreeWeight: String {
+        case light = "Figtree-Light", lightItalic = "Figtree-LightItalic", regular = "Figtree-Regular"
+        case italic = "Figtree-Italic", bold = "Figtree-Bold"
+    }
     static func body(_ size: CGFloat = 17, medium: Bool = false) -> Font {
         .custom(medium ? "HelveticaNeue-Medium" : "HelveticaNeue", size: size, relativeTo: .body)
     }
