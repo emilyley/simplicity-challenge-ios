@@ -21,6 +21,7 @@ struct TaskCard: View {
     /// The round's hand-drawn sticker (from our sticker sheets), shown in place of the flag
     /// when the round has one (Emily, Dec 15). Asset "RoundArt-<round id>".
     var roundArt: String? = nil
+    private var hasArt: Bool { roundArt.map { UIImage(named: $0) != nil } ?? false }
 
     static let stripeLine: CGFloat = 3   // line = gap, 7 pt tall
     /// Half the white gap between slides while swiping (the gap is 2x this).
@@ -65,7 +66,7 @@ struct TaskCard: View {
             Stripes(color: .white.opacity(0.55), line: Self.stripeLine, gap: Self.stripeLine).frame(height: 7)
             GeometryReader { g in
                 // Room above the centered title for the label (and flag), mirrored below.
-                let headroom: CGFloat = roundArt != nil ? 128 : bonus ? 66 : 36
+                let headroom: CGFloat = hasArt ? 128 : bonus ? 66 : 36
                 let titleBox = CGSize(width: g.size.width - 44, height: max(60, g.size.height - headroom - 44))
                 let title = BoldTitle.layout(task, in: titleBox, largest: BoldTitle.cardLargest, stack: true)
                 // Label (and a round's flag) above the title, the group nudged up a little
@@ -73,7 +74,7 @@ struct TaskCard: View {
                 // (Emily, Dec 15).
                 VStack(spacing: 20) {
                     VStack(spacing: 12) {
-                        if let art = roundArt, UIImage(named: art) != nil {
+                        if hasArt, let art = roundArt {
                             Image(art)
                                 .resizable()
                                 .scaledToFit()
@@ -92,7 +93,7 @@ struct TaskCard: View {
                     BoldTitle.view(title)
                         .multilineTextAlignment(.center)
                 }
-                .offset(y: roundArt != nil ? -6 : bonus ? -16 : -8)
+                .offset(y: hasArt ? -6 : bonus ? -16 : -8)
                 .padding(.horizontal, 22)
                 .frame(width: g.size.width, height: g.size.height)
             }
