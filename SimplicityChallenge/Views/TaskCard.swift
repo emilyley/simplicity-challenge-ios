@@ -64,10 +64,10 @@ struct TaskCard: View {
                 let titleBox = CGSize(width: g.size.width - 44, height: max(60, g.size.height - 80))
                 let title = BoldTitle.layout(task, in: titleBox, largest: BoldTitle.cardLargest, stack: true)
                 VStack(spacing: 20) {
-                    VStack(spacing: 9) {
+                    VStack(spacing: 12) {
                         if bonus {
                             Image(systemName: "bookmark.fill")
-                                .font(.system(size: 15))
+                                .font(.system(size: 19))
                                 .foregroundStyle(.white.opacity(0.9))
                                 .accessibilityLabel("Bonus round")
                         }
