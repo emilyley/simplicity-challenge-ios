@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The 12 stickers in the Me sticker book (approved Dec 9). One Happy Stripe color each, in
-/// rainbow order, so a full book is a rainbow. Earned automatically (see ProgressStore.refreshStickers).
+/// The 12 gold stars on Me (stickers until Dec 15). One Happy Stripe star each, in
+/// rainbow order, so a full set is a rainbow. Earned automatically (see ProgressStore.refreshStickers).
 enum Sticker: String, CaseIterable, Identifiable {
     case firstTask, days7, days30, days100, tasks10, pineappleDay, simplicityDay, wrapped
     case holiday, spring, summer, school
@@ -19,17 +19,10 @@ enum Sticker: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Rainbow order, except challenge stickers wear their pack's cover color, the same as
-    /// on the Bonus tab (Emily, Dec 9; repeats are fine as more packs arrive).
+    /// The Happy Stripe color for each gold star, in rainbow order (used for accents; the
+    /// stars themselves are foil gold).
     var color: Color {
-        switch self {
-        case .holiday: return Color(hex: 0xF077AD)
-        case .spring: return Color(hex: 0x7EAF35)
-        case .summer: return Color(hex: 0x3E9FD6)
-        case .school: return Color(hex: 0x1280BC)
-        // The deepened day colors, in rainbow order (Emily, Dec 9 pm).
-        default: return DayColor.all[(Self.allCases.firstIndex(of: self) ?? 0) % DayColor.all.count]
-        }
+        HappyStripe.all[(Self.allCases.firstIndex(of: self) ?? 0) % HappyStripe.all.count]
     }
 
     var label: String {
@@ -84,70 +77,51 @@ enum Sticker: String, CaseIterable, Identifiable {
     var accessibilityHint: String { howToEarn(earned: false) }
 }
 
-/// One sticker: a flat circle with a white icon. Earned = white die-cut ring and a soft
-/// shadow. Not yet = flat gray. Secret = "?".
 struct StickerView: View {
     let sticker: Sticker
     var earned: Bool
     var size: CGFloat = 69
 
+    /// An old-school foil gold star, like the ones on straight-A homework (Emily, Dec 15:
+    /// "the sticker is the gold star"). Earned: metallic gold foil with a white die-cut edge.
+    /// Not yet: a pale gray star.
     var body: some View {
         ZStack {
-            Circle().fill(earned ? sticker.color : Color(hexString: "EEF1F5"))
-            icon.foregroundStyle(earned ? Color.white : Color(hexString: "C9CFD8"))
+            if earned {
+                Image(systemName: "star.fill")
+                    .font(.system(size: size * 0.98))
+                    .foregroundStyle(.white)
+                Image(systemName: "star.fill")
+                    .font(.system(size: size * 0.86))
+                    .foregroundStyle(Self.foil)
+                    .overlay {
+                        // A soft shine across the foil.
+                        Image(systemName: "star.fill")
+                            .font(.system(size: size * 0.86))
+                            .foregroundStyle(LinearGradient(
+                                colors: [.white.opacity(0.55), .white.opacity(0), .white.opacity(0)],
+                                startPoint: .topLeading, endPoint: .center))
+                    }
+            } else {
+                Image(systemName: "star.fill")
+                    .font(.system(size: size * 0.86))
+                    .foregroundStyle(Color(hexString: "E6EAF0"))
+            }
         }
         .frame(width: size, height: size)
-        // A small gold star on every earned sticker: they're your gold stars (Emily, Dec 15).
-        .overlay(alignment: .topTrailing) {
-            if earned {
-                ZStack {
-                    Image(systemName: "star.fill")
-                        .font(.system(size: size * 0.30))
-                        .foregroundStyle(.white)
-                    Image(systemName: "star.fill")
-                        .font(.system(size: size * 0.22))
-                        .foregroundStyle(Color(hex: 0xC9A24A))
-                }
-                .offset(x: size * 0.04, y: -size * 0.04)
-                .accessibilityHidden(true)
-            }
-        }
-        .background {
-            if earned {
-                Circle().fill(.white).padding(-3)
-                    .shadow(color: Color(red: 20/255, green: 40/255, blue: 70/255).opacity(0.10), radius: 3, y: 2)
-                    .shadow(color: Color(red: 20/255, green: 40/255, blue: 70/255).opacity(0.12), radius: 7, y: 4)
-            }
-        }
+        .accessibilityHidden(true)
     }
 
-    @ViewBuilder private var icon: some View {
-        let s = size / 69
-        if sticker.isSecret && !earned {
-            number("?", 22 * s)
-        } else {
-            switch sticker {
-            case .firstTask:
-                Image(systemName: "checkmark").font(.system(size: 22 * s, weight: .heavy))
-            case .days7: number("7", 22 * s)
-            case .days30: number("30", 22 * s)
-            case .days100: number("100", 22 * s)
-            case .tasks10: number("10", 22 * s)
-            case .pineappleDay:
-                Image("Pineapple").resizable().renderingMode(.template).scaledToFit().frame(height: 36 * s)
-            case .simplicityDay:
-                FlagShape().frame(width: 20 * s * 17 / 22.4, height: 20 * s)
-            case .wrapped:
-                Text("2027").font(Typeface.label(11 * s)).tracking(0.9 * s)
-            case .holiday, .spring, .summer, .school:
-                Image(systemName: "star.fill").font(.system(size: 22 * s))
-            }
-        }
-    }
-
-    private func number(_ text: String, _ size: CGFloat) -> some View {
-        Text(text).font(Typeface.label(size)).tracking(size * 0.02).padding(.top, size * 0.08)
-    }
+    /// Metallic gold: light and deep golds banded on a diagonal, like foil catching light.
+    static let foil = LinearGradient(
+        stops: [
+            .init(color: Color(hex: 0xF7DE8A), location: 0.0),
+            .init(color: Color(hex: 0xD9A92E), location: 0.28),
+            .init(color: Color(hex: 0xFCEBA6), location: 0.5),
+            .init(color: Color(hex: 0xB8862A), location: 0.74),
+            .init(color: Color(hex: 0xE8C25A), location: 1.0),
+        ],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
 /// The 4 x 3 sticker grid on Me. Tapping a sticker shows how to earn it.
