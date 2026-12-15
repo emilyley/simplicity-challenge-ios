@@ -79,7 +79,10 @@ struct TaskCard: View {
                                 .resizable()
                                 .scaledToFit()
                                 .frame(maxWidth: 84, maxHeight: 64)
-                                .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
+                                // Stuck on, like the gold star stickers: clean white die-cut edge
+                                // (baked into the art, the same width on every sticker) and the
+                                // same soft shadow as the gold stars.
+                                .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
                                 .accessibilityHidden(true)
                         } else if bonus {
                             Image(systemName: "bookmark.fill")
