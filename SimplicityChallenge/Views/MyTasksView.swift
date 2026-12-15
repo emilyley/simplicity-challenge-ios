@@ -160,18 +160,18 @@ struct TitleRow: View {
             Button(action: action) {
                 HStack(spacing: 12) {
                     HStack(spacing: 7) {
-                        // A Bonus Round task: just our little flag in the round's color, no
-                        // extra words (Emily, Dec 15: the label line was too busy).
+                        Text(library.task(ref).title)
+                            .font(Typeface.body(15))
+                            .foregroundStyle(Palette.navy)
+                            .lineLimit(1)
+                        // A Bonus Round task: just our little flag in the round's color, after
+                        // the title so every title stays left-aligned (Emily, Dec 15).
                         if case .challenge(let id, _) = ref, let round = library.challenge(id) {
                             Image(systemName: "bookmark.fill")
                                 .font(.system(size: 11))
                                 .foregroundStyle(round.color)
                                 .accessibilityLabel("\(round.name) bonus round")
                         }
-                        Text(library.task(ref).title)
-                            .font(Typeface.body(15))
-                            .foregroundStyle(Palette.navy)
-                            .lineLimit(1)
                     }
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
