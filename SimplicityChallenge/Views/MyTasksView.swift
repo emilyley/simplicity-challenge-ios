@@ -195,11 +195,17 @@ struct TaskRow: View {
         let color = library.color(ref)
         Button(action: action) {
             HStack(spacing: 14) {
+                // Day numbers in Figtree Bold like the cards (Emily, Dec 15). Numbers and title are
+                // centered on their cap height, so they sit midway between the rules.
                 Text(numberText)
-                    .font(Typeface.display(22))
+                    .font(Typeface.figtree(15, weight: .bold))
+                    .tracking(0.9)
                     .foregroundStyle(color)
                     .monospacedDigit()
                     .frame(width: 30, alignment: .leading)
+                    .alignmentGuide(VerticalAlignment.center) { d in
+                        d[.firstTextBaseline] - (UIFont(name: "Figtree-Bold", size: 15)?.capHeight ?? 10.5) / 2
+                    }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(task.title)
                         .font(Typeface.body(15))
@@ -210,6 +216,11 @@ struct TaskRow: View {
                             .font(Typeface.body(12))
                             .foregroundStyle(Palette.gray)
                     }
+                }
+                .alignmentGuide(VerticalAlignment.center) { d in
+                    detail == nil
+                        ? d[.firstTextBaseline] - (UIFont(name: "HelveticaNeue", size: 15)?.capHeight ?? 10.5) / 2
+                        : d[VerticalAlignment.center]
                 }
                 Spacer(minLength: 8)
                 if done ?? progress.isDone(ref) {
