@@ -198,13 +198,13 @@ struct TaskRow: View {
                 // Day numbers in Figtree Bold like the cards (Emily, Dec 15). Numbers and title are
                 // centered on their cap height, so they sit midway between the rules.
                 Text(numberText)
-                    .font(Typeface.figtree(15, weight: .bold))
-                    .tracking(0.9)
+                    .font(Typeface.figtree(18, weight: .bold))   // a touch larger (Emily, Dec 15)
+                    .tracking(1)
                     .foregroundStyle(color)
                     .monospacedDigit()
-                    .frame(width: 30, alignment: .leading)
+                    .frame(width: 34, alignment: .leading)
                     .alignmentGuide(VerticalAlignment.center) { d in
-                        d[.firstTextBaseline] - (UIFont(name: "Figtree-Bold", size: 15)?.capHeight ?? 10.5) / 2
+                        d[.firstTextBaseline] - (UIFont(name: "Figtree-Bold", size: 18)?.capHeight ?? 12.6) / 2
                     }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(task.title)

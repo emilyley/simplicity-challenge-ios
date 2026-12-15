@@ -210,12 +210,12 @@ enum BoldTitle {
     static func extraLineSpace(_ size: CGFloat) -> CGFloat { size * 0.08 }
 
     /// The title as a Text, one line per line, with the extra line space.
-    static func view(_ l: Layout) -> some View {
+    static func view(_ l: Layout, color: Color = .white) -> some View {
         Text(l.lines.joined(separator: "\n"))
             .font(.custom(font, size: l.size))
             .tracking(l.size * tracking)
             .lineSpacing(extraLineSpace(l.size))
-            .foregroundStyle(.white)
+            .foregroundStyle(color)
             .fixedSize(horizontal: false, vertical: true)
     }
 

@@ -35,10 +35,11 @@ struct TimerView: View {
                 }
             VStack(spacing: 16) {
                 Eyebrow("15-minute timer", color: Palette.goldInk)
-                Text(task.title.noWidow)
-                    .font(Typeface.display(24))
-                    .foregroundStyle(Palette.navy)
-                    .multilineTextAlignment(.center)
+                // The task in Figtree Bold caps with the card's balanced lines (Emily, Dec 15:
+                // Butler means a page, Figtree caps mean a task).
+                BoldTitle.view(BoldTitle.layout(task, in: CGSize(width: 300, height: 90), largest: 21, stack: false),
+                               color: Palette.navy)
+                    .frame(maxWidth: 300)
                 ZStack {
                     Circle().stroke(Palette.brand.tint(0.10), lineWidth: 10)
                     Circle()
