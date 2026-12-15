@@ -72,7 +72,8 @@ struct ChallengesView: View {
     }
 }
 
-/// A pack card: cream, solid top bar, star, name, one line, and its button.
+/// A pack card: cream, a stripe ribbon in the round's color, our flag, the name in Figtree
+/// Bold caps like the task cards, one line, and its button (Emily, Dec 15).
 struct ChallengeCard: View {
     let challenge: Challenge
     var open: () -> Void
@@ -84,11 +85,12 @@ struct ChallengeCard: View {
         let started = progress.isStarted(challenge) && !complete
         Button(action: open) {
             HStack(spacing: 14) {
-                PackStar(color: challenge.color, state: complete ? .done : started ? .started : .notStarted, size: 22)
+                PackFlag(color: challenge.color, state: complete ? .done : started ? .started : .notStarted, size: 22)
                 VStack(alignment: .leading, spacing: 6) {
-                    // Butler, always one line (Emily, Dec 9: back from Brandon caps).
-                    Text(challenge.name)
-                        .font(Typeface.display(24))
+                    // Figtree Bold caps like the task cards, always one line (Emily, Dec 15).
+                    Text(challenge.name.uppercased())
+                        .font(Typeface.figtree(18, weight: .bold))
+                        .tracking(0.7)
                         .foregroundStyle(Palette.navy)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -117,7 +119,7 @@ struct ChallengeCard: View {
             .padding(.top, 24)
             .padding(.bottom, 18)
             .background(Palette.cream)
-            .overlay(alignment: .top) { Rectangle().fill(challenge.color).frame(height: 8) }
+            .overlay(alignment: .top) { EqualStripes(color: challenge.color).frame(height: 8) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -160,22 +162,39 @@ struct ChallengeCard: View {
 }
 
 /// The pack star: outline (not started), 30% fill (in progress), solid (done).
-struct PackStar: View {
+struct PackFlag: View {
     enum Phase { case notStarted, started, done }
     let color: Color
     let state: Phase
     var size: CGFloat = 22
 
+    /// Our flag (the Bonus tab's ribbon): outline to start, a soft fill in progress, solid when done.
     var body: some View {
         ZStack {
-            Image(systemName: "star.fill")
+            Image(systemName: "bookmark.fill")
                 .foregroundStyle(state == .done ? color : state == .started ? color.opacity(0.3) : .clear)
             if state != .done {
-                Image(systemName: "star").foregroundStyle(color)
+                Image(systemName: "bookmark").foregroundStyle(color)
             }
         }
         .font(.system(size: size, weight: .light))
         .accessibilityLabel(state == .done ? "Done" : state == .started ? "In progress" : "Not started")
+    }
+}
+
+/// A stripe ribbon: lines and gaps exactly the same width, snapped to whole device pixels.
+struct EqualStripes: View {
+    var color: Color
+    @Environment(\.displayScale) private var scale
+    var body: some View {
+        Canvas { ctx, size in
+            let line = max(2, (2 * scale).rounded()) / scale
+            var x: CGFloat = 0
+            while x < size.width {
+                ctx.fill(Path(CGRect(x: x, y: 0, width: line, height: size.height)), with: .color(color))
+                x += line * 2
+            }
+        }
     }
 }
 
