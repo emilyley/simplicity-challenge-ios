@@ -170,7 +170,8 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
                     if NewsPush.isAvailable { newsRow }
-                    SettingsRow(title: "iCloud sync", value: "On ✓")
+                    SettingsRow(title: "iCloud sync", value: "On ✓",
+                                note: "Your progress follows you to a new phone.")
                     nameRow
                     newsEmailRow
                 }
@@ -405,10 +406,18 @@ struct SettingsGroup<Content: View>: View {
 struct SettingsRow: View {
     let title: String
     let value: String
+    /// Optional one-line explainer under the title (Emily, Dec 15: iCloud sync).
+    var note: String? = nil
 
     var body: some View {
         HStack {
-            Text(title).font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
+                if let note {
+                    Text(note).font(Typeface.body(12.5)).foregroundStyle(Palette.gray)
+                        .lineLimit(1).minimumScaleFactor(0.85)
+                }
+            }
             Spacer()
             Text(value).font(Typeface.body(15)).foregroundStyle(Palette.gray)
         }
