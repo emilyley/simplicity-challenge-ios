@@ -91,7 +91,7 @@ extension ContentLibrary {
             return "Day \(n) of \(total)"
         case .challenge(let id, let day):
             let c = challenge(id)
-            return "\(c?.name ?? "Bonus Round")\nDay \(day) of \(c?.days.count ?? 10)"   // two lines (Emily, Dec 15)
+            return "Day \(day) of \(c?.days.count ?? 10)"   // the flag on the card says it's a round (Emily, Dec 15)
         }
     }
 }
@@ -132,7 +132,8 @@ struct TaskScreen<Top: View>: View {
     private func column(_ task: TaskItem, cardHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             top
-            TaskCard(task: task, color: color, dayLabel: library.cardLabel(ref), height: cardHeight, grows: true)
+            TaskCard(task: task, color: color, dayLabel: library.cardLabel(ref), height: cardHeight, grows: true,
+                     bonus: { if case .challenge = ref { return true }; return false }())
             TaskButtons(ref: ref, color: color, showSave: showSave, onSaveInstead: onSaveInstead, onDone: onDone)
             if showUpgrade, let upgrade = task.upgrade {
                 UpgradeRow(upgrade: upgrade, color: color)

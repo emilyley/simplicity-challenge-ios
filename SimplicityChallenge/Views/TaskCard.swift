@@ -15,6 +15,9 @@ struct TaskCard: View {
     /// On the Today screen the card grows to take any spare height, so the product strip sits
     /// right on the tab bar with no white gap (Emily, Dec 15). `height` is then the minimum.
     var grows = false
+    /// A Bonus Round day: a small white flag (the Bonus tab's icon) sits centered above
+    /// "Day 2 of 10" instead of the round's name (Emily, Dec 15).
+    var bonus = false
 
     static let stripeLine: CGFloat = 3   // line = gap, 7 pt tall
     /// Half the white gap between slides while swiping (the gap is 2x this).
@@ -61,8 +64,16 @@ struct TaskCard: View {
                 let titleBox = CGSize(width: g.size.width - 44, height: max(60, g.size.height - 80))
                 let title = BoldTitle.layout(task, in: titleBox, largest: BoldTitle.cardLargest, stack: true)
                 VStack(spacing: 20) {
-                    CardSmallCaps(text: dayLabel)
-                        .lineLimit(1)
+                    VStack(spacing: 9) {
+                        if bonus {
+                            Image(systemName: "bookmark.fill")
+                                .font(.system(size: 15))
+                                .foregroundStyle(.white.opacity(0.9))
+                                .accessibilityLabel("Bonus round")
+                        }
+                        CardSmallCaps(text: dayLabel)
+                            .lineLimit(1)
+                    }
                     BoldTitle.view(title)
                         .multilineTextAlignment(.center)
                 }
