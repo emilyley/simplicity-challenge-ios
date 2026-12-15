@@ -37,7 +37,7 @@ enum ReminderScheduler {
     static func openingTitle(_ challenge: Challenge) -> String { "\(challenge.name) opens today!" }
     static func openingBody(task: TaskItem, challenge: Challenge) -> String {
         // Titles end with their own punctuation now (Emily, Dec 9), so no period added here.
-        "Today: \(task.title.endingPunctuated) Start \(challenge.name) anytime in Bonuses."
+        "Today: \(task.title.endingPunctuated) Start \(challenge.name) anytime in Bonus."
     }
 
     private static func scheduleChallengeStarts(progress: ProgressStore, library: ContentLibrary) {

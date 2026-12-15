@@ -209,7 +209,7 @@ struct FlatTabBar: View {
             item(.today, "Today") { CalendarIcon(day: day).frame(width: 22, height: 23) }
             item(.myTasks, "My Tasks") { Image(systemName: "checkmark.circle.fill").font(.system(size: 22)) }
             // A gift, not a star: stars are the gold stars you earn (Emily, Dec 15).
-            item(.challenges, "Bonuses") { Image(systemName: "gift.fill").font(.system(size: 21)) }
+            item(.challenges, "Bonus") { Image(systemName: "bookmark.fill").font(.system(size: 20)) }
             item(.me, "Me") { Image(systemName: "person.fill").font(.system(size: 21)) }
         }
         .padding(.top, 7)

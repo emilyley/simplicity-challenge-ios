@@ -84,15 +84,14 @@ struct StickerView: View {
 
     /// A round sticker in its Happy Stripe color with a small metallic gold star in the middle,
     /// like the gold stars on straight-A homework (Emily, Dec 15). Earned: solid color circle,
-    /// foil star with a thin white edge. Not yet: the same color, very transparent, with a
+    /// white die-cut ring, foil star. Not yet: the same color, very transparent, with a
     /// faded star, so you can see what's coming.
     var body: some View {
         ZStack {
             Circle()
                 .fill(sticker.color.opacity(earned ? 1 : 0.22))
-            Image(systemName: "star.fill")
-                .font(.system(size: size * 0.5))
-                .foregroundStyle(.white.opacity(earned ? 1 : 0.6))
+                .overlay(Circle().strokeBorder(.white, lineWidth: size * 0.05))
+                .shadow(color: .black.opacity(earned ? 0.12 : 0), radius: 3, y: 1)
             Image(systemName: "star.fill")
                 .font(.system(size: size * 0.42))
                 .foregroundStyle(Self.foil)

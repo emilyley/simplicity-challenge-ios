@@ -27,7 +27,7 @@ struct MeView: View {
                     .foregroundStyle(Palette.inkSoft)
                     .padding(.top, 4)
 
-                Eyebrow("Your gold stars")
+                Eyebrow("Your gold stars", color: Palette.gold)
                     .padding(.top, 26)
                     .padding(.bottom, 14)
                 StickerGrid(selected: selected) { sticker in
