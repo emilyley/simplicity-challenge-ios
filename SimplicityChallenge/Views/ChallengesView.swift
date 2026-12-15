@@ -86,7 +86,7 @@ struct ChallengeCard: View {
         Button(action: open) {
             HStack(spacing: 14) {
                 PackFlag(color: .white, state: complete ? .done : started ? .started : .notStarted, size: 22)
-                VStack(alignment: .leading, spacing: 5) {   // name close to its line, not tight (Emily, Dec 15)
+                VStack(alignment: .leading, spacing: 3) {   // name close to its line, not tight (Emily, Dec 15)
                     // Figtree Bold caps like the task cards, always one line (Emily, Dec 15).
                     Text(challenge.name.uppercased())
                         .font(Typeface.figtree(18, weight: .bold))
@@ -116,8 +116,8 @@ struct ChallengeCard: View {
             }
             .padding(.leading, 16)
             .padding(.trailing, 18)
-            .padding(.top, 19)       // compact, so every round fits without scrolling
-            .padding(.bottom, 11)
+            .padding(.top, 23)       // roomy; the Bonus tab may scroll (Emily, Dec 15)
+            .padding(.bottom, 17)
             .background(challenge.color, in: RoundedRectangle(cornerRadius: 4))
             .overlay(alignment: .top) { EqualStripes(color: .white.opacity(0.55)).frame(height: 8) }
             .clipShape(RoundedRectangle(cornerRadius: 4))
