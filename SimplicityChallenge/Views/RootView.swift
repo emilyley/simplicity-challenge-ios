@@ -208,7 +208,8 @@ struct FlatTabBar: View {
         HStack(spacing: 0) {
             item(.today, "Today") { CalendarIcon(day: day).frame(width: 22, height: 23) }
             item(.myTasks, "My Tasks") { Image(systemName: "checkmark.circle.fill").font(.system(size: 22)) }
-            item(.challenges, "Bonuses") { Image(systemName: "star.fill").font(.system(size: 22)) }
+            // A gift, not a star: stars are the gold stars you earn (Emily, Dec 15).
+            item(.challenges, "Bonuses") { Image(systemName: "gift.fill").font(.system(size: 21)) }
             item(.me, "Me") { Image(systemName: "person.fill").font(.system(size: 21)) }
         }
         .padding(.top, 7)
