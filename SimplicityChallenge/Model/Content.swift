@@ -83,10 +83,15 @@ struct TaskItem: Decodable, Hashable {
     var titleLines: Int? = nil
     /// Hand-picked exact lines for the big caps title.
     var titleBreaks: [String]? = nil
+    /// What it costs, when it isn't $0 (a few bonus-round tasks, like a car wash; Dec 15).
+    var cost: String? = nil
+
+    /// "15 min · $0" for the card.
+    var metaLine: String { "\(minutes) min · \(cost ?? "$0")" }
 
     enum CodingKeys: String, CodingKey {
         case title = "t", minutes = "m", steps = "s", permission = "p", why, upgrade = "up", area, doneLine = "dn"
-        case titleLines = "tl", titleBreaks = "tb"
+        case titleLines = "tl", titleBreaks = "tb", cost = "c"
     }
 
     init(title: String, minutes: Int = 15, steps: [String], permission: String? = nil,
@@ -115,6 +120,7 @@ struct TaskItem: Decodable, Hashable {
         doneLine = try c.decodeIfPresent(String.self, forKey: .doneLine)?.endingPunctuated
         titleLines = try? c.decodeIfPresent(Int.self, forKey: .titleLines)
         titleBreaks = try? c.decodeIfPresent([String].self, forKey: .titleBreaks)
+        cost = try? c.decodeIfPresent(String.self, forKey: .cost)
     }
 
     static let placeholder = TaskItem(

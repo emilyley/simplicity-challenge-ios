@@ -69,7 +69,7 @@ struct TaskCard: View {
                 .padding(.horizontal, 22)
                 .frame(width: g.size.width, height: g.size.height)
             }
-            CardSmallCaps(text: "15 min · $0")
+            CardSmallCaps(text: task.metaLine)
                 .padding(.bottom, 20)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

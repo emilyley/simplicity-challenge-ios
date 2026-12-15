@@ -299,7 +299,7 @@ struct TodayHeroCard: View {
                     }
                 }
                 BoldTitle.view(title)
-                CardSmallCaps(text: "15 min · $0")
+                CardSmallCaps(text: task.metaLine)
                 if isDone {
                     // Done: no button, just a quiet check so it reads as finished (Emily, Dec 15).
                     // The card still opens the task when tapped.

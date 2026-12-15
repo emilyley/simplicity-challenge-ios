@@ -45,7 +45,7 @@ private struct WelcomeStep: View {
                 StatDivider()
                 PromiseStat(value: "15", label: "Minutes\nor less")
                 StatDivider()
-                PromiseStat(value: "$0", label: "Ever\nrequired")
+                PromiseStat(value: "$0", label: "Daily tasks\nrequire")  // bonus rounds may cost a little (Dec 15)
             }
             .padding(.top, 34)
             Button("Let's go", action: next)

@@ -50,6 +50,8 @@ CHALLENGES = [
     # Anytime: no season, ten 6-minute tasks to get your day back (Emily, Dec 15).
     {"id": "sprint", "name": "1-Hour Sprint", "blurb": "get your day back", "anytime": True,
      "color": "E85D63", "tint": "FDEFEF", "ink": "E85D63", "start": [1, 1]},
+    {"id": "car", "name": "Car Reset", "blurb": "trash out, crumbs gone, tank full", "anytime": True,
+     "color": "2E9C96", "tint": "EAF5F5", "ink": "2E9C96", "start": [1, 1]},
     {"id": "spring", "name": "Spring Cleaning", "blurb": "closets and fresh air",
      "color": "9580D2", "tint": "F4F2FA", "ink": "9580D2", "start": [3, 1]},
     {"id": "summer", "name": "Summer Prep", "blurb": "beach bags to the fridge",
@@ -61,7 +63,7 @@ CHALLENGES = [
 ]
 
 # Column positions (A = 0).
-MONTH, DAY, LABEL, TASK, MINUTES, PERM, WHY = 1, 2, 3, 4, 5, 7, 8
+MONTH, DAY, LABEL, TASK, MINUTES, COST, PERM, WHY = 1, 2, 3, 4, 5, 6, 7, 8
 STEPS = range(9, 15)            # J..O
 UP_COPY, UP_NAME, UP_URL, UP_IMG = 15, 16, 17, 18   # P..S
 DONE_LINE = 24                  # Y: "Edited my holiday decor" for the story card (X is not read)
@@ -95,6 +97,11 @@ def task(row):
         "m": int(float(cell(row, MINUTES) or 15)),
         "s": steps,
     }
+    # Cost shows on the card ("15 min · $0"). Only stored when it isn't $0: a few bonus-round
+    # tasks cost a little, like a car wash (Emily, Dec 15).
+    cost = cell(row, COST)
+    if cost and cost != "$0":
+        t["c"] = cost
     if perm:
         t["p"] = perm
     if cell(row, WHY):

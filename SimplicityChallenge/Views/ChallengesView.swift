@@ -116,8 +116,8 @@ struct ChallengeCard: View {
             }
             .padding(.leading, 16)
             .padding(.trailing, 18)
-            .padding(.top, 24)
-            .padding(.bottom, 18)
+            .padding(.top, 19)       // compact, so every round fits without scrolling
+            .padding(.bottom, 11)
             .background(challenge.color, in: RoundedRectangle(cornerRadius: 4))
             .overlay(alignment: .top) { EqualStripes(color: .white.opacity(0.55)).frame(height: 8) }
             .clipShape(RoundedRectangle(cornerRadius: 4))
