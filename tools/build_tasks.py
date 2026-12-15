@@ -155,6 +155,15 @@ def main():
                        if (m := pattern.match(t["label"]))), key=lambda x: x[0])
         if not days:
             continue
+        # Hand-picked title lines for round days too: "<round id>-<day>" (Emily, Dec 15).
+        for n_, t_ in days:
+            pick = title_lines.get("%s-%d" % (meta["id"], n_))
+            if isinstance(pick, str):
+                if " ".join(pick.replace("|", " ").split()) != t_["t"]:
+                    raise SystemExit("title-lines.json %s-%d does not match the title" % (meta["id"], n_))
+                t_["tb"] = pick.split("|")
+            elif pick:
+                t_["tl"] = pick
         challenges.append({**meta,
                            "days": [{k: v for k, v in t.items() if k not in ("mo", "d", "label")}
                                     for _, t in days]})

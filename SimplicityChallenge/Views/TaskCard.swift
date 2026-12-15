@@ -66,7 +66,7 @@ struct TaskCard: View {
             Stripes(color: .white.opacity(0.55), line: Self.stripeLine, gap: Self.stripeLine).frame(height: 7)
             GeometryReader { g in
                 // Room above the centered title for the label (and flag), mirrored below.
-                let headroom: CGFloat = hasArt ? 128 : bonus ? 66 : 36
+                let headroom: CGFloat = hasArt ? 112 : bonus ? 66 : 36
                 let titleBox = CGSize(width: g.size.width - 44, height: max(60, g.size.height - headroom - 44))
                 let title = BoldTitle.layout(task, in: titleBox, largest: BoldTitle.cardLargest, stack: true)
                 // Label (and a round's flag) above the title, the group nudged up a little
@@ -78,7 +78,7 @@ struct TaskCard: View {
                             Image(art)
                                 .resizable()
                                 .scaledToFit()
-                                .frame(height: 80)
+                                .frame(height: 64)
                                 .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
                                 .accessibilityHidden(true)
                         } else if bonus {
@@ -93,7 +93,7 @@ struct TaskCard: View {
                     BoldTitle.view(title)
                         .multilineTextAlignment(.center)
                 }
-                .offset(y: hasArt ? -6 : bonus ? -16 : -8)
+                .offset(y: hasArt ? -16 : bonus ? -16 : -8)
                 .padding(.horizontal, 22)
                 .frame(width: g.size.width, height: g.size.height)
             }
