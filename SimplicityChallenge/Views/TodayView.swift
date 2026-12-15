@@ -91,7 +91,7 @@ extension ContentLibrary {
             return "Day \(n) of \(total)"
         case .challenge(let id, let day):
             let c = challenge(id)
-            return "\(c?.name ?? "Bonus Round") · Day \(day) of \(c?.days.count ?? 10)"
+            return "\(c?.name ?? "Bonus Round")\nDay \(day) of \(c?.days.count ?? 10)"   // two lines (Emily, Dec 15)
         }
     }
 }

@@ -8,12 +8,16 @@ struct TaskDetailSheet: View {
     @Environment(ProgressStore.self) private var progress
     @Environment(\.dismiss) private var dismiss
 
+    private var isRoundDay: Bool { if case .challenge = ref { return true }; return false }
+
     var body: some View {
         TaskScreen(ref: ref, color: library.color(ref), topPadding: 12, onDone: { dismiss() }) {
             VStack(alignment: .leading, spacing: 14) {
                 BackCircleButton { dismiss() }
                 HStack {
-                    Eyebrow(label, color: library.labelColor(ref))
+                    // A round day: daintier, quiet gray, so the card leads (Emily, Dec 15).
+                    Eyebrow(label, color: isRoundDay ? Palette.french : library.labelColor(ref),
+                            size: isRoundDay ? 9.5 : 11)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     Spacer(minLength: 8)

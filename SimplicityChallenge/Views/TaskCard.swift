@@ -126,7 +126,7 @@ struct TaskCard: View {
     }
 
     private var accessibilityText: String {
-        var parts = ["\(dayLabel).", task.title]
+        var parts = ["\(dayLabel.replacingOccurrences(of: "\n", with: ", "))."  , task.title]
         if page == 1 || UIAccessibility.isVoiceOverRunning {
             parts += task.steps
             if let note = task.permission, !note.isEmpty { parts.append(note.oneLine) }
@@ -146,6 +146,8 @@ struct CardSmallCaps: View {
         Text(text.uppercased())
             .font(Typeface.figtree(Self.size, weight: .bold, relativeTo: .caption))
             .tracking(Self.size * 0.2)
+            .lineSpacing(Self.size * 0.45)
+            .multilineTextAlignment(.center)
             .foregroundStyle(.white.opacity(0.9))
     }
 }
