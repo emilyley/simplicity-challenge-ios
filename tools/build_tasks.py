@@ -46,22 +46,24 @@ EXCLUDED_WORDS = ("printable", "prinable", "digital", "frame-tv", "tv-art", "tum
 # Spring a warm, pinker lilac, Summer a brighter tangerine (Cabana / Blush Oranges), Sprint watermelon.
 # Final picks (Emily, Dec 15 color page): Sprint cornflower, Car lagoon, Spring soft orchid,
 # Summer tangerine, Back to School raspberry berry, Holiday evergreen. White text always.
+# Then Sherbet Stripe (Emily, Dec 15): each stripe deepened for white text, in page order:
+# blue, mint, lime, peach, bubblegum, and a warm sherbet crimson for Holiday (not purple).
 # Order here is the order of the year. "start" = its season (for ordering and the
 # "best in" hint); packs can be started any day.
 CHALLENGES = [
     # Anytime: no season, ten 6-minute tasks to get your day back (Emily, Dec 15).
     {"id": "sprint", "name": "1-Hour Sprint", "blurb": "get your day back", "anytime": True,
-     "color": "5B86D6", "tint": "EFF3FB", "ink": "5B86D6", "start": [1, 1]},
+     "color": "6B94D4", "tint": "F0F4FB", "ink": "6B94D4", "start": [1, 1]},
     {"id": "car", "name": "Car Reset", "blurb": "trash out, crumbs gone, tank full", "anytime": True,
-     "color": "2A8FA3", "tint": "EAF4F6", "ink": "2A8FA3", "start": [1, 1]},
+     "color": "3E9B85", "tint": "ECF5F3", "ink": "3E9B85", "start": [1, 1]},
     {"id": "spring", "name": "Spring Cleaning", "blurb": "closets and fresh air",
-     "color": "BE88C8", "tint": "F8F3FA", "ink": "BE88C8", "start": [3, 1]},
+     "color": "7FA14A", "tint": "F2F6ED", "ink": "7FA14A", "start": [3, 1]},
     {"id": "summer", "name": "Summer Prep", "blurb": "beach bags to the fridge",
-     "color": "EE8436", "tint": "FDF3EB", "ink": "EE8436", "start": [6, 1]},
+     "color": "E5795E", "tint": "FCF2EF", "ink": "E5795E", "start": [6, 1]},
     {"id": "school", "name": "Back to School", "blurb": "start the season organized",
-     "color": "9B2D55", "tint": "F5EAEE", "ink": "9B2D55", "start": [8, 1]},
+     "color": "D9619F", "tint": "FBEFF5", "ink": "D9619F", "start": [8, 1]},
     {"id": "holiday", "name": "Holiday Prep", "blurb": "simplify the season",
-     "color": "2E7350", "tint": "EAF1EE", "ink": "2E7350", "start": [12, 1]},
+     "color": "C2455C", "tint": "F9ECEF", "ink": "C2455C", "start": [12, 1]},
 ]
 
 # Column positions (A = 0).
