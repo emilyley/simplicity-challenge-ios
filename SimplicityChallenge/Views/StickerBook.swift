@@ -1,16 +1,19 @@
 import SwiftUI
 
-/// The 12 gold stars on Me (stickers until Dec 15). One Happy Stripe star each, in
+/// The 14 gold stars on Me (stickers until Dec 15). One Happy Stripe star each, in
 /// rainbow order, so a full set is a rainbow. Earned automatically (see ProgressStore.refreshStickers).
 enum Sticker: String, CaseIterable, Identifiable {
     case firstTask, days7, days30, days100, tasks10, pineappleDay, simplicityDay, wrapped
-    case holiday, spring, summer, school
+    // Every Bonus Round earns one, anytime rounds first, then the seasons (Emily, Dec 15).
+    case sprint, car, spring, summer, school, holiday
 
     var id: String { rawValue }
 
     /// The pack sticker for a challenge id in tasks.json.
     static func forPack(_ id: String) -> Sticker? {
         switch id {
+        case "sprint": return .sprint
+        case "car": return .car
         case "holiday": return .holiday
         case "spring": return .spring
         case "summer": return .summer
@@ -20,7 +23,8 @@ enum Sticker: String, CaseIterable, Identifiable {
     }
 
     /// Each sticker's circle color: the 12 official Happy Stripe colors (not the deepened
-    /// task-card colors), in rainbow order navy to fuchsia, every color once before it repeats.
+    /// task-card colors), in rainbow order navy to fuchsia, every color once before it repeats;
+    /// stars 13 and 14 start the next rainbow.
     var color: Color {
         HappyStripe.all[(Self.allCases.firstIndex(of: self) ?? 0) % HappyStripe.all.count]
     }
@@ -35,6 +39,8 @@ enum Sticker: String, CaseIterable, Identifiable {
         case .pineappleDay: return "Pineapple Day"
         case .simplicityDay: return "Simplicity Day"
         case .wrapped: return "Wrapped"
+        case .sprint: return "1-Hour Sprint"
+        case .car: return "Car Reset"
         case .holiday: return "Holiday Prep"
         case .spring: return "Spring Cleaning"
         case .summer: return "Summer Prep"
@@ -60,12 +66,14 @@ enum Sticker: String, CaseIterable, Identifiable {
             return earned ? "You did the fun task on National Simplicity Day, July 12."
                           : "A secret gold star. It shows up on a fun day, so keep checking in."
         case .wrapped: return "Coming December 31: your year, wrapped."
-        case .holiday, .spring, .summer, .school: return "Finish all 10 days of \(label)."
+        case .holiday, .spring, .summer, .school, .sprint, .car: return "Finish all 10 tasks of \(label)."
         }
     }
 
     var packID: String? {
         switch self {
+        case .sprint: return "sprint"
+        case .car: return "car"
         case .holiday: return "holiday"
         case .spring: return "spring"
         case .summer: return "summer"
@@ -120,7 +128,7 @@ struct StickerView: View {
         startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
-/// The 4 x 3 sticker grid on Me. Tapping a sticker shows how to earn it.
+/// The 4-across gold star grid on Me (14 stars). Tapping a sticker shows how to earn it.
 struct StickerGrid: View {
     @Environment(ProgressStore.self) private var progress
     var selected: Sticker? = nil
