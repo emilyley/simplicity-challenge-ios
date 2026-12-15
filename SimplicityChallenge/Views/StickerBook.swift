@@ -19,8 +19,8 @@ enum Sticker: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The Happy Stripe color for each gold star, in rainbow order (used for accents; the
-    /// stars themselves are foil gold).
+    /// Each sticker's circle color: the 12 official Happy Stripe colors (not the deepened
+    /// task-card colors), in rainbow order navy to fuchsia, every color once before it repeats.
     var color: Color {
         HappyStripe.all[(Self.allCases.firstIndex(of: self) ?? 0) % HappyStripe.all.count]
     }
@@ -82,30 +82,28 @@ struct StickerView: View {
     var earned: Bool
     var size: CGFloat = 69
 
-    /// A round sticker in its rainbow color with a small metallic gold star in the middle,
-    /// like the gold stars on straight-A homework (Emily, Dec 15). Earned: color circle,
-    /// white die-cut ring, foil star with a thin white edge. Not yet: a pale gray circle
-    /// with a faint white star.
+    /// A round sticker in its Happy Stripe color with a small metallic gold star in the middle,
+    /// like the gold stars on straight-A homework (Emily, Dec 15). Earned: solid color circle,
+    /// foil star with a thin white edge. Not yet: the same color, very transparent, with a
+    /// faded star, so you can see what's coming.
     var body: some View {
         ZStack {
             Circle()
-                .fill(earned ? sticker.color : Color(hexString: "E6EAF0"))
-                .overlay(Circle().strokeBorder(.white, lineWidth: earned ? size * 0.05 : 0))
+                .fill(sticker.color.opacity(earned ? 1 : 0.22))
             Image(systemName: "star.fill")
                 .font(.system(size: size * 0.5))
-                .foregroundStyle(earned ? .white : .white.opacity(0.75))
-            if earned {
-                Image(systemName: "star.fill")
-                    .font(.system(size: size * 0.42))
-                    .foregroundStyle(Self.foil)
-                    .overlay {
-                        Image(systemName: "star.fill")
-                            .font(.system(size: size * 0.42))
-                            .foregroundStyle(LinearGradient(
-                                colors: [.white.opacity(0.6), .white.opacity(0), .white.opacity(0)],
-                                startPoint: .topLeading, endPoint: .center))
-                    }
-            }
+                .foregroundStyle(.white.opacity(earned ? 1 : 0.6))
+            Image(systemName: "star.fill")
+                .font(.system(size: size * 0.42))
+                .foregroundStyle(Self.foil)
+                .overlay {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: size * 0.42))
+                        .foregroundStyle(LinearGradient(
+                            colors: [.white.opacity(0.6), .white.opacity(0), .white.opacity(0)],
+                            startPoint: .topLeading, endPoint: .center))
+                }
+                .opacity(earned ? 1 : 0.45)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
