@@ -215,8 +215,12 @@ struct ChallengeDetailView: View {
                     BackCircleButton { dismiss() }
                         .padding(.bottom, 18)
                     Eyebrow("\(challenge.days.count) days · \(progress.doneDays(in: challenge)) done", color: challenge.ink)
-                    Text(challenge.name)
-                        .font(Typeface.display(34))
+                    // Figtree Bold caps, like the round cards and task cards (Emily, Dec 15).
+                    Text(challenge.name.uppercased())
+                        .font(Typeface.figtree(28, weight: .bold))
+                        .tracking(1.1)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .foregroundStyle(Palette.navy)
                         .padding(.top, 6)
                     Text("\(challenge.blurb.prefix(1).uppercased() + challenge.blurb.dropFirst()). "
