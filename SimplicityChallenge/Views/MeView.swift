@@ -78,6 +78,11 @@ struct MeView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $showSettings) { SettingsView() }
         }
+        // Me always opens on the sticker book: leaving the tab closes Settings
+        // (tabs stay alive, so it used to reopen on Settings. Laura, Dec 15).
+        .onChange(of: router.tab) { _, tab in
+            if tab != .me { showSettings = false }
+        }
         .offerCodeRedemption(isPresented: $showRedeem) { _ in
             Task { await subscriptions.codeRedeemed() }
         }
