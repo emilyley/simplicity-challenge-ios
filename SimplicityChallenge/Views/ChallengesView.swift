@@ -86,7 +86,7 @@ struct ChallengeCard: View {
         Button(action: open) {
             HStack(spacing: 14) {
                 PackFlag(color: challenge.color, state: complete ? .done : started ? .started : .notStarted, size: 22)
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 2) {   // name sits close to its line (Emily, Dec 15)
                     // Figtree Bold caps like the task cards, always one line (Emily, Dec 15).
                     Text(challenge.name.uppercased())
                         .font(Typeface.figtree(18, weight: .bold))
