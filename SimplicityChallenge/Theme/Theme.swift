@@ -72,7 +72,7 @@ enum DayColor {
         0x009CA7,   // teal
         0x2BB673,   // kelly
         0x7EAF35,   // chartreuse, deepened
-        0xCC8F00,   // yellow: deep gold, lightened a touch (Emily, Dec 15; white title text 2.8:1)
+        0xD89B00,   // yellow: golden, closer to Simplified yellow (Emily, Dec 15; white title text about 2.4:1, her call)
         0xF077AD,   // medium pink, deepened
         0xEE4097,   // raspberry
         0xE91E76,   // fuchsia
