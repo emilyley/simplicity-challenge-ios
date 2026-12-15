@@ -28,12 +28,20 @@ private struct WelcomeStep: View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
             SimplifiedLogo(white: true, height: 40)
-                // A very small ® at the top right of the wordmark (Emily, Dec 15).
-                .overlay(alignment: .topTrailing) {
+                // A very small ® at the top right of the wordmark (Emily, Dec 15),
+                // tucked in as tight to the D as Challenge's ® is to its "e":
+                // ® cap top on the letters' cap top, ~1.5 pt right of the D.
+                // The SVG artwork spans x 23–497 and y 39.5–100 of its 520 × 139.67 box.
+                .overlay(alignment: .topLeading) {
+                    let s: CGFloat = 40 / 139.67
                     Text("®")
                         .font(.system(size: 7, weight: .regular))
                         .foregroundStyle(.white)
-                        .offset(x: 8, y: -1)
+                        .fixedSize()
+                        .alignmentGuide(.top) { d in
+                            d[.firstTextBaseline] - UIFont.systemFont(ofSize: 7).capHeight
+                        }
+                        .offset(x: 497 * s + 1.5, y: 39.5 * s)
                         .accessibilityHidden(true)
                 }
             GoldPill(text: "Viral on Instagram for 10 years")
