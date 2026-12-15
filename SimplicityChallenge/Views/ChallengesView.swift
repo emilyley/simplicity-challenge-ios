@@ -145,6 +145,7 @@ struct ChallengeCard: View {
     private func subline(done: Int, started: Bool, complete: Bool) -> String {
         if complete { return "Done · resets January 1" }
         if started { return "\(done) of \(challenge.days.count) done" }
+        if challenge.anytime { return "\(challenge.days.count) quick tasks · \(challenge.totalMinutes / 60 == 1 ? "1 hour" : "\(challenge.totalMinutes) min")" }
         let year = Calendar.current.component(.year, from: progress.today)
         let first = challenge.firstDate(year: year)
         let last = challenge.date(ofDay: challenge.days.count, year: year)

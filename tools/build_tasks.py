@@ -42,17 +42,22 @@ EXCLUDED_WORDS = ("printable", "prinable", "digital", "frame-tv", "tv-art", "tum
 # Pack colors = the deepened day colors (Emily, Dec 9 pm).
 # Dec 15: their own colors, outside our palette, to feel fresh: Spring lilac, Summer
 # tangerine, Back to School chalkboard green, Holiday berry.
+# Then from emilyley.com prints: Holiday = Berry Stripe berry, Back to School = Evergreen,
+# Spring lavender, Summer a brighter tangerine (Cabana / Blush Oranges), Sprint watermelon.
 # Order here is the order of the year. "start" = its season (for ordering and the
 # "best in" hint); packs can be started any day.
 CHALLENGES = [
+    # Anytime: no season, ten 6-minute tasks to get your day back (Emily, Dec 15).
+    {"id": "sprint", "name": "1-Hour Sprint", "blurb": "get your day back", "anytime": True,
+     "color": "E85D63", "tint": "FDEFEF", "ink": "E85D63", "start": [1, 1]},
     {"id": "spring", "name": "Spring Cleaning", "blurb": "closets and fresh air",
-     "color": "8A6FC0", "tint": "F3F1F9", "ink": "8A6FC0", "start": [3, 1]},
+     "color": "9580D2", "tint": "F4F2FA", "ink": "9580D2", "start": [3, 1]},
     {"id": "summer", "name": "Summer Prep", "blurb": "beach bags to the fridge",
-     "color": "D9621A", "tint": "FBEFE8", "ink": "D9621A", "start": [6, 1]},
-    {"id": "school", "name": "Back to School", "blurb": "get the family ready",
-     "color": "2F6B55", "tint": "EAF0EE", "ink": "2F6B55", "start": [8, 1]},
+     "color": "E97B32", "tint": "FDF2EA", "ink": "E97B32", "start": [6, 1]},
+    {"id": "school", "name": "Back to School", "blurb": "start the season organized",
+     "color": "2E5444", "tint": "EAEEEC", "ink": "2E5444", "start": [8, 1]},
     {"id": "holiday", "name": "Holiday Prep", "blurb": "simplify the season",
-     "color": "A4243B", "tint": "F6E9EB", "ink": "A4243B", "start": [12, 1]},
+     "color": "882848", "tint": "F3EAED", "ink": "882848", "start": [12, 1]},
 ]
 
 # Column positions (A = 0).

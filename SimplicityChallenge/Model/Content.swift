@@ -155,9 +155,11 @@ struct Challenge: Decodable, Hashable, Identifiable {
     let inkHex: String
     let startMonth: Int
     let startDay: Int
+    /// No season: start whenever (the 1-Hour Sprint, Dec 15). No "opens today" reminder.
+    let anytime: Bool
     let days: [TaskItem]
 
-    enum CodingKeys: String, CodingKey { case id, name, blurb, color, tint, ink, start, days }
+    enum CodingKeys: String, CodingKey { case id, name, blurb, color, tint, ink, start, days, anytime }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -171,6 +173,7 @@ struct Challenge: Decodable, Hashable, Identifiable {
         startMonth = start.first ?? 1
         startDay = start.count > 1 ? start[1] : 1
         days = try c.decode([TaskItem].self, forKey: .days)
+        anytime = try c.decodeIfPresent(Bool.self, forKey: .anytime) ?? false
     }
 
     /// Ribbon and accent color.

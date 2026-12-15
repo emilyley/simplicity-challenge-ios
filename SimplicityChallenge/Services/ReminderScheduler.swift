@@ -31,7 +31,7 @@ enum ReminderScheduler {
     /// day we invite everyone in. Comes from the pack's own start date, not the calendar.
     static func challengeStarting(on day: Date, library: ContentLibrary) -> Challenge? {
         let c = Calendar.current.dateComponents([.month, .day], from: day)
-        return library.challenges.first { $0.startMonth == c.month && $0.startDay == c.day }
+        return library.challenges.first { !$0.anytime && $0.startMonth == c.month && $0.startDay == c.day }
     }
 
     static func openingTitle(_ challenge: Challenge) -> String { "\(challenge.name) opens today!" }
