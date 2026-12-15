@@ -125,14 +125,15 @@ struct TaskCard: View {
 }
 
 /// Small caps on the cards: "Day 1 of 365", "Today · Fri, Jan 1", "15 min · $0".
-/// Figtree Regular, 12 pt, widely spaced, white at 90%. One size everywhere: the same on the
-/// Today card and the My Tasks card (Emily, Dec 15: Light at 11 was too dainty).
+/// Figtree Bold, 12 pt, widely spaced, white at 90%: the weight of the gold "Day one, done"
+/// caps on the free-week screen. One size everywhere: the same on the Today card and the
+/// My Tasks card (Emily, Dec 15: Light at 11 was too dainty).
 struct CardSmallCaps: View {
     static let size: CGFloat = 12
     let text: String
     var body: some View {
         Text(text.uppercased())
-            .font(Typeface.figtree(Self.size, weight: .regular, relativeTo: .caption))
+            .font(Typeface.figtree(Self.size, weight: .bold, relativeTo: .caption))
             .tracking(Self.size * 0.2)
             .foregroundStyle(.white.opacity(0.9))
     }
