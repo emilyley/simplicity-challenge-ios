@@ -97,6 +97,21 @@ struct StickerView: View {
             icon.foregroundStyle(earned ? Color.white : Color(hexString: "C9CFD8"))
         }
         .frame(width: size, height: size)
+        // A small gold star on every earned sticker: they're your gold stars (Emily, Dec 15).
+        .overlay(alignment: .topTrailing) {
+            if earned {
+                ZStack {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: size * 0.30))
+                        .foregroundStyle(.white)
+                    Image(systemName: "star.fill")
+                        .font(.system(size: size * 0.22))
+                        .foregroundStyle(Color(hex: 0xC9A24A))
+                }
+                .offset(x: size * 0.04, y: -size * 0.04)
+                .accessibilityHidden(true)
+            }
+        }
         .background {
             if earned {
                 Circle().fill(.white).padding(-3)
