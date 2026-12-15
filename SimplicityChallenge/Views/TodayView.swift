@@ -104,7 +104,9 @@ struct TaskScreen<Top: View>: View {
     let color: Color
     var showSave = true
     var showUpgrade = true
-    var topPadding: CGFloat = 34
+    /// 12 pt clear below the scallop bumps (they hang 10 pt), the same 12 pt as between the
+    /// label row and the card (Emily, Dec 15: equal spacing, as on the Screen Map).
+    var topPadding: CGFloat = 22
     var onSaveInstead: (() -> Void)? = nil
     var onDone: () -> Void = {}
     @ViewBuilder let top: Top
@@ -112,35 +114,37 @@ struct TaskScreen<Top: View>: View {
 
     var body: some View {
         let task = library.task(ref)
-        VStack(spacing: 0) {
-            // The full card first; a smaller iPhone gets a shorter card so nothing scrolls.
-            // Scrolling is a last resort (bigger iPhone text sizes).
-            ViewThatFits(in: .vertical) {
-                column(task, cardHeight: 352)
-                column(task, cardHeight: 320)
-                column(task, cardHeight: 290)
-                column(task, cardHeight: 262)
-                ScrollView { column(task, cardHeight: 352) }
-                    .scrollIndicators(.hidden)
-            }
-            .frame(maxHeight: .infinity, alignment: .top)
-            if showUpgrade, let upgrade = task.upgrade {
-                UpgradeRow(upgrade: upgrade, color: color)
-            }
+        // One even column, as on the Screen Map (Emily, Dec 15): label row, card, buttons and
+        // the product strip right under them, 12 pt apart. A taller iPhone gets a taller card
+        // so the column reaches the tab bar with no white gap. Scrolling is a last resort
+        // (bigger iPhone text sizes).
+        ViewThatFits(in: .vertical) {
+            column(task, cardHeight: 440)
+            column(task, cardHeight: 410)
+            column(task, cardHeight: 380)
+            column(task, cardHeight: 352)
+            column(task, cardHeight: 320)
+            column(task, cardHeight: 290)
+            column(task, cardHeight: 262)
+            ScrollView { column(task, cardHeight: 352) }
+                .scrollIndicators(.hidden)
         }
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 
     private func column(_ task: TaskItem, cardHeight: CGFloat) -> some View {
-        let tight = cardHeight < 300
-        return VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             top
             TaskCard(task: task, color: color, dayLabel: library.cardLabel(ref), height: cardHeight)
             TaskButtons(ref: ref, color: color, showSave: showSave, onSaveInstead: onSaveInstead, onDone: onDone)
-                .padding(.top, 2)
+            if showUpgrade, let upgrade = task.upgrade {
+                UpgradeRow(upgrade: upgrade, color: color)
+                    .padding(.horizontal, -Metrics.margin)
+            }
         }
         .padding(.horizontal, Metrics.margin)
-        .padding(.top, tight ? max(12, topPadding - 14) : topPadding)
-        .padding(.bottom, 14)
+        .padding(.top, topPadding)
+        .padding(.bottom, 12)
     }
 }
 

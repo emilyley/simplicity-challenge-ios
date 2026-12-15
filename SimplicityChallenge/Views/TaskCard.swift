@@ -60,7 +60,8 @@ struct TaskCard: View {
             Stripes(color: .white.opacity(0.55), line: Self.stripeLine, gap: Self.stripeLine).frame(height: 7)
             GeometryReader { g in
                 let titleBox = CGSize(width: g.size.width - 44, height: max(60, g.size.height - 70))
-                let size = BoldTitle.fit(task.title, in: titleBox)
+                let title = BoldTitle.layout(task.title, in: titleBox)
+                let size = title.size
                 VStack(spacing: 12) {
                     Text(dayLabel.uppercased())
                         .font(.custom("BrandonGrotesque-Bold", size: 15))   // large-text size
@@ -68,7 +69,7 @@ struct TaskCard: View {
                         .foregroundStyle(.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    Text(BoldTitle.text(task.title))
+                    Text(title.text)
                         .font(.custom("BrandonGrotesque-Bold", size: size))
                         .tracking(size * BoldTitle.tracking)
                         .multilineTextAlignment(.center)
@@ -143,38 +144,120 @@ struct TaskCard: View {
 
 /// Sizing for the big caps titles (task card, My Tasks card). Shrinks a title until every word
 /// fits the width and the whole title fits the box, from 40 pt down to two-thirds (Emily, Dec 12).
+/// The big caps title on the bold card and the My Tasks card.
+/// Line breaks are chosen here, not by the system (Emily, Dec 15): lines as even as possible
+/// and never one word stranded on a first or middle line. One word alone on the last line is
+/// fine at this size. Three-word titles stack one word per line, like the Instagram posts.
+/// The type starts a little smaller than before and may step down a size or two when that
+/// gives evener lines. Same rule as the "All 366 Task Cards" review page.
 enum BoldTitle {
     static let tracking: CGFloat = 0.04
+    /// Largest size on the bold Today card (was 40).
+    static let cardLargest: CGFloat = 34
+    /// Largest size on the My Tasks card (was 30).
+    static let heroLargest: CGFloat = 26
 
-    /// The title in caps, its last two words held together and hyphens unbroken.
-    static func text(_ title: String) -> String { title.noWidow.uppercased() }
+    struct Layout { let text: String; let size: CGFloat }
 
-    static func fit(_ title: String, in box: CGSize, largest: CGFloat = 40) -> CGFloat {
-        let text = Self.text(title)
+    /// The title in caps with its line breaks, and the size that fits the box.
+    static func layout(_ title: String, in box: CGSize, largest: CGFloat = cardLargest) -> Layout {
+        let words = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            .uppercased()
+            .replacingOccurrences(of: "-", with: "-\u{2060}")   // hyphenated words stay whole
+            .components(separatedBy: " ").filter { !$0.isEmpty }
         let floor = (largest * 0.66).rounded()
+        var best: (lines: [String], size: CGFloat, score: CGFloat)?
         var size = largest
-        while size > floor {
-            if fits(text, size: size, box: box) { return size }
+        while size >= floor {
+            let a = attrs(size)
+            var result: (lines: [String], cost: CGFloat)?
+            if words.count == 3, words.allSatisfy({ width($0, a) <= box.width }) {
+                result = (words, 0)
+            } else {
+                result = breakLines(words, attrs: a, width: box.width)
+            }
+            if let r = result, CGFloat(r.lines.count) * lineHeight(size) <= box.height || box.height <= 0 {
+                let score = r.cost + 0.25 * CGFloat(max(0, r.lines.count - 2)) + 2 * (largest - size) / largest
+                if best == nil || score < best!.score { best = (r.lines, size, score) }
+            }
             size -= 1
         }
-        return floor
+        if let best { return Layout(text: best.lines.joined(separator: "\n"), size: best.size) }
+        return Layout(text: words.joined(separator: " "), size: floor)
     }
 
-    private static func fits(_ text: String, size: CGFloat, box: CGSize) -> Bool {
-        guard box.width > 0, box.height > 0 else { return true }
+    private static func attrs(_ size: CGFloat) -> [NSAttributedString.Key: Any] {
         let font = UIFont(name: "BrandonGrotesque-Bold", size: size) ?? .systemFont(ofSize: size, weight: .bold)
-        let attrs: [NSAttributedString.Key: Any] = [.font: font, .kern: size * tracking]
-        // Every word (a no-break space joins the last two) must fit on one line.
-        let words = text.components(separatedBy: " ")
-        for w in words where (w as NSString).size(withAttributes: attrs).width > box.width { return false }
-        let para = NSMutableParagraphStyle()
-        para.alignment = .center
-        var all = attrs
-        all[.paragraphStyle] = para
-        let rect = (text as NSString).boundingRect(with: CGSize(width: box.width, height: .greatestFiniteMagnitude),
-                                                    options: [.usesLineFragmentOrigin, .usesFontLeading],
-                                                    attributes: all, context: nil)
-        return rect.height <= box.height
+        return [.font: font, .kern: size * tracking]
+    }
+
+    private static func lineHeight(_ size: CGFloat) -> CGFloat {
+        (UIFont(name: "BrandonGrotesque-Bold", size: size) ?? .systemFont(ofSize: size, weight: .bold)).lineHeight
+    }
+
+    private static func width(_ s: String, _ a: [NSAttributedString.Key: Any]) -> CGFloat {
+        (s as NSString).size(withAttributes: a).width
+    }
+
+    /// Fewest lines that fit, then the most even split into that many lines.
+    private static func breakLines(_ words: [String], attrs a: [NSAttributedString.Key: Any],
+                                   width maxW: CGFloat) -> (lines: [String], cost: CGFloat)? {
+        guard maxW > 0, !words.isEmpty else { return ([words.joined(separator: " ")], 0) }
+        let n = words.count
+        var w = Array(repeating: Array(repeating: CGFloat.infinity, count: n + 1), count: n + 1)
+        for i in 0..<n {
+            for j in (i + 1)...n {
+                let lw = width(words[i..<j].joined(separator: " "), a)
+                if lw > maxW { break }
+                w[i][j] = lw
+            }
+        }
+        if w[0][1] == .infinity { return nil }
+        var count = 0, i = 0
+        while i < n {
+            var j = i + 1
+            while j < n && w[i][j + 1] <= maxW { j += 1 }
+            if w[i][j] == .infinity { return nil }
+            count += 1; i = j
+        }
+        var best: [Int]?
+        var bestCost = CGFloat.infinity
+        func cost(_ ends: [Int]) -> CGFloat {
+            var widths: [CGFloat] = []
+            var s = 0
+            for e in ends { widths.append(w[s][e]); s = e }
+            let longest = widths.max() ?? maxW
+            var c: CGFloat = 0
+            s = 0
+            for (k, e) in ends.enumerated() {
+                let isLast = k == ends.count - 1
+                let slack = (longest - widths[k]) / maxW
+                c += slack * slack * (isLast ? 0.4 : 1)
+                if !isLast && ends.count > 1 && e - s == 1 { c += 4 }   // a lone word mid-title
+                s = e
+            }
+            return c
+        }
+        func search(_ start: Int, _ breaks: [Int]) {
+            if count - breaks.count == 1 {
+                guard w[start][n] <= maxW else { return }
+                let all = breaks + [n]
+                let c = cost(all)
+                if c < bestCost { bestCost = c; best = all }
+                return
+            }
+            guard start < n else { return }
+            for j in (start + 1)..<n {
+                guard w[start][j] <= maxW else { break }
+                search(j, breaks + [j])
+            }
+        }
+        search(0, [])
+        guard let ends = best else { return nil }
+        var lines: [String] = []
+        var s = 0
+        for e in ends { lines.append(words[s..<e].joined(separator: " ")); s = e }
+        return (lines, bestCost)
     }
 }
 

@@ -261,7 +261,8 @@ struct TodayHeroCard: View {
 
     var body: some View {
         let task = library.task(ref)
-        let size = BoldTitle.fit(task.title, in: CGSize(width: width - 36, height: 104), largest: 30)
+        let title = BoldTitle.layout(task.title, in: CGSize(width: width - 36, height: 104), largest: BoldTitle.heroLargest)
+        let size = title.size
         VStack(spacing: 0) {
             Stripes(color: .white.opacity(0.55), line: TaskCard.stripeLine, gap: TaskCard.stripeLine).frame(height: 7)
             VStack(alignment: .leading, spacing: 10) {
@@ -273,7 +274,8 @@ struct TodayHeroCard: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     Spacer(minLength: 0)
-                    Text(isDone ? "DONE" : "NEW TODAY")
+                    if !isDone {
+                    Text("NEW TODAY")
                         .font(.custom("BrandonGrotesque-Bold", size: 9.5))
                         .tracking(9.5 * 0.16)
                         .foregroundStyle(.white)
@@ -281,8 +283,9 @@ struct TodayHeroCard: View {
                         .padding(.horizontal, 9)
                         .padding(.vertical, 7)
                         .background(Palette.goldInk, in: RoundedRectangle(cornerRadius: Metrics.pillRadius))
+                    }
                 }
-                Text(BoldTitle.text(task.title))
+                Text(title.text)
                     .font(.custom("BrandonGrotesque-Bold", size: size))
                     .tracking(size * BoldTitle.tracking)
                     .foregroundStyle(.white)
@@ -292,9 +295,30 @@ struct TodayHeroCard: View {
                     .font(.custom("BrandonGrotesque-Bold", size: 14))
                     .tracking(14 * 0.18)
                     .foregroundStyle(.white)
-                Button(isDone ? "See it" : "Let's do it", action: open)
-                    .buttonStyle(PrimaryButtonStyle(fill: Palette.brand))
+                if isDone {
+                    // Done: no button, just a quiet check so it reads as finished (Emily, Dec 15).
+                    // The card still opens the task when tapped.
+                    HStack(spacing: 10) {
+                        ZStack {
+                            Circle().fill(.white)
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(color)
+                        }
+                        .frame(width: 26, height: 26)
+                        Text("DONE TODAY")
+                            .font(.custom("BrandonGrotesque-Bold", size: 13))
+                            .tracking(2.6)
+                            .foregroundStyle(.white)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .overlay(RoundedRectangle(cornerRadius: Metrics.buttonRadius).strokeBorder(.white.opacity(0.6), lineWidth: 1.5))
                     .padding(.top, 6)
+                } else {
+                    Button("Let's do it", action: open)
+                        .buttonStyle(PrimaryButtonStyle(fill: Palette.brand))
+                        .padding(.top, 6)
+                }
             }
             .padding(.horizontal, 18)
             .padding(.top, 14)
