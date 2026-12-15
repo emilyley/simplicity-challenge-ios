@@ -72,7 +72,7 @@ struct ChallengesView: View {
     }
 }
 
-/// A pack card: cream, a stripe ribbon in the round's color, our flag, the name in Figtree
+/// A pack card: solid in the round's own color with white text (Emily, Dec 15), a white stripe ribbon, our flag, the name in Figtree
 /// Bold caps like the task cards, one line, and its button (Emily, Dec 15).
 struct ChallengeCard: View {
     let challenge: Challenge
@@ -85,25 +85,25 @@ struct ChallengeCard: View {
         let started = progress.isStarted(challenge) && !complete
         Button(action: open) {
             HStack(spacing: 14) {
-                PackFlag(color: challenge.color, state: complete ? .done : started ? .started : .notStarted, size: 22)
+                PackFlag(color: .white, state: complete ? .done : started ? .started : .notStarted, size: 22)
                 VStack(alignment: .leading, spacing: 5) {   // name close to its line, not tight (Emily, Dec 15)
                     // Figtree Bold caps like the task cards, always one line (Emily, Dec 15).
                     Text(challenge.name.uppercased())
                         .font(Typeface.figtree(18, weight: .bold))
                         .tracking(0.7)
-                        .foregroundStyle(Palette.navy)
+                        .foregroundStyle(.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                     Text(subline(done: done, started: started, complete: complete))
                         .font(Typeface.body(14))
-                        .foregroundStyle(Palette.inkSoft)
+                        .foregroundStyle(.white.opacity(0.88))
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                     if started {
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
+                                Rectangle().fill(.white.opacity(0.3))
                                 Rectangle().fill(.white)
-                                Rectangle().fill(Palette.brand)
                                     .frame(width: geo.size.width * CGFloat(done) / CGFloat(max(1, challenge.days.count)))
                             }
                         }
@@ -118,8 +118,9 @@ struct ChallengeCard: View {
             .padding(.trailing, 18)
             .padding(.top, 24)
             .padding(.bottom, 18)
-            .background(Palette.cream)
-            .overlay(alignment: .top) { EqualStripes(color: challenge.color).frame(height: 8) }
+            .background(challenge.color, in: RoundedRectangle(cornerRadius: 4))
+            .overlay(alignment: .top) { EqualStripes(color: .white.opacity(0.55)).frame(height: 8) }
+            .clipShape(RoundedRectangle(cornerRadius: 4))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -130,13 +131,13 @@ struct ChallengeCard: View {
     private func actionPill(started: Bool, complete: Bool) -> some View {
         if complete {
             Button("Do it again") { progress.restart(challenge); open() }
-                .buttonStyle(PillButtonStyle(fill: Palette.brand, outline: true))
+                .buttonStyle(PillButtonStyle(fill: .white, outline: true))
         } else if started {
             Button("Keep going", action: open)
-                .buttonStyle(PillButtonStyle(fill: Palette.brand))
+                .buttonStyle(PillButtonStyle(fill: .white, ink: challenge.color))
         } else {
             Button("Start") { progress.start(challenge); open() }
-                .buttonStyle(PillButtonStyle(fill: Palette.goldInk))
+                .buttonStyle(PillButtonStyle(fill: .white, ink: challenge.color))
         }
     }
 
