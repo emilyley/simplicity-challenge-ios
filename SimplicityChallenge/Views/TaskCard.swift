@@ -52,7 +52,6 @@ struct TaskCard: View {
                 VStack(spacing: 20) {
                     CardSmallCaps(text: dayLabel)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
                     BoldTitle.view(title)
                         .multilineTextAlignment(.center)
                 }
@@ -125,14 +124,16 @@ struct TaskCard: View {
     }
 }
 
-/// Small thin caps on the cards: "Day 1 of 365", "Today · Fri, Jan 1", "15 min · $0".
-/// Figtree Light, 11 pt, widely spaced, white at 90% (Emily, Dec 15).
+/// Small caps on the cards: "Day 1 of 365", "Today · Fri, Jan 1", "15 min · $0".
+/// Figtree Regular, 12 pt, widely spaced, white at 90%. One size everywhere: the same on the
+/// Today card and the My Tasks card (Emily, Dec 15: Light at 11 was too dainty).
 struct CardSmallCaps: View {
+    static let size: CGFloat = 12
     let text: String
     var body: some View {
         Text(text.uppercased())
-            .font(Typeface.figtree(11, weight: .light, relativeTo: .caption))
-            .tracking(11 * 0.22)
+            .font(Typeface.figtree(Self.size, weight: .regular, relativeTo: .caption))
+            .tracking(Self.size * 0.2)
             .foregroundStyle(.white.opacity(0.9))
     }
 }

@@ -77,7 +77,7 @@ struct MyTasksView: View {
         if progress.data.isPaused { return nil }
         if !subscriptions.isSubscribed {
             guard progress.doneCount == 0 else { return nil }
-            return (progress.firstTaskRef, Palette.firstTask, "Your first task is on us", false)
+            return (progress.firstTaskRef, Palette.firstTask, "First task, on us", false)   // short so it clears the New today tag at 12 pt
         }
         let ref = progress.todayRef
         let eyebrow = "Today · " + progress.today.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
@@ -271,10 +271,10 @@ struct TodayHeroCard: View {
                 HStack(spacing: 10) {
                     CardSmallCaps(text: eyebrow)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .layoutPriority(1)
                     Spacer(minLength: 0)
                 }
-                .frame(height: 11)
+                .frame(height: CardSmallCaps.size)
                 .overlay(alignment: .trailing) {
                     if !isDone {
                         Text("NEW TODAY")
