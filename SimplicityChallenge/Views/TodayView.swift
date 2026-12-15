@@ -115,13 +115,10 @@ struct TaskScreen<Top: View>: View {
     var body: some View {
         let task = library.task(ref)
         // One even column, as on the Screen Map (Emily, Dec 15): label row, card, buttons and
-        // the product strip right under them, 12 pt apart. A taller iPhone gets a taller card
-        // so the column reaches the tab bar with no white gap. Scrolling is a last resort
+        // the product strip right under them, 12 pt apart. The card grows into any spare height
+        // so the product strip sits right on the tab bar with no white gap. Scrolling is a last resort
         // (bigger iPhone text sizes).
         ViewThatFits(in: .vertical) {
-            column(task, cardHeight: 440)
-            column(task, cardHeight: 410)
-            column(task, cardHeight: 380)
             column(task, cardHeight: 352)
             column(task, cardHeight: 320)
             column(task, cardHeight: 290)
@@ -135,7 +132,7 @@ struct TaskScreen<Top: View>: View {
     private func column(_ task: TaskItem, cardHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             top
-            TaskCard(task: task, color: color, dayLabel: library.cardLabel(ref), height: cardHeight)
+            TaskCard(task: task, color: color, dayLabel: library.cardLabel(ref), height: cardHeight, grows: true)
             TaskButtons(ref: ref, color: color, showSave: showSave, onSaveInstead: onSaveInstead, onDone: onDone)
             if showUpgrade, let upgrade = task.upgrade {
                 UpgradeRow(upgrade: upgrade, color: color)
@@ -144,7 +141,9 @@ struct TaskScreen<Top: View>: View {
         }
         .padding(.horizontal, Metrics.margin)
         .padding(.top, topPadding)
-        .padding(.bottom, 12)
+        // The product strip sits right on the tab bar (Emily, Dec 15); the card takes the spare height.
+        .padding(.bottom, showUpgrade && task.upgrade != nil ? 0 : 12)
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 }
 

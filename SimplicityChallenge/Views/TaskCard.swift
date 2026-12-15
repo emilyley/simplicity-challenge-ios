@@ -12,6 +12,9 @@ struct TaskCard: View {
     /// "Day 1 of 365", or "Holiday Prep · Day 4 of 10".
     let dayLabel: String
     var height: CGFloat = 352
+    /// On the Today screen the card grows to take any spare height, so the product strip sits
+    /// right on the tab bar with no white gap (Emily, Dec 15). `height` is then the minimum.
+    var grows = false
 
     static let stripeLine: CGFloat = 3   // line = gap, 7 pt tall
     @State private var page = 0
@@ -24,7 +27,7 @@ struct TaskCard: View {
                 back.tag(1)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
-            .frame(height: height)
+            .frame(minHeight: height, maxHeight: grows ? 560 : height)
             .stripeSnapped(line: Self.stripeLine, gap: Self.stripeLine)
             .sensoryFeedback(.selection, trigger: page)
 
