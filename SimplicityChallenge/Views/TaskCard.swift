@@ -17,18 +17,29 @@ struct TaskCard: View {
     var grows = false
 
     static let stripeLine: CGFloat = 3   // line = gap, 7 pt tall
+    /// Half the white gap between slides while swiping (the gap is 2x this).
+    static let slideGap: CGFloat = 8
     @State private var page = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 9) {
+            // White space between the two slides while swiping, like an Instagram carousel
+            // (Emily, Dec 15): the pager is a little wider than the card, and each slide is
+            // inset by the same amount, so at rest the card lines up with the buttons.
             TabView(selection: $page) {
-                front.tag(0)
-                back.tag(1)
+                front
+                    .stripeSnapped(line: Self.stripeLine, gap: Self.stripeLine)
+                    .padding(.horizontal, Self.slideGap)
+                    .tag(0)
+                back
+                    .stripeSnapped(line: Self.stripeLine, gap: Self.stripeLine)
+                    .padding(.horizontal, Self.slideGap)
+                    .tag(1)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .padding(.horizontal, -Self.slideGap)
             .frame(minHeight: height, maxHeight: grows ? 560 : height)
-            .stripeSnapped(line: Self.stripeLine, gap: Self.stripeLine)
             .sensoryFeedback(.selection, trigger: page)
 
             CarouselDots(count: 2, current: page)
