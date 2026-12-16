@@ -245,7 +245,7 @@ struct SettingsView: View {
                     Text("Signed up ✓").font(Typeface.body(15)).foregroundStyle(Palette.inkSoft)
                 }
             }
-            Text("New products, sales and first dibs. Unsubscribe anytime.")
+            Text("New products, sales, and first dibs. Unsubscribe anytime.")
                 .font(Typeface.body(13)).foregroundStyle(Palette.gray)
                 .fixedSize(horizontal: false, vertical: true)
             if signedUpEmail.isEmpty {

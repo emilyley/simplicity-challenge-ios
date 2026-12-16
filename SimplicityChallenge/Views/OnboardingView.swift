@@ -261,7 +261,7 @@ private struct ReminderStep: View {
                     .font(Typeface.display(Metrics.heroTitle))
                     .foregroundStyle(Palette.navy)
                     .multilineTextAlignment(.center)
-                Text("Before coffee, at lunch or after bedtime.\nYou can change it anytime.")
+                Text("Before coffee, at lunch, or after bedtime.\nYou can change it anytime.")
                     .font(Typeface.body(15))
                     .foregroundStyle(Palette.inkSoft)
                     .multilineTextAlignment(.center)
