@@ -27,23 +27,9 @@ private struct WelcomeStep: View {
         // Full-screen navy Welcome (Emily picked it, Dec 9).
         VStack(spacing: 0) {
             Spacer(minLength: 0)
+            // The small ® lives inside the white logo artwork, tight to the D with its top on the
+            // letters' cap top (Emily, Dec 15). It was an overlay and floated on device (Dec 16).
             SimplifiedLogo(white: true, height: 40)
-                // A very small ® at the top right of the wordmark (Emily, Dec 15),
-                // tucked in as tight to the D as Challenge's ® is to its "e":
-                // ® cap top on the letters' cap top, ~1.5 pt right of the D.
-                // The SVG artwork spans x 23–497 and y 39.5–100 of its 520 × 139.67 box.
-                .overlay(alignment: .topLeading) {
-                    let s: CGFloat = 40 / 139.67
-                    Text("®")
-                        .font(.system(size: 7, weight: .regular))
-                        .foregroundStyle(.white)
-                        .fixedSize()
-                        .alignmentGuide(.top) { d in
-                            d[.firstTextBaseline] - UIFont.systemFont(ofSize: 7).capHeight
-                        }
-                        .offset(x: 497 * s + 1.5, y: 39.5 * s)
-                        .accessibilityHidden(true)
-                }
             GoldPill(text: "Viral on Instagram for 10 years")
                 .padding(.top, 28)
             ChallengeTitle(size: 44, color: .white)
