@@ -41,22 +41,8 @@ struct TimerView: View {
                                color: Palette.navy)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 300)
-                ZStack {
-                    Circle().stroke(Palette.brand.tint(0.10), lineWidth: 10)
-                    Circle()
-                        .trim(from: 0, to: remaining / total)
-                        .stroke(Palette.brand, style: StrokeStyle(lineWidth: 10, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    VStack(spacing: 2) {
-                        Text(timeString)
-                            .font(Typeface.display(44))
-                            .foregroundStyle(Palette.navy)
-                            .monospacedDigit()
-                        Eyebrow("left", color: Palette.gray, size: 10)
-                    }
-                }
-                .frame(width: 220, height: 220)
-                .padding(.vertical, 12)
+                TimerRing(elapsed: 1 - remaining / total, timeString: timeString)
+                    .padding(.vertical, 6)
                 HStack(spacing: Metrics.buttonGap) {
                     Button(toggleTitle) { toggle() }
                         .buttonStyle(TintButtonStyle(color: Palette.brand))
@@ -230,4 +216,57 @@ struct TimerDoneIntent: LiveActivityIntent {
 extension Notification.Name {
     /// The timer was paused or resumed from the Lock Screen.
     static let timerStateChanged = Notification.Name("timerStateChanged")
+}
+
+
+/// The timer ring (Emily, Dec 17: "really fun"). The navy ring drains clockwise from the top,
+/// a white dot rides its end, and around it 12 dots in the app icon's colors light up one at
+/// a time as the minutes pass, so 0:00 is the whole rainbow.
+struct TimerRing: View {
+    let elapsed: Double          // 0 at start, 1 at 0:00
+    let timeString: String
+
+    private var lit: Int { min(12, Int((elapsed * 12).rounded(.down))) }
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Palette.brand.tint(0.10), lineWidth: 13)
+                .frame(width: 236, height: 236)
+            Circle()
+                .trim(from: min(elapsed, 0.999), to: 1)
+                .stroke(Palette.brand, style: StrokeStyle(lineWidth: 13, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .frame(width: 236, height: 236)
+            // The white dot at the ring's end.
+            Circle().fill(.white)
+                .overlay(Circle().stroke(Palette.brand, lineWidth: 3))
+                .frame(width: 20, height: 20)
+                .offset(y: -118)
+                .rotationEffect(.degrees(360 * elapsed))
+            ForEach(0..<12, id: \.self) { i in
+                Group {
+                    if i < lit {
+                        Circle().fill(HappyStripe.all[i]).frame(width: 16, height: 16)
+                            .transition(.scale.combined(with: .opacity))
+                    } else {
+                        Circle().stroke(Color(hex: 0xD5DCE6), lineWidth: 1.5).frame(width: 14, height: 14)
+                    }
+                }
+                .offset(y: -141)
+                .rotationEffect(.degrees(Double(i) * 30))
+            }
+            VStack(spacing: 2) {
+                Text(timeString)
+                    .font(Typeface.display(60))
+                    .foregroundStyle(Palette.navy)
+                    .monospacedDigit()
+                Eyebrow("left", color: Palette.gray, size: 10)
+            }
+        }
+        .frame(width: 300, height: 300)
+        .animation(.spring(duration: 0.5, bounce: 0.4), value: lit)
+        .sensoryFeedback(.impact(weight: .light), trigger: lit)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(timeString) left")
+    }
 }

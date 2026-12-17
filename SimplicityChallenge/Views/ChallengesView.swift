@@ -477,9 +477,9 @@ struct BonusTile: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The sticker that stands for each round, from its own sheet (Emily, Dec 17): Summer's
-    /// beach umbrella, Back to School's apple; the rest use day one.
-    static let coverDay: [String: Int] = ["summer": 5, "school": 9]
+    /// The sticker that stands for each round, from its own sheet (Emily, Dec 17): Spring's
+    /// spray bottle, Summer's beach umbrella, Back to School's apple; the rest use day one.
+    static let coverDay: [String: Int] = ["spring": 2, "summer": 5, "school": 9]
 
     private func status(done: Int, started: Bool, complete: Bool) -> String {
         if complete { return "DONE · DO IT AGAIN" }
