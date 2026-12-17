@@ -18,17 +18,7 @@ struct MyTasksView: View {
         ScallopHeader(date: progress.today)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .center) {
-                    Text("My tasks")
-                        .font(Typeface.display(Metrics.pageTitle))
-                        .foregroundStyle(Palette.navy)
-                    Spacer(minLength: 8)
-                    if progress.data.streaksOn {
-                        // "Start your streak" looks like a button, so it goes to Today (Dec 9).
-                        Button { if progress.streak == 0 { router.tab = .today } } label: { StreakPill(days: progress.streak) }
-                            .buttonStyle(.plain)
-                    }
-                }
+                TabHeader(title: "My tasks", onStreakTap: { if progress.streak == 0 { router.tab = .today } })
 
                 WeekStrip()
 
@@ -69,7 +59,7 @@ struct MyTasksView: View {
                 }
             }
             .padding(.horizontal, Metrics.margin)
-            .padding(.top, 12)
+            .padding(.top, 22)   // same space under the scallop as Today (Emily, Dec 17)
             .padding(.bottom, 32)
         }
         .scrollBounceBehavior(.basedOnSize)

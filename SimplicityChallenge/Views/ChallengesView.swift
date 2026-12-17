@@ -15,24 +15,19 @@ struct ChallengesView: View {
             ScallopHeader(date: progress.today)   // on every tab (Emily, Dec 17)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Eyebrow("Want more?")
-                    Text("Bonus Rounds")
-                        .font(Typeface.display(Metrics.pageTitle))
-                        .foregroundStyle(Palette.navy)
-                        .padding(.top, 6)
+                    TabHeader(title: "Bonus Rounds")
                     Text("Ten tasks, one theme, any pace.")
                         .font(Typeface.body(15))
                         .foregroundStyle(Palette.inkSoft)
-                        .lineSpacing(2)
-                        .padding(.top, 6)
+                        .padding(.top, 12)
 
-                    let inProgress = library.challenges.filter { progress.isStarted($0) && !progress.isComplete($0) }
-                    let notStarted = library.challenges.filter { !progress.isStarted($0) && !progress.isComplete($0) }
-                    let completed = library.challenges.filter { progress.isComplete($0) }
-
-                    section("In progress", inProgress)
-                    section("Start anytime", notStarted)
-                    section("Completed", completed)
+                    // Two by two by two, each with its sticker (Emily, Dec 17).
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                        ForEach(library.challenges) { challenge in
+                            BonusTile(challenge: challenge) { path.append(challenge.id) }
+                        }
+                    }
+                    .padding(.top, 14)
 
                     Text("More rounds coming.")
                         .font(Typeface.body(13))
@@ -41,7 +36,7 @@ struct ChallengesView: View {
                         .padding(.top, 20)
                 }
                 .padding(.horizontal, Metrics.margin)
-                .padding(.top, 12)
+                .padding(.top, 22)   // same space under the scallop as Today (Emily, Dec 17)
                 .padding(.bottom, 24)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -424,5 +419,73 @@ struct VLine: Shape {
         p.move(to: CGPoint(x: r.midX, y: r.minY))
         p.addLine(to: CGPoint(x: r.midX, y: r.maxY))
         return p
+    }
+}
+
+
+/// A Bonus Round tile in the 2 × 3 grid (Emily, Dec 17): the round's color, the stripe ribbon,
+/// its day-one sticker, the name in Figtree caps and one short status line.
+struct BonusTile: View {
+    let challenge: Challenge
+    var open: () -> Void
+    @Environment(ProgressStore.self) private var progress
+
+    var body: some View {
+        let done = progress.doneDays(in: challenge)
+        let complete = progress.isComplete(challenge)
+        let started = progress.isStarted(challenge) && !complete
+        Button {
+            if complete { progress.restart(challenge) }   // a finished round taps to go again
+            open()
+        } label: {
+            VStack(spacing: 8) {
+                Image("RoundArt-\(challenge.id)-1")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: 52, maxHeight: 40)
+                Text(challenge.name.uppercased())
+                    .font(Typeface.figtree(14, weight: .bold))
+                    .tracking(0.6)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(status(done: done, started: started, complete: complete))
+                    .font(Typeface.figtree(10, weight: .bold))
+                    .tracking(1.6)
+                    .foregroundStyle(.white.opacity(0.9))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity)
+            .frame(height: 132)
+            .background(challenge.color)
+            .overlay(alignment: .top) { EqualStripes(color: .white.opacity(0.55)).frame(height: 6) }
+            .overlay(alignment: .bottom) {
+                if started {
+                    GeometryReader { geo in
+                        Rectangle().fill(.white)
+                            .frame(width: geo.size.width * CGFloat(done) / CGFloat(max(1, challenge.days.count)))
+                    }
+                    .frame(height: 4)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func status(done: Int, started: Bool, complete: Bool) -> String {
+        if complete { return "DONE · DO IT AGAIN" }
+        if started { return "\(done) OF \(challenge.days.count) DONE" }
+        if challenge.anytime { return "ANYTIME" }
+        let year = Calendar.current.component(.year, from: progress.today)
+        let first = challenge.firstDate(year: year)
+        let last = challenge.date(ofDay: challenge.days.count, year: year)
+        let today = Calendar.current.startOfDay(for: progress.today)
+        if today >= Calendar.current.startOfDay(for: first) && today <= Calendar.current.startOfDay(for: last) { return "HAPPENING NOW" }
+        return "OPENS \(first.formatted(.dateTime.month(.abbreviated).day()).uppercased())"
     }
 }

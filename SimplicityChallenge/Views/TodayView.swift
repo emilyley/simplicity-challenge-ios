@@ -51,21 +51,11 @@ struct Screen<Content: View>: View {
 
 /// Label row: "The Simplicity Challenge" and the gold streak pill.
 struct TodayLabelRow: View {
+    // Kept for call sites; every tab now wears the same header (Emily, Dec 17).
     var label = "The Simplicity Challenge"
     var labelColor = Palette.french
-    @Environment(ProgressStore.self) private var progress
 
-    var body: some View {
-        HStack {
-            Eyebrow(label, color: labelColor)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Spacer(minLength: 8)
-            if progress.data.streaksOn {
-                StreakPill(days: progress.streak)
-            }
-        }
-    }
+    var body: some View { TabHeader(title: "Today") }
 }
 
 extension ContentLibrary {

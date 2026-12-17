@@ -779,3 +779,33 @@ struct IconCheck: View {
         .accessibilityHidden(true)
     }
 }
+
+
+/// The same header on all four tabs, under the scallop (Emily, Dec 17): the page title in
+/// Butler on the left, the streak pill on the right, and a hairline under them.
+struct TabHeader: View {
+    let title: String
+    var onStreakTap: (() -> Void)? = nil
+    @Environment(ProgressStore.self) private var progress
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center) {
+                Text(title)
+                    .font(Typeface.display(34))
+                    .foregroundStyle(Palette.navy)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                if progress.data.streaksOn {
+                    Button { onStreakTap?() } label: { StreakPill(days: progress.streak) }
+                        .buttonStyle(.plain)
+                        .disabled(onStreakTap == nil)
+                }
+            }
+            .frame(minHeight: 40)
+            Rectangle().fill(Palette.navy.opacity(0.16)).frame(height: 1)
+        }
+    }
+}

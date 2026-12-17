@@ -17,16 +17,11 @@ struct MeView: View {
             VStack(spacing: 0) {
             ScallopHeader(date: progress.today)   // on every tab (Emily, Dec 17)
             VStack(alignment: .leading, spacing: 0) {
-                Text("Hi, \(greetingName)")
-                    .font(Typeface.display(38))
-                    .foregroundStyle(Palette.navy)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .padding(.top, 8)
+                TabHeader(title: "Hi, \(greetingName)")
                 Text(earnedLine)
                     .font(Typeface.body(15))
                     .foregroundStyle(Palette.inkSoft)
-                    .padding(.top, 4)
+                    .padding(.top, 12)
 
                 Eyebrow("My gold stars", color: Palette.gold)
                     .padding(.top, 26)
@@ -72,7 +67,7 @@ struct MeView: View {
                 .padding(.top, 6)
             }
             .padding(.horizontal, Metrics.margin)
-            .padding(.top, 4)
+            .padding(.top, 22)   // same space under the scallop as Today (Emily, Dec 17)
             .padding(.bottom, 24)   // more air above the tab bar (Emily, Dec 17)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
