@@ -73,10 +73,12 @@ struct RootView: View {
         // "You earned a gold star!" slides down for a few seconds; tap it to see your stars.
         .overlay(alignment: .top) {
             if let star = progress.justEarned.first {
-                GoldStarBanner(sticker: star) {
+                GoldStarBanner(sticker: star, onTap: {
                     router.tab = .me
                     progress.justEarned.removeAll()
-                }
+                }, onDismiss: {
+                    withAnimation { if progress.justEarned.first == star { progress.justEarned.removeFirst() } }
+                })
                 .id(star)
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .task {

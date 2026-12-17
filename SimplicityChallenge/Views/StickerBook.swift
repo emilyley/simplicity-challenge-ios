@@ -174,6 +174,9 @@ struct StickerGrid: View {
 struct GoldStarBanner: View {
     let sticker: Sticker
     var onTap: () -> Void
+    /// Swipe it up (or sideways) to put it away (Emily, Dec 17).
+    var onDismiss: () -> Void = {}
+    @State private var drag: CGSize = .zero
 
     var body: some View {
         Button(action: onTap) {
@@ -197,6 +200,15 @@ struct GoldStarBanner: View {
             .background(Palette.brand, in: RoundedRectangle(cornerRadius: 14))   // off-card navy #14466C
         }
         .buttonStyle(.plain)
+        .offset(x: drag.width, y: min(0, drag.height))
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 8)
+                .onChanged { drag = $0.translation }
+                .onEnded { value in
+                    if value.translation.height < -24 || abs(value.translation.width) > 80 { onDismiss() }
+                    else { withAnimation(.spring(duration: 0.3)) { drag = .zero } }
+                }
+        )
         .padding(.horizontal, Metrics.margin)
         .padding(.top, 6)
         .sensoryFeedback(.success, trigger: sticker)

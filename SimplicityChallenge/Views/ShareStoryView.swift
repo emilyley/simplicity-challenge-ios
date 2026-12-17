@@ -30,7 +30,6 @@ struct ShareStorySheet: View {
             card
                 .frame(width: 252, height: 448)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .shadow(color: .black.opacity(0.3), radius: 17, y: 14)   // never a blue shadow
             // Soft sky under the navy card: not navy on navy, and quieter than the old blue (Emily, Dec 17).
             Button("Share to Instagram Stories") { Task { await shareToInstagram(card) } }
                 .buttonStyle(PrimaryButtonStyle(fill: Palette.sky, ink: Palette.brand))   // quiet sky, not blue or navy (Emily, Dec 17)
@@ -247,7 +246,6 @@ struct MonthRecapSheet: View {
             card
                 .frame(width: 252, height: 448)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .shadow(color: .black.opacity(0.3), radius: 17, y: 14)
             Button("Share to Instagram Stories") { Task { await share(card) } }
                 .buttonStyle(PrimaryButtonStyle(fill: Palette.sky, ink: Palette.brand))   // quiet sky, not blue or navy (Emily, Dec 17)
                 .padding(.top, 6)
