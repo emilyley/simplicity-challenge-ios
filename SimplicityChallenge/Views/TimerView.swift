@@ -220,13 +220,11 @@ extension Notification.Name {
 
 
 /// The timer ring (Emily, Dec 17: "really fun"). The ring fills clockwise from the top in an
-/// ombre of the app icon's 12 colors, a white dot rides its front, and 12 dots light up one at
-/// a time as the minutes pass, so 0:00 is the whole rainbow.
+/// ombre of the app icon's 12 colors, with a white dot riding its front, so 0:00 is the whole
+/// rainbow. No dots around it (Emily: the rainbow is enough).
 struct TimerRing: View {
     let elapsed: Double          // 0 at start, 1 at 0:00
     let timeString: String
-
-    private var lit: Int { min(12, Int((elapsed * 12).rounded(.down))) }
 
     var body: some View {
         ZStack {
@@ -247,18 +245,6 @@ struct TimerRing: View {
                 .frame(width: 20, height: 20)
                 .offset(y: -118)
                 .rotationEffect(.degrees(360 * elapsed))
-            ForEach(0..<12, id: \.self) { i in
-                Group {
-                    if i < lit {
-                        Circle().fill(HappyStripe.all[i]).frame(width: 16, height: 16)
-                            .transition(.scale.combined(with: .opacity))
-                    } else {
-                        Circle().stroke(Color(hex: 0xD5DCE6), lineWidth: 1.5).frame(width: 14, height: 14)
-                    }
-                }
-                .offset(y: -141)
-                .rotationEffect(.degrees(Double(i) * 30))
-            }
             VStack(spacing: 2) {
                 Text(timeString)
                     .font(Typeface.display(60))
@@ -267,9 +253,7 @@ struct TimerRing: View {
                 Eyebrow("left", color: Palette.gray, size: 10)
             }
         }
-        .frame(width: 300, height: 300)
-        .animation(.spring(duration: 0.5, bounce: 0.4), value: lit)
-        .sensoryFeedback(.impact(weight: .light), trigger: lit)
+        .frame(width: 260, height: 260)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(timeString) left")
     }
