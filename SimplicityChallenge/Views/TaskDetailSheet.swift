@@ -45,7 +45,7 @@ struct TaskDetailSheet: View {
             let total = cal.range(of: .day, in: .year, for: date)?.count ?? 365
             return "Day \(n) of \(total) · " + date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
         case .challenge:
-            return library.label(ref)
+            return library.displayLabel(ref)   // "Car Reset Bonus Round" (Emily, Dec 17)
         }
     }
 }

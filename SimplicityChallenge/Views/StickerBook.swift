@@ -167,3 +167,39 @@ struct StickerGrid: View {
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: selected)
     }
 }
+
+
+/// The banner that slides down when a gold star is earned (Emily, Dec 17): navy, the star,
+/// "You earned a gold star!" and its name. Tap to open Me.
+struct GoldStarBanner: View {
+    let sticker: Sticker
+    var onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack(spacing: 14) {
+                StickerView(sticker: sticker, earned: true, size: 40)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("You earned a gold star!")
+                        .font(Typeface.label(11))
+                        .tracking(1.4)
+                        .textCase(.uppercase)
+                        .foregroundStyle(Palette.goldLight)
+                    Text(sticker.label)
+                        .font(Typeface.body(16))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(Palette.navy, in: RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, Metrics.margin)
+        .padding(.top, 6)
+        .sensoryFeedback(.success, trigger: sticker)
+        .accessibilityLabel("You earned a gold star: \(sticker.label). Double-tap to see your stars.")
+    }
+}

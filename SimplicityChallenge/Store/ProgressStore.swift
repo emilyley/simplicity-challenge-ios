@@ -504,9 +504,15 @@ final class ProgressStore {
         let new = earned.map(\.rawValue).filter { !data.stickers.contains($0) }
         guard !new.isEmpty else { return }
         update { $0.stickers.append(contentsOf: new) }
+        // Tell them (Emily, Dec 17). Round stars already get the round-complete sheet.
+        let packStars = Set(library.challenges.compactMap { Sticker.forPack($0.id) })
+        justEarned += new.compactMap(Sticker.init(rawValue:)).filter { !packStars.contains($0) }
     }
 
     func hasSticker(_ s: Sticker) -> Bool { data.stickers.contains(s.rawValue) }
+
+    /// Gold stars earned this session, waiting for their banner (not saved).
+    var justEarned: [Sticker] = []
 
     // MARK: Widget and Lock Screen check-offs
 

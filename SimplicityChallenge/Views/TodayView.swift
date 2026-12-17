@@ -75,7 +75,8 @@ extension ContentLibrary {
     /// section name, like "The Original Simplicity Challenge · Day 1"). Only a challenge pack
     /// day shows its own name.
     func displayLabel(_ ref: TaskRef) -> String {
-        if case .challenge = ref { return label(ref) }
+        // A round day says which round you're in: "Car Reset Bonus Round" (Emily, Dec 17).
+        if case .challenge = ref { return "\(label(ref)) Bonus Round" }
         let l = label(ref)
         return challenge(forLabel: l) != nil ? l : "The Simplicity Challenge"
     }
@@ -129,6 +130,12 @@ struct TaskScreen<Top: View>: View {
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
+    /// Bonus Round tasks never show a product (Emily, Dec 17); only the 365 do.
+    private var upgradeShown: Bool {
+        if case .challenge = ref { return false }
+        return showUpgrade
+    }
+
     private func column(_ task: TaskItem, cardHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             top
@@ -136,7 +143,7 @@ struct TaskScreen<Top: View>: View {
                      bonus: { if case .challenge = ref { return true }; return false }(),
                      roundArt: { if case .challenge(let id, let day) = ref { return "RoundArt-\(id)-\(day)" }; return nil }())
             TaskButtons(ref: ref, color: color, showSave: showSave, onSaveInstead: onSaveInstead, onDone: onDone)
-            if showUpgrade, let upgrade = task.upgrade {
+            if upgradeShown, let upgrade = task.upgrade {
                 UpgradeRow(upgrade: upgrade, color: color)
                     .padding(.horizontal, -Metrics.margin)
             }
@@ -144,7 +151,7 @@ struct TaskScreen<Top: View>: View {
         .padding(.horizontal, Metrics.margin)
         .padding(.top, topPadding)
         // The product strip sits right on the tab bar (Emily, Dec 15); the card takes the spare height.
-        .padding(.bottom, showUpgrade && task.upgrade != nil ? 0 : 12)
+        .padding(.bottom, upgradeShown && task.upgrade != nil ? 0 : 12)
         .frame(maxHeight: .infinity, alignment: .top)
     }
 }

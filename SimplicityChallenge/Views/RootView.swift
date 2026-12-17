@@ -70,6 +70,22 @@ struct RootView: View {
             progress.refreshStickers(library)
             WidgetBridge.update(library: library, progress: progress)
         }
+        // "You earned a gold star!" slides down for a few seconds; tap it to see your stars.
+        .overlay(alignment: .top) {
+            if let star = progress.justEarned.first {
+                GoldStarBanner(sticker: star) {
+                    router.tab = .me
+                    progress.justEarned.removeAll()
+                }
+                .id(star)
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .task {
+                    try? await Task.sleep(for: .seconds(3.5))
+                    withAnimation { if progress.justEarned.first == star { progress.justEarned.removeFirst() } }
+                }
+            }
+        }
+        .animation(.spring(duration: 0.45), value: progress.justEarned)
         // The widget opens Today.
         .onOpenURL { url in
             if url.host() == "today" { router.tab = .today }

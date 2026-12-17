@@ -72,7 +72,7 @@ struct MeView: View {
             }
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 18)
-            .padding(.bottom, 8)
+            .padding(.bottom, 24)   // more air above the tab bar (Emily, Dec 17)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(Color.white)
             .toolbar(.hidden, for: .navigationBar)
