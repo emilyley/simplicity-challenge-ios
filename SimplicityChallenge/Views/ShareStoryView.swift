@@ -31,9 +31,9 @@ struct ShareStorySheet: View {
                 .frame(width: 252, height: 448)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .shadow(color: .black.opacity(0.3), radius: 17, y: 14)   // never a blue shadow
-            // Carolina under the navy card, so it isn't navy on navy (Emily, Dec 12).
+            // Soft sky under the navy card: not navy on navy, and quieter than the old blue (Emily, Dec 17).
             Button("Share to Instagram Stories") { Task { await shareToInstagram(card) } }
-                .buttonStyle(PrimaryButtonStyle(fill: Palette.shareBlue))
+                .buttonStyle(PrimaryButtonStyle(fill: Palette.sky, ink: Palette.brand))   // quiet sky, not blue or navy (Emily, Dec 17)
                 .padding(.top, 6)
             Text(status ?? "We'll copy the App Store link, so you can add\na link sticker for friends.")
                 .font(Typeface.body(12.5))
@@ -63,12 +63,12 @@ struct ShareStorySheet: View {
     /// The card at story size (1080 × 1920).
     @MainActor
     private func render(_ card: StoryCard) -> UIImage? {
-        // Laid out at the full 1080 × 1920 (the card scales itself), rendered 1:1, so the
-        // PNG Instagram gets is full story resolution and never soft (Emily, Dec 9).
+        // Laid out at the full 1080 × 1920 (the card scales itself), rendered at 2x, so the
+        // PNG Instagram gets is double story resolution and never soft (Emily, Dec 17).
         let renderer = ImageRenderer(content: card.frame(width: 1080, height: 1920)
             .environment(\.displayScale, 1))
         renderer.proposedSize = ProposedViewSize(width: 1080, height: 1920)
-        renderer.scale = 1
+        renderer.scale = 2   // 2160 × 3840: Instagram's own downscale stays crisp (Emily, Dec 17)
         renderer.isOpaque = true
         guard let cg = renderer.cgImage else { return nil }
         image = UIImage(cgImage: cg, scale: 1, orientation: .up)
@@ -249,7 +249,7 @@ struct MonthRecapSheet: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .shadow(color: .black.opacity(0.3), radius: 17, y: 14)
             Button("Share to Instagram Stories") { Task { await share(card) } }
-                .buttonStyle(PrimaryButtonStyle(fill: Palette.shareBlue))
+                .buttonStyle(PrimaryButtonStyle(fill: Palette.sky, ink: Palette.brand))   // quiet sky, not blue or navy (Emily, Dec 17)
                 .padding(.top, 6)
             Button("Close") { dismiss() }
                 .buttonStyle(TextLinkStyle(minHeight: 36))
@@ -276,7 +276,7 @@ struct MonthRecapSheet: View {
     private func share(_ card: RecapCard) async {
         let renderer = ImageRenderer(content: card.frame(width: 1080, height: 1920).environment(\.displayScale, 1))
         renderer.proposedSize = ProposedViewSize(width: 1080, height: 1920)
-        renderer.scale = 1
+        renderer.scale = 2   // 2160 × 3840: Instagram's own downscale stays crisp (Emily, Dec 17)
         renderer.isOpaque = true
         guard let cg = renderer.cgImage else { return }
         let image = UIImage(cgImage: cg, scale: 1, orientation: .up)
