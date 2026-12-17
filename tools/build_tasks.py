@@ -56,7 +56,7 @@ CHALLENGES = [
     {"id": "sprint", "name": "1-Hour Sprint", "blurb": "get your day back", "anytime": True,
      "color": "6B94D4", "tint": "F0F4FB", "ink": "6B94D4", "start": [1, 1]},
     {"id": "car", "name": "Car Reset", "blurb": "trash out, crumbs gone, tank full", "anytime": True,
-     "color": "3E9B85", "tint": "ECF5F3", "ink": "3E9B85", "start": [1, 1]},
+     "color": "14466C", "tint": "E8EDF2", "ink": "14466C", "start": [1, 1]},
     {"id": "spring", "name": "Spring Cleaning", "blurb": "closets and fresh air",
      "color": "7FA14A", "tint": "F2F6ED", "ink": "7FA14A", "start": [3, 1]},
     {"id": "summer", "name": "Summer Prep", "blurb": "beach bags to the fridge",
