@@ -157,10 +157,11 @@ struct TitleRow: View {
             Button {
                 withAnimation { if done { progress.undo(ref) } else { progress.markDone(ref) } }
             } label: {
-                // Open circle or check in navy: the day color lives on the card (Emily, Dec 12).
+                // Open circle or check in the task's own day color (a round task: its round's color),
+                // so My Tasks reads like a little rainbow (Emily, Dec 17).
                 Image(systemName: done ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 21, weight: done ? .regular : .light))
-                    .foregroundStyle(Palette.brand)
+                    .foregroundStyle(library.color(ref))
                     .padding(.leading, 4)
                     .frame(width: 40, height: 42, alignment: .leading)
                     .contentShape(Rectangle())
