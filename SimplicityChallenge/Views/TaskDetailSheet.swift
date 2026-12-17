@@ -11,7 +11,10 @@ struct TaskDetailSheet: View {
     private var isRoundDay: Bool { if case .challenge = ref { return true }; return false }
 
     var body: some View {
-        TaskScreen(ref: ref, color: library.color(ref), topPadding: 12, onDone: { dismiss() }) {
+        // The scallop header here too, so the whole app matches (Emily, Dec 17).
+        VStack(spacing: 0) {
+        ScallopHeader(date: progress.today)
+        TaskScreen(ref: ref, color: library.color(ref), topPadding: 22, onDone: { dismiss() }) {
             VStack(alignment: .leading, spacing: 14) {
                 BackCircleButton { dismiss() }
                 HStack {
@@ -30,7 +33,7 @@ struct TaskDetailSheet: View {
                 }
             }
         }
-        .padding(.top, 8)
+        }
         .background(Color.white)
         .presentationDragIndicator(.visible)
     }

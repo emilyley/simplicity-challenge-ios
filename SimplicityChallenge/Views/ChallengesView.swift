@@ -215,6 +215,8 @@ struct ChallengeDetailView: View {
 
     var body: some View {
         if let challenge = library.challenge(challengeID) {
+            VStack(spacing: 0) {
+            ScallopHeader(date: progress.today)   // the whole app wears it (Emily, Dec 17)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     BackCircleButton { dismiss() }
@@ -250,6 +252,7 @@ struct ChallengeDetailView: View {
             }
             .contentMargins(.bottom, 90, for: .scrollContent)   // clear the tab bar
             .scrollBounceBehavior(.basedOnSize)
+            }
             .background(Color.white)
             .toolbar(.hidden, for: .navigationBar)
             .sheet(item: $openDay) { ref in

@@ -78,7 +78,7 @@ struct TaskCard: View {
                             Image(art)
                                 .resizable()
                                 .scaledToFit()
-                                .frame(maxWidth: 84, maxHeight: 64)
+                                .frame(maxWidth: 66, maxHeight: 50)   // smaller (Emily, Dec 17: "large and in charge")
                                 // Stuck on, like the gold star stickers: clean white die-cut edge
                                 // (baked into the art, the same width on every sticker) and the
                                 // same soft shadow as the gold stars.
