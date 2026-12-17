@@ -194,7 +194,7 @@ struct GoldStarBanner: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .background(Palette.navy, in: RoundedRectangle(cornerRadius: 14))
+            .background(Palette.brand, in: RoundedRectangle(cornerRadius: 14))   // off-card navy #14466C
         }
         .buttonStyle(.plain)
         .padding(.horizontal, Metrics.margin)
