@@ -14,8 +14,9 @@ struct MeView: View {
 
     var body: some View {
         NavigationStack {
+            VStack(spacing: 0) {
+            ScallopHeader(date: progress.today)   // on every tab (Emily, Dec 17)
             VStack(alignment: .leading, spacing: 0) {
-                Eyebrow("The Simplicity Challenge")
                 Text("Hi, \(greetingName)")
                     .font(Typeface.display(38))
                     .foregroundStyle(Palette.navy)
@@ -71,9 +72,10 @@ struct MeView: View {
                 .padding(.top, 6)
             }
             .padding(.horizontal, Metrics.margin)
-            .padding(.top, 18)
+            .padding(.top, 4)
             .padding(.bottom, 24)   // more air above the tab bar (Emily, Dec 17)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
             .background(Color.white)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $showSettings) { SettingsView() }
@@ -136,6 +138,8 @@ struct SettingsView: View {
     @AppStorage(NewsSignup.signedUpKey) private var signedUpEmail = ""
 
     var body: some View {
+        VStack(spacing: 0) {
+        ScallopHeader(date: progress.today)   // Settings too, for continuity (Emily, Dec 17)
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 BackCircleButton { dismiss() }
@@ -207,6 +211,7 @@ struct SettingsView: View {
         // Room for the tab bar, so the last row (Start over) scrolls fully into view.
         .contentMargins(.bottom, 90, for: .scrollContent)
         .scrollBounceBehavior(.basedOnSize)
+        }
         .background(Color.white)
         .toolbar(.hidden, for: .navigationBar)
         .task { isTestBuild = await BuildInfo.isTestBuild() }

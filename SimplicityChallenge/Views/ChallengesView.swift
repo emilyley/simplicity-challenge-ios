@@ -11,6 +11,8 @@ struct ChallengesView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
+            VStack(spacing: 0) {
+            ScallopHeader(date: progress.today)   // on every tab (Emily, Dec 17)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Eyebrow("Want more?")
@@ -39,10 +41,11 @@ struct ChallengesView: View {
                         .padding(.top, 20)
                 }
                 .padding(.horizontal, Metrics.margin)
-                .padding(.top, 18)
+                .padding(.top, 12)
                 .padding(.bottom, 24)
             }
             .scrollBounceBehavior(.basedOnSize)
+            }
             .background(Color.white)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { id in

@@ -12,21 +12,22 @@ struct MyTasksView: View {
     var body: some View {
         let open = openRefs
         let done = doneRefs
+        // The blue scallop with the logo and date tops every tab, for continuity (Emily, Dec 17).
+        // The logo says "Simplified", so the small eyebrow moved out; the streak sits by the title.
+        VStack(spacing: 0) {
+        ScallopHeader(date: progress.today)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Eyebrow("The Simplicity Challenge")
-                        Spacer(minLength: 8)
-                        if progress.data.streaksOn {
-                            // "Start your streak" looks like a button, so it goes to Today (Dec 9).
-                            Button { if progress.streak == 0 { router.tab = .today } } label: { StreakPill(days: progress.streak) }
-                                .buttonStyle(.plain)
-                        }
-                    }
+                HStack(alignment: .center) {
                     Text("My tasks")
                         .font(Typeface.display(Metrics.pageTitle))
                         .foregroundStyle(Palette.navy)
+                    Spacer(minLength: 8)
+                    if progress.data.streaksOn {
+                        // "Start your streak" looks like a button, so it goes to Today (Dec 9).
+                        Button { if progress.streak == 0 { router.tab = .today } } label: { StreakPill(days: progress.streak) }
+                            .buttonStyle(.plain)
+                    }
                 }
 
                 WeekStrip()
@@ -68,11 +69,12 @@ struct MyTasksView: View {
                 }
             }
             .padding(.horizontal, Metrics.margin)
-            .padding(.top, 18)
+            .padding(.top, 12)
             .padding(.bottom, 32)
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollIndicators(.hidden)
+        }
         .background(Color.white)
     }
 
