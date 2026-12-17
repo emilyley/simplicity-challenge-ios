@@ -219,8 +219,8 @@ extension Notification.Name {
 }
 
 
-/// The timer ring (Emily, Dec 17: "really fun"). The navy ring drains clockwise from the top,
-/// a white dot rides its end, and around it 12 dots in the app icon's colors light up one at
+/// The timer ring (Emily, Dec 17: "really fun"). The ring fills clockwise from the top in an
+/// ombre of the app icon's 12 colors, a white dot rides its front, and 12 dots light up one at
 /// a time as the minutes pass, so 0:00 is the whole rainbow.
 struct TimerRing: View {
     let elapsed: Double          // 0 at start, 1 at 0:00
@@ -232,14 +232,18 @@ struct TimerRing: View {
         ZStack {
             Circle().stroke(Palette.brand.tint(0.10), lineWidth: 13)
                 .frame(width: 236, height: 236)
+            // The ring fills with the rainbow as time passes, an ombre of the icon's 12 colors
+            // that is a full circle at 0:00 (Emily, Dec 17).
             Circle()
-                .trim(from: min(elapsed, 0.999), to: 1)
-                .stroke(Palette.brand, style: StrokeStyle(lineWidth: 13, lineCap: .round))
+                .trim(from: 0, to: max(elapsed, 0.001))
+                .stroke(AngularGradient(colors: HappyStripe.all, center: .center,
+                                        startAngle: .degrees(0), endAngle: .degrees(360)),
+                        style: StrokeStyle(lineWidth: 13, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .frame(width: 236, height: 236)
-            // The white dot at the ring's end.
+            // The white dot at the ring's front, rimmed in the color it has reached.
             Circle().fill(.white)
-                .overlay(Circle().stroke(Palette.brand, lineWidth: 3))
+                .overlay(Circle().stroke(HappyStripe.all[min(11, Int(elapsed * 12))], lineWidth: 3))
                 .frame(width: 20, height: 20)
                 .offset(y: -118)
                 .rotationEffect(.degrees(360 * elapsed))
