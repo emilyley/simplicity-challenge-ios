@@ -35,7 +35,7 @@ struct TaskDetailSheet: View {
         .presentationDragIndicator(.visible)
     }
 
-    /// "Day 1 of 365 · Monday, Dec 14" for a calendar day; "Holiday Prep · Day 4" for a challenge day.
+    /// "Day 1 of 365 · Monday, Dec 14" for a calendar day; just "Holiday Prep" for a round day (no day count, Emily Dec 16).
     private var label: String {
         switch ref {
         case .dated(_):

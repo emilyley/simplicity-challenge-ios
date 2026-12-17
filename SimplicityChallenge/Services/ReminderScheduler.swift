@@ -35,9 +35,9 @@ enum ReminderScheduler {
     }
 
     static func openingTitle(_ challenge: Challenge) -> String { "\(challenge.name) opens today!" }
+    /// Just the task title, nothing else, so it stays on one line (Emily, Dec 16).
     static func openingBody(task: TaskItem, challenge: Challenge) -> String {
-        // Titles end with their own punctuation now (Emily, Dec 9), so no period added here.
-        "Today: \(task.title.endingPunctuated) Start \(challenge.name) anytime in Bonus."
+        task.title.endingPunctuated
     }
 
     private static func scheduleChallengeStarts(progress: ProgressStore, library: ContentLibrary) {
@@ -129,8 +129,9 @@ enum ReminderScheduler {
                 content.title = openingTitle(challenge)
                 content.body = openingBody(task: task, challenge: challenge)
             } else {
-                // No title, so "Today: ..." isn't bold; iOS shows the app name on top (Dec 9).
-                content.body = "Today: \(task.title)\n\(task.minutes) minutes, nothing to buy. Let's knock it out."
+                // Only the task title: no steps, no extra lines (Emily, Dec 16). No push title,
+                // so iOS shows the app name on top.
+                content.body = task.title.endingPunctuated
             }
             content.sound = .default
 

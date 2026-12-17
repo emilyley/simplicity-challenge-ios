@@ -80,7 +80,8 @@ extension ContentLibrary {
         return challenge(forLabel: l) != nil ? l : "The Simplicity Challenge"
     }
 
-    /// Over the big caps title on the card: "Day 1 of 365", or "Holiday Prep · Day 4 of 10".
+    /// Over the big caps title on the card: "Day 1 of 365", or the round's name ("Holiday Prep").
+    /// Bonus Rounds never show a day count (Emily, Dec 16).
     func cardLabel(_ ref: TaskRef) -> String {
         switch ref {
         case .dated:
@@ -89,9 +90,8 @@ extension ContentLibrary {
             let n = cal.ordinality(of: .day, in: .year, for: date) ?? 1
             let total = cal.range(of: .day, in: .year, for: date)?.count ?? 365
             return "Day \(n) of \(total)"
-        case .challenge(let id, let day):
-            let c = challenge(id)
-            return "Day \(day) of \(c?.days.count ?? 10)"   // the flag on the card says it's a round (Emily, Dec 15)
+        case .challenge(let id, _):
+            return challenge(id)?.name ?? "Bonus Round"
         }
     }
 }

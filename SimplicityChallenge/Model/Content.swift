@@ -302,11 +302,12 @@ final class ContentLibrary {
         }
     }
 
-    /// The label over the task: "Simplicity Challenge", "Holiday Prep · Day 3".
+    /// The label over the task: "Simplicity Challenge", or just the round's name, "Holiday Prep".
+    /// Bonus Rounds never show a day count (Emily, Dec 16).
     func label(_ ref: TaskRef) -> String {
         switch ref {
         case .dated: entry(ref)?.label ?? "Simplicity Challenge"
-        case .challenge(let id, let day): "\(challenge(id)?.name ?? "Challenge") · Day \(day)"
+        case .challenge(let id, _): challenge(id)?.name ?? "Bonus Round"
         }
     }
 

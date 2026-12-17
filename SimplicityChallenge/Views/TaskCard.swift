@@ -9,14 +9,14 @@ import UIKit
 struct TaskCard: View {
     let task: TaskItem
     let color: Color
-    /// "Day 1 of 365", or "Holiday Prep · Day 4 of 10".
+    /// "Day 1 of 365", or the round's name ("Holiday Prep"), never a round day count (Dec 16).
     let dayLabel: String
     var height: CGFloat = 352
     /// On the Today screen the card grows to take any spare height, so the product strip sits
     /// right on the tab bar with no white gap (Emily, Dec 15). `height` is then the minimum.
     var grows = false
     /// A Bonus Round day: a small white flag (the Bonus tab's icon) sits centered above
-    /// "Day 2 of 10" instead of the round's name (Emily, Dec 15).
+    /// the round's name, with no day count (Emily, Dec 16).
     var bonus = false
     /// The round's hand-drawn sticker (from our sticker sheets), shown in place of the flag
     /// when the round has one (Emily, Dec 15). Asset "RoundArt-<round id>-<day>": one sticker per task, each round from one sheet.
