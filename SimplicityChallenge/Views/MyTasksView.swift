@@ -32,8 +32,12 @@ struct MyTasksView: View {
                 WeekStrip()
 
                 if let hero = heroRef {
-                    TodayHeroCard(ref: hero.ref, color: hero.color, eyebrow: hero.eyebrow, isDone: hero.done) {
-                        router.tab = .today
+                    // Once today's task is checked off, the big card goes away; the task lives
+                    // only in Done, at the top (Emily, Dec 16: "I moved you out of there").
+                    if !hero.done {
+                        TodayHeroCard(ref: hero.ref, color: hero.color, eyebrow: hero.eyebrow, isDone: false) {
+                            router.tab = .today
+                        }
                     }
                     if !progress.data.isPaused {
                         TomorrowLine()
@@ -103,11 +107,16 @@ struct MyTasksView: View {
         }
     }
 
-    /// Everything checked off, oldest first (by when it was done).
+    /// Everything checked off, oldest first (by when it was done), except today's task, which
+    /// sits at the top once it's done, since its card is gone (Emily, Dec 16).
     private var doneRefs: [TaskRef] {
-        progress.data.done
+        let all = progress.data.done
             .sorted { $0.value < $1.value }
             .compactMap { ProgressStore.ref(from: $0.key) }
+        guard let today = heroRef?.ref, let i = all.firstIndex(where: { $0.key == today.key }) else { return all }
+        var list = all
+        list.insert(list.remove(at: i), at: 0)
+        return list
     }
 }
 
