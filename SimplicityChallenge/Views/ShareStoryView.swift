@@ -293,7 +293,7 @@ struct MonthRecapSheet: View {
     }
 }
 
-/// The recap story card: navy, "January, simplified." in white Butler, three numbers in
+/// The recap story card: carolina, "January, simplified." in white Butler, three numbers in
 /// Brandon with gold labels, then "Join me on The Simplicity Challenge®" and @simplified.
 struct RecapCard: View {
     let recap: ProgressStore.MonthRecap
@@ -322,16 +322,16 @@ struct RecapCard: View {
                     .font(Typeface.display(13.5 * k))
                     .lineSpacing(2 * k)
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(Color(hex: 0xC9DFF0))
+                    .foregroundStyle(.white.opacity(0.92))
                     .padding(.top, 22 * k)
                 Text("@simplified")
                     .font(Typeface.body(9 * k))
-                    .foregroundStyle(Color(hex: 0x8FB3D3))
+                    .foregroundStyle(.white.opacity(0.85))
                     .padding(.top, 8 * k)
                 Spacer(minLength: 0)
             }
             .frame(width: geo.size.width, height: geo.size.height)
-            .background(Palette.brand)
+            .background(Color(hex: 0x3E9FD6))   // carolina, not navy (Emily, Dec 17)
         }
     }
 
@@ -344,7 +344,7 @@ struct RecapCard: View {
             Text(label.uppercased())
                 .font(.custom("BrandonGrotesque-Bold", size: 7.5 * k))
                 .tracking(1.2 * k)
-                .foregroundStyle(Palette.goldLight)
+                .foregroundStyle(.white.opacity(0.9))   // gold won't read on carolina
                 .multilineTextAlignment(.center)
                 .fixedSize()
         }

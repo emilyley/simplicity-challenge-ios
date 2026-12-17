@@ -439,10 +439,10 @@ struct BonusTile: View {
             open()
         } label: {
             VStack(spacing: 8) {
-                Image("RoundArt-\(challenge.id)-1")
+                Image("RoundArt-\(challenge.id)-\(Self.coverDay[challenge.id] ?? 1)")
                     .resizable()
                     .scaledToFit()
-                    .frame(maxWidth: 52, maxHeight: 40)
+                    .frame(maxWidth: 42, maxHeight: 32)   // a little smaller (Emily, Dec 17)
                 Text(challenge.name.uppercased())
                     .font(Typeface.figtree(14, weight: .bold))
                     .tracking(0.6)
@@ -477,6 +477,10 @@ struct BonusTile: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// The sticker that stands for each round, from its own sheet (Emily, Dec 17): Summer's
+    /// beach umbrella, Back to School's apple; the rest use day one.
+    static let coverDay: [String: Int] = ["summer": 5, "school": 9]
+
     private func status(done: Int, started: Bool, complete: Bool) -> String {
         if complete { return "DONE · DO IT AGAIN" }
         if started { return "\(done) OF \(challenge.days.count) DONE" }
@@ -486,6 +490,7 @@ struct BonusTile: View {
         let last = challenge.date(ofDay: challenge.days.count, year: year)
         let today = Calendar.current.startOfDay(for: progress.today)
         if today >= Calendar.current.startOfDay(for: first) && today <= Calendar.current.startOfDay(for: last) { return "HAPPENING NOW" }
-        return "OPENS \(first.formatted(.dateTime.month(.abbreviated).day()).uppercased())"
+        // Rounds can always start early: "DEC 1 OR ANYTIME" (Emily, Dec 17).
+        return "\(first.formatted(.dateTime.month(.abbreviated).day()).uppercased()) OR ANYTIME"
     }
 }
