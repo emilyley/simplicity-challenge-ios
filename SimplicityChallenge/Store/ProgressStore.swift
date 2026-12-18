@@ -10,6 +10,8 @@ struct PauseRange: Codable, Hashable {
 struct ProgressData: Codable {
     var done: [String: Date] = [:]            // TaskRef.key -> when it was checked off
     var saved: [String: Date] = [:]           // "Save for later"
+    /// "Skip this one" (Emily, Dec 18): the task goes away and the day still counts for the streak.
+    var skipped: [String: Date] = [:]
     var aheadDays: [String] = []              // dates whose task they did early ("Do it now"), "2026-12-07"
     var firstDay: Date?                       // first day they opened the app; My Tasks lists from here
     var startedChallenges: [String: Date] = [:]
@@ -53,6 +55,7 @@ struct ProgressData: Codable {
         let d = ProgressData()
         done = try c.decodeIfPresent([String: Date].self, forKey: .done) ?? d.done
         saved = try c.decodeIfPresent([String: Date].self, forKey: .saved) ?? d.saved
+        skipped = try c.decodeIfPresent([String: Date].self, forKey: .skipped) ?? d.skipped
         aheadDays = try c.decodeIfPresent([String].self, forKey: .aheadDays) ?? d.aheadDays
         firstDay = try c.decodeIfPresent(Date.self, forKey: .firstDay)
         startedChallenges = try c.decodeIfPresent([String: Date].self, forKey: .startedChallenges) ?? d.startedChallenges
@@ -148,6 +151,21 @@ final class ProgressStore {
     // MARK: Done and saved
 
     func isDone(_ ref: TaskRef) -> Bool { data.done[ref.key] != nil }
+    func isSkipped(_ ref: TaskRef) -> Bool { data.skipped[ref.key] != nil && !isDone(ref) }
+
+    /// "Skip this one": for a task that doesn't fit their life (no kids, no car). It disappears
+    /// from Today and My Tasks, isn't counted as done, and the day still counts for the streak.
+    func skip(_ ref: TaskRef) {
+        let now = self.now
+        update { d in
+            d.skipped[ref.key] = now
+            d.saved[ref.key] = nil
+        }
+    }
+
+    func unskip(_ ref: TaskRef) {
+        update { d in d.skipped[ref.key] = nil }
+    }
     func isSaved(_ ref: TaskRef) -> Bool { data.saved[ref.key] != nil && !isDone(ref) }
     func doneDate(_ ref: TaskRef) -> Date? { data.done[ref.key] }
 
@@ -199,7 +217,7 @@ final class ProgressStore {
 
     /// Done or saved: either way, it's handled for its day.
     func isHandled(_ ref: TaskRef) -> Bool {
-        data.done[ref.key] != nil || data.saved[ref.key] != nil
+        data.done[ref.key] != nil || data.saved[ref.key] != nil || data.skipped[ref.key] != nil
     }
 
     var todayRef: TaskRef { .date(today) }
@@ -361,11 +379,13 @@ final class ProgressStore {
     var streak: Int {
         // A day counts if something was checked off that day, or if its own task is done
         // (so doing tomorrow's task early still covers tomorrow).
-        let datedDone = data.done.keys.compactMap { key -> String? in
+        // A skipped task counts for its day too ("Skip this one", Emily, Dec 18).
+        let counted = Array(data.done.keys) + Array(data.skipped.keys)
+        let datedDone = counted.compactMap { key -> String? in
             if case .dated(let day)? = Self.ref(from: key) { return day }
             return nil
         }
-        let days = Set(data.done.values.map { DayKey.string(from: $0) } + datedDone)
+        let days = Set((Array(data.done.values) + Array(data.skipped.values)).map { DayKey.string(from: $0) } + datedDone)
         var day = today
         if !days.contains(DayKey.string(from: day)) {
             day = cal.date(byAdding: .day, value: -1, to: day) ?? day
@@ -457,11 +477,13 @@ final class ProgressStore {
 
     /// Longest run of days in a row with something checked off (paused days never break it).
     var bestStreak: Int {
-        let datedDone = data.done.keys.compactMap { key -> String? in
+        // A skipped task counts for its day too ("Skip this one", Emily, Dec 18).
+        let counted = Array(data.done.keys) + Array(data.skipped.keys)
+        let datedDone = counted.compactMap { key -> String? in
             if case .dated(let day)? = Self.ref(from: key) { return day }
             return nil
         }
-        let days = Set(data.done.values.map { DayKey.string(from: $0) } + datedDone)
+        let days = Set((Array(data.done.values) + Array(data.skipped.values)).map { DayKey.string(from: $0) } + datedDone)
             .compactMap { DayKey.date(from: $0) }
             .sorted()
         guard var day = days.first, let last = days.last else { return 0 }

@@ -26,6 +26,8 @@ struct TodayView: View {
             Screen { LockedCard() }
         } else if let ref = progress.currentRef {
             TodayTask(ref: ref)
+        } else if progress.isSkipped(progress.lastHandledRef) {
+            Screen { SkippedToday(ref: progress.lastHandledRef) }
         } else {
             Screen { DoneToday(finished: progress.lastHandledRef) }
         }
@@ -356,5 +358,31 @@ struct SquareBookmark: Shape {
         p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
         p.closeSubpath()
         return p
+    }
+}
+
+
+/// Today after "Skip this one" (Emily, Dec 18): calm, no confetti, streak safe.
+struct SkippedToday: View {
+    let ref: TaskRef
+    @Environment(ProgressStore.self) private var progress
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            TodayLabelRow()
+            VStack(alignment: .leading, spacing: 8) {
+                Text("See you tomorrow.")
+                    .font(Typeface.display(30))
+                    .foregroundStyle(Palette.navy)
+                Text("That one's off your list. Your streak is safe.".noWidow)
+                    .font(Typeface.body(16))
+                    .foregroundStyle(Palette.inkSoft)
+            }
+            .padding(.top, 10)
+            TomorrowLine()
+            Button("Undo") { progress.unskip(ref) }
+                .buttonStyle(TextLinkStyle())
+            Spacer(minLength: 0)
+        }
     }
 }

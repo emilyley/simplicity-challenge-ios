@@ -505,6 +505,15 @@ struct TaskButtons: View {
                 .buttonStyle(TintButtonStyle(color: Palette.brand, fill: Palette.navyTint))   // light navy (Emily, Dec 12)
             }
             .padding(.top, 4)
+            // For a task that doesn't fit their life. Quiet, so it never competes (Emily, Dec 18).
+            if showSave, case .dated = ref, !progress.isSaved(ref) {
+                Button("Skip this one") {
+                    progress.skip(ref)
+                    onDone()
+                }
+                .buttonStyle(TextLinkStyle())
+                .accessibilityHint("Removes this task. Your streak stays.")
+            }
           } else {
             Button {
                 showTimer = true

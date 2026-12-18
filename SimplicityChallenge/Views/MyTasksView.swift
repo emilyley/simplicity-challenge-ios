@@ -77,6 +77,7 @@ struct MyTasksView: View {
         }
         let ref = progress.todayRef
         let eyebrow = "Today · " + progress.today.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        if progress.isSkipped(ref) { return nil }   // skipped: it just goes away (Emily, Dec 18)
         return (ref, library.color(ref), eyebrow, progress.isDone(ref))
     }
 
@@ -85,7 +86,7 @@ struct MyTasksView: View {
     private var openRefs: [TaskRef] {
         let skipped = progress.pastRefs.filter { ref in
             guard let date = ref.date else { return false }
-            return date < progress.today && !progress.isDone(ref)
+            return date < progress.today && !progress.isDone(ref) && !progress.isSkipped(ref)
         }
         var seen = Set<String>()
         let all = (progress.savedRefs + skipped).filter { seen.insert($0.key).inserted }
