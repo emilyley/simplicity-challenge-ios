@@ -507,11 +507,18 @@ struct TaskButtons: View {
             .padding(.top, 4)
             // For a task that doesn't fit their life. Quiet, so it never competes (Emily, Dec 18).
             if showSave, case .dated = ref, !progress.isSaved(ref) {
-                Button("Skip this one") {
+                // Figtree italic, sentence case, soft gray: present but barely there (Emily, Dec 18).
+                Button {
                     progress.skip(ref)
                     onDone()
+                } label: {
+                    Text("Skip this one")
+                        .font(Typeface.figtree(14, weight: .italic))
+                        .foregroundStyle(Palette.gray)
+                        .frame(maxWidth: .infinity, minHeight: 32)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(TextLinkStyle())
+                .buttonStyle(.plain)
                 .accessibilityHint("Removes this task. Your streak stays.")
             }
           } else {
