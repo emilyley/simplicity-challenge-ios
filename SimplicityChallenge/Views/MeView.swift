@@ -165,6 +165,9 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
                     reminderRow
+                    // Back by request (Liz, Dec 18). Apple needs an in-app opt-in for marketing
+                    // pushes; off until they turn it on. Daily reminders stay separate.
+                    newsRow
                     Toggle(isOn: Binding(
                         get: { progress.data.streaksOn },
                         set: { v in progress.update { $0.streaksOn = v } }
@@ -237,8 +240,8 @@ struct SettingsView: View {
             }
         )) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Simplified news").font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
-                Text("New challenges and launches. A few a year.").font(Typeface.body(13)).foregroundStyle(Palette.gray)
+                Text("News alerts").font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
+                Text("New Bonus Rounds, launches, and first dibs.").font(Typeface.body(13)).foregroundStyle(Palette.gray)
             }
         }
         .tint(Palette.brand)   // navy switches (Emily, Dec 18)
