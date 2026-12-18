@@ -48,10 +48,19 @@ struct TimerView: View {
                 TimerRing(elapsed: 1 - remaining / total, timeString: timeString)
                     .padding(.vertical, 6)
                 HStack(spacing: Metrics.buttonGap) {
-                    Button(toggleTitle) { toggle() }
-                        .buttonStyle(TintButtonStyle(color: Palette.brand))
-                    Button("Done") { doneTapped() }
-                        .buttonStyle(SmallFilledButtonStyle(fill: Palette.brand))
+                    // The next thing to tap is the dark button: Start (or Resume) before the
+                    // timer runs, Done while it's running (Laura, Dec 18).
+                    if endDate == nil {
+                        Button(toggleTitle) { toggle() }
+                            .buttonStyle(SmallFilledButtonStyle(fill: Palette.brand))
+                        Button("Done") { doneTapped() }
+                            .buttonStyle(TintButtonStyle(color: Palette.brand))
+                    } else {
+                        Button(toggleTitle) { toggle() }
+                            .buttonStyle(TintButtonStyle(color: Palette.brand))
+                        Button("Done") { doneTapped() }
+                            .buttonStyle(SmallFilledButtonStyle(fill: Palette.brand))
+                    }
                 }
                 Text("A chime at 0:00. Your screen stays awake.")
                     .font(Typeface.body(13))
