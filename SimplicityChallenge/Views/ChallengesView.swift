@@ -80,6 +80,7 @@ struct ChallengesView: View {
             }
         }
         // A pack sticker tapped on Me opens that pack here.
+        .onChange(of: router.bonusesHome) { _, _ in path = [] }
         .onChange(of: router.openChallengeID) { _, id in
             guard let id else { return }
             path = [id]

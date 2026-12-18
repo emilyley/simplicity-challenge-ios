@@ -5,7 +5,7 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-/// Optional 15-minute timer (screen 9). "Done early!" marks the task done.
+/// Optional 15-minute timer (screen 9). "Done" marks the task done; it waits for Start.
 struct TimerView: View {
     let ref: TaskRef
     var onDone: () -> Void
@@ -49,7 +49,7 @@ struct TimerView: View {
                 HStack(spacing: Metrics.buttonGap) {
                     Button(toggleTitle) { toggle() }
                         .buttonStyle(TintButtonStyle(color: Palette.brand))
-                    Button("Done early!") { finish() }
+                    Button("Done") { finish() }
                         .buttonStyle(SmallFilledButtonStyle(fill: Palette.brand))
                 }
                 Text("A chime at 0:00. Your screen stays awake.")
@@ -62,7 +62,7 @@ struct TimerView: View {
         }
         .background(Color.white)
         .onAppear {
-            toggle()
+            // Waits for Start (Emily, Dec 18, last test).
             UIApplication.shared.isIdleTimerDisabled = true
         }
         .onDisappear {

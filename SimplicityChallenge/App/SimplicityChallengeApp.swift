@@ -61,6 +61,8 @@ final class AppRouter {
     var showEmail = false
     /// Set to open a pack on the Challenges tab (from a sticker on Me).
     var openChallengeID: String?
+    /// Bumped to show the Bonuses grid itself, closing any round left open there.
+    var bonusesHome = 0
 }
 
 extension Notification.Name {

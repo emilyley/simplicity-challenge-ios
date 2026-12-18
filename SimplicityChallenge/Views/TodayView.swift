@@ -202,7 +202,7 @@ struct DoneToday: View {
     @Environment(AppRouter.self) private var router
     @State private var showShare = false
     @State private var burst = 0
-    /// Close is the reward (Emily, Dec 18): confetti, a happy buzz, then Today rests.
+    /// The confetti plays when the task is done; Close goes to My Tasks (Emily, Dec 18).
     @AppStorage("today.closedDone") private var closedKey = ""
     @Environment(\.requestReview) private var requestReview
 
@@ -271,12 +271,10 @@ struct DoneToday: View {
             }
 
             if !wasSaved {
+                // Close takes you somewhere: My Tasks. Today rests behind it (Emily, Dec 18, last test).
                 Button("Close") {
-                    burst += 1
-                    Task {
-                        try? await Task.sleep(for: .seconds(1.3))
-                        withAnimation(.easeInOut(duration: 0.35)) { closedKey = restKey }
-                    }
+                    closedKey = restKey
+                    router.tab = .myTasks
                 }
                 .buttonStyle(PrimaryButtonStyle())
             }
@@ -307,10 +305,9 @@ struct DoneToday: View {
             TomorrowLine()
             BonusPromptCard()
                 .padding(.top, 4)
-            // Close stays, in navy (Emily, Dec 18): one more burst of confetti.
-            Button("Close") { burst += 1 }
+            // Close stays, in navy, and takes you to My Tasks (Emily, Dec 18).
+            Button("Close") { router.tab = .myTasks }
                 .buttonStyle(PrimaryButtonStyle())
-                .overlay { ConfettiBurst().frame(width: 230, height: 140).id("rest-\(burst)").opacity(burst > 0 ? 1 : 0).allowsHitTesting(false) }
         }
     }
 
@@ -493,7 +490,7 @@ struct BonusPromptCard: View {
     @Environment(AppRouter.self) private var router
 
     var body: some View {
-        Button { router.tab = .challenges } label: {
+        Button { router.bonusesHome += 1; router.tab = .challenges } label: {
             HStack(spacing: 12) {
                 // The Bonuses tab's flag, so it never competes with the gold stars (Emily, Dec 18).
                 Image(systemName: "bookmark.fill")
