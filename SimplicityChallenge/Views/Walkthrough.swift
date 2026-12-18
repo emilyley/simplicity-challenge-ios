@@ -32,8 +32,8 @@ enum Walkthrough {
 
     static let steps: [WalkStep] = [
         // A welcome first, before the tour (Emily, Dec 18).
-        WalkStep(target: nil, title: "Welcome to The Simplicity Challenge.",
-                 text: "One small task a day, all year. Here’s a quick tour of how it works."),
+        WalkStep(target: nil, title: "Welcome to\nThe Simplicity Challenge.",
+                 text: "One small task a day, all year.\nHere’s a quick tour of how it works."),
         WalkStep(target: .card, title: "Here’s today’s task.",
                  text: "This is what you’ll see when you open the app. One new task every morning, 15 minutes, $0. Swipe the card for the steps."),
         WalkStep(target: .buttons, title: "Then get going.",
@@ -140,13 +140,16 @@ struct WalkthroughOverlay: View {
                 if step.target == .me {
                     // A real gold star on the gold star step (Emily, Dec 18).
                     StarShape().fill(StickerView.foil).frame(width: 30, height: 30)
+                        .offset(y: -4)   // sits level with the words (Emily, Dec 18)
                 }
                 Text(step.title)
                     .font(Typeface.display(24))
                     .foregroundStyle(Palette.brand)
+                    .lineLimit(step.target == nil ? 2 : nil)
+                    .minimumScaleFactor(0.8)   // "The Simplicity Challenge." stays on one line
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text(step.text.noWidow)
+            Text(step.target == nil ? step.text : step.text.noWidow)
                 .font(Typeface.body(15))
                 .lineSpacing(2)
                 .foregroundStyle(Palette.inkSoft)

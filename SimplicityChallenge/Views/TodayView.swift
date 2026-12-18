@@ -43,7 +43,7 @@ struct Screen<Content: View>: View {
         ScrollView {
             content
                 .padding(.horizontal, Metrics.margin)
-                .padding(.top, 34)
+                .padding(.top, 22)   // the same as My Tasks, Bonuses and Me, so nothing jumps (Emily, Dec 18)
                 .padding(.bottom, 24)
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -188,11 +188,8 @@ struct FirstTask: View {
                        if !progress.isSaved(ref) { progress.toggleSaved(ref) }
                    },
                    onDone: { }) {
-            HStack {
-                Eyebrow("Your first task is on us")
-                Spacer(minLength: 8)
-                StreakPill(days: 0)
-            }
+            // The same header as every tab (Emily, Dec 18); the card says Day 1.
+            TodayLabelRow()
         }
     }
 }
@@ -310,6 +307,10 @@ struct DoneToday: View {
             TomorrowLine()
             BonusPromptCard()
                 .padding(.top, 4)
+            // Close stays, in navy (Emily, Dec 18): one more burst of confetti.
+            Button("Close") { burst += 1 }
+                .buttonStyle(PrimaryButtonStyle())
+                .overlay { ConfettiBurst().frame(width: 230, height: 140).id("rest-\(burst)").opacity(burst > 0 ? 1 : 0).allowsHitTesting(false) }
         }
     }
 

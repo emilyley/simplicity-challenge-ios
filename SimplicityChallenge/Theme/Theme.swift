@@ -809,9 +809,11 @@ struct TabHeader: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 if progress.data.streaksOn {
+                    // Never dimmed (Emily, Dec 18): a disabled button grays its label, so the
+                    // pill only stops taking taps when there's nowhere to go.
                     Button { onStreakTap?() } label: { StreakPill(days: progress.streak) }
                         .buttonStyle(.plain)
-                        .disabled(onStreakTap == nil)
+                        .allowsHitTesting(onStreakTap != nil)
                 }
             }
             .frame(minHeight: 40)
