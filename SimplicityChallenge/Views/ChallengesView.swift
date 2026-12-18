@@ -511,7 +511,7 @@ struct BonusTile: View {
     /// The sticker that stands for each round, from its own sheet (Emily, Dec 17): Spring's
     /// spray bottle, Summer's beach umbrella, Back to School's apple; the rest use day one.
     static let coverDay: [String: Int] = ["spring": 2, "summer": 5, "school": 9,
-                                          "room": 4, "phone": 2, "closet": 2, "pantry": 3]   // bed, phone, hanger, jar (Dec 18)
+                                          "room": 2, "phone": 2, "closet": 5, "pantry": 6]   // hand-drawn covers (team, Dec 18)
 
     private func status(done: Int, started: Bool, complete: Bool) -> String {
         if complete { return "DONE · DO IT AGAIN" }

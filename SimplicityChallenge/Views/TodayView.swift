@@ -442,7 +442,7 @@ struct BonusPromptCard: View {
     var body: some View {
         Button { router.tab = .challenges } label: {
             HStack(spacing: 12) {
-                Image("RoundArt-desk-1")
+                Image("RoundArt-sprint-6")
                     .resizable()
                     .scaledToFit()
                     .frame(width: 34, height: 34)
