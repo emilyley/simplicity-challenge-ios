@@ -16,6 +16,10 @@ struct MeView: View {
         NavigationStack {
             VStack(spacing: 0) {
             ScallopHeader(date: progress.today)   // on every tab (Emily, Dec 17)
+            // In a scroll view like the other tabs, so the banner sits at exactly the same spot
+            // on all four (Brady, Dec 18: Me was half a pixel low). It only scrolls if it must.
+            GeometryReader { geo in
+            ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 TabHeader(title: "Hi, \(greetingName)")
                 Text(earnedLine)
@@ -69,7 +73,11 @@ struct MeView: View {
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 22)   // same space under the scallop as Today (Emily, Dec 17)
             .padding(.bottom, 24)   // more air above the tab bar (Emily, Dec 17)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .top)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
+            }
             }
             .background(Color.white)
             .toolbar(.hidden, for: .navigationBar)
@@ -163,7 +171,7 @@ struct SettingsView: View {
                             Text("Paused days never break it.").font(Typeface.body(13)).foregroundStyle(Palette.gray)
                         }
                     }
-                    .tint(Palette.carolina)
+                    .tint(Palette.brand)   // navy switches (Emily, Dec 18)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
                     Button {
@@ -229,7 +237,7 @@ struct SettingsView: View {
                 Text("New challenges and launches. A few a year.").font(Typeface.body(13)).foregroundStyle(Palette.gray)
             }
         }
-        .tint(Palette.carolina)
+        .tint(Palette.brand)   // navy switches (Emily, Dec 18)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
     }
@@ -319,7 +327,7 @@ struct SettingsView: View {
             )) {
                 Text("Daily reminder").font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
             }
-            .tint(Palette.carolina)
+            .tint(Palette.brand)   // navy switches (Emily, Dec 18)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             if progress.data.remindersOn {

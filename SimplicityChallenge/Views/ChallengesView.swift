@@ -7,39 +7,56 @@ struct ChallengesView: View {
     @Environment(ContentLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
     @Environment(AppRouter.self) private var router
+    @Environment(SubscriptionManager.self) private var subscriptions
     @State private var path: [String] = []
+    @State private var headerHeight: CGFloat = 0
+
+    /// Bonuses come with the membership, free week included (Dec 18).
+    private var locked: Bool { !subscriptions.isSubscribed }
+
+    /// Four rows of tiles fill the first screen exactly.
+    private func tileHeight(_ viewport: CGFloat) -> CGFloat {
+        let room = viewport - 22 - headerHeight - 14 - 12 - 3 * 12
+        return max(104, floor(room / 4))
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
             ScallopHeader(date: progress.today)   // on every tab (Emily, Dec 17)
+            // Bonuses is the one tab that scrolls (Brady and Emily, Dec 18): 8 rounds fill the
+            // first screen, 4 more below, and the tiles always run to the bottom.
+            GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    TabHeader(title: "Bonus Rounds")
-                    Text("Ten tasks, one theme, any pace.")
-                        .font(Typeface.body(15))
-                        .foregroundStyle(Palette.inkSoft)
-                        .padding(.top, 12)
+                    VStack(alignment: .leading, spacing: 0) {
+                        TabHeader(title: "Bonuses")
+                        Text("Ten tasks, one theme, any pace.")
+                            .font(Typeface.body(15))
+                            .foregroundStyle(Palette.inkSoft)
+                            .padding(.top, 12)
+                        if locked {
+                            BonusLockLine().padding(.top, 14)
+                        }
+                    }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
 
-                    // Two by two by two, each with its sticker (Emily, Dec 17).
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                         ForEach(library.challenges) { challenge in
-                            BonusTile(challenge: challenge) { path.append(challenge.id) }
+                            BonusTile(challenge: challenge, height: tileHeight(geo.size.height), locked: locked) {
+                                if locked { router.showPaywall = true } else { path.append(challenge.id) }
+                            }
                         }
                     }
                     .padding(.top, 14)
-
-                    Text("More rounds coming.")
-                        .font(Typeface.body(13))
-                        .foregroundStyle(Palette.gray)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 20)
                 }
                 .padding(.horizontal, Metrics.margin)
                 .padding(.top, 22)   // same space under the scallop as Today (Emily, Dec 17)
-                .padding(.bottom, 24)
+                .padding(.bottom, 12)
             }
             .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
+            }
             }
             .background(Color.white)
             .toolbar(.hidden, for: .navigationBar)
@@ -427,6 +444,8 @@ struct VLine: Shape {
 /// its day-one sticker, the name in Figtree caps and one short status line.
 struct BonusTile: View {
     let challenge: Challenge
+    var height: CGFloat = 132
+    var locked = false
     var open: () -> Void
     @Environment(ProgressStore.self) private var progress
 
@@ -435,14 +454,14 @@ struct BonusTile: View {
         let complete = progress.isComplete(challenge)
         let started = progress.isStarted(challenge) && !complete
         Button {
-            if complete { progress.restart(challenge) }   // a finished round taps to go again
+            if complete && !locked { progress.restart(challenge) }   // a finished round taps to go again
             open()
         } label: {
             VStack(spacing: 8) {
                 Image("RoundArt-\(challenge.id)-\(Self.coverDay[challenge.id] ?? 1)")
                     .resizable()
                     .scaledToFit()
-                    .frame(maxWidth: 42, maxHeight: 32)   // a little smaller (Emily, Dec 17)
+                    .frame(maxWidth: 46, maxHeight: 36)
                 Text(challenge.name.uppercased())
                     .font(Typeface.figtree(14, weight: .bold))
                     .tracking(0.6)
@@ -455,19 +474,30 @@ struct BonusTile: View {
                     .foregroundStyle(.white.opacity(0.9))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                if started {
+                    // Inside the card in a tint of its color, never a white notch at the edge
+                    // (Emily's phone, Dec 18: Summer Prep "2 of 10 done").
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.black.opacity(0.18))
+                        Capsule().fill(.white.opacity(0.7))
+                            .frame(width: 88 * CGFloat(done) / CGFloat(max(1, challenge.days.count)))
+                    }
+                    .frame(width: 88, height: 4)
+                    .padding(.top, 1)
+                }
             }
             .padding(.horizontal, 10)
             .frame(maxWidth: .infinity)
-            .frame(height: 132)
+            .frame(height: height)
             .background(challenge.color)
             .overlay(alignment: .top) { EqualStripes(color: .white.opacity(0.55)).frame(height: 6) }
-            .overlay(alignment: .bottom) {
-                if started {
-                    GeometryReader { geo in
-                        Rectangle().fill(.white)
-                            .frame(width: geo.size.width * CGFloat(done) / CGFloat(max(1, challenge.days.count)))
-                    }
-                    .frame(height: 4)
+            .overlay(alignment: .topTrailing) {
+                if locked {
+                    Image(systemName: "lock")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .padding(.top, 14)
+                        .padding(.trailing, 10)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 4))
@@ -475,6 +505,7 @@ struct BonusTile: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        .accessibilityHint(locked ? "Bonus Rounds come with your membership." : "")
     }
 
     /// The sticker that stands for each round, from its own sheet (Emily, Dec 17): Spring's
@@ -492,5 +523,26 @@ struct BonusTile: View {
         if today >= Calendar.current.startOfDay(for: first) && today <= Calendar.current.startOfDay(for: last) { return "HAPPENING NOW" }
         // Rounds can always start early: "DEC 1 OR ANYTIME" (Emily, Dec 17).
         return "\(first.formatted(.dateTime.month(.abbreviated).day()).uppercased()) OR ANYTIME"
+    }
+}
+
+
+/// For people without a membership (Dec 18): the rounds show, locked, with one way in.
+struct BonusLockLine: View {
+    @Environment(AppRouter.self) private var router
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("Bonus Rounds come with your\u{00A0}membership.")
+                .font(Typeface.body(14))
+                .foregroundStyle(Palette.navy)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Become a member") { router.showPaywall = true }
+                .buttonStyle(PillButtonStyle(fill: Palette.brand))
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(Palette.navyTint, in: RoundedRectangle(cornerRadius: 10))
     }
 }

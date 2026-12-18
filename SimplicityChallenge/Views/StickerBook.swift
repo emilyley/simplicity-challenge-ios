@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// The 14 gold stars on Me (stickers until Dec 15). One Happy Stripe star each, in
+/// The 20 gold stars on Me (stickers until Dec 15). One Happy Stripe star each, in
 /// rainbow order, so a full set is a rainbow. Earned automatically (see ProgressStore.refreshStickers).
 enum Sticker: String, CaseIterable, Identifiable {
     case firstTask, days7, days30, days100, tasks10, pineappleDay, simplicityDay, wrapped
     // Every Bonus Round earns one, anytime rounds first, then the seasons (Emily, Dec 15).
-    case sprint, car, spring, summer, school, holiday
+    case sprint, car, room, desk, bag, phone, closet, pantry, spring, summer, school, holiday
 
     var id: String { rawValue }
 
@@ -14,6 +14,12 @@ enum Sticker: String, CaseIterable, Identifiable {
         switch id {
         case "sprint": return .sprint
         case "car": return .car
+        case "room": return .room
+        case "desk": return .desk
+        case "bag": return .bag
+        case "phone": return .phone
+        case "closet": return .closet
+        case "pantry": return .pantry
         case "holiday": return .holiday
         case "spring": return .spring
         case "summer": return .summer
@@ -41,6 +47,12 @@ enum Sticker: String, CaseIterable, Identifiable {
         case .wrapped: return "Wrapped"
         case .sprint: return "1-Hour Sprint"
         case .car: return "Car Reset"
+        case .room: return "Your Room"
+        case .desk: return "Your Desk"
+        case .bag: return "Your Bag"
+        case .phone: return "Your Phone"
+        case .closet: return "Your Closet"
+        case .pantry: return "Your Pantry"
         case .holiday: return "Holiday Prep"
         case .spring: return "Spring Cleaning"
         case .summer: return "Summer Prep"
@@ -66,7 +78,8 @@ enum Sticker: String, CaseIterable, Identifiable {
             return earned ? "You did the fun task on National Simplicity Day, July 12."
                           : "A secret gold star. It shows up on a fun day, so keep checking in."
         case .wrapped: return "Coming December 31: your year, wrapped."
-        case .holiday, .spring, .summer, .school, .sprint, .car: return "Finish all 10 tasks of \(label)."
+        case .holiday, .spring, .summer, .school, .sprint, .car, .room, .desk, .bag, .phone, .closet, .pantry:
+            return "Finish all 10 tasks of \(label)."
         }
     }
 
@@ -74,6 +87,12 @@ enum Sticker: String, CaseIterable, Identifiable {
         switch self {
         case .sprint: return "sprint"
         case .car: return "car"
+        case .room: return "room"
+        case .desk: return "desk"
+        case .bag: return "bag"
+        case .phone: return "phone"
+        case .closet: return "closet"
+        case .pantry: return "pantry"
         case .holiday: return "holiday"
         case .spring: return "spring"
         case .summer: return "summer"
@@ -90,28 +109,29 @@ struct StickerView: View {
     var earned: Bool
     var size: CGFloat = 69
 
-    /// A round sticker in its Happy Stripe color with a small metallic gold star in the middle,
-    /// like the gold stars on straight-A homework (Emily, Dec 15). Earned: solid color circle,
-    /// white die-cut ring, foil star. Not yet: the same color, very transparent, with a
-    /// faded star, so you can see what's coming.
+    /// A real gold star, not a circle (Emily, Dec 18): foil star with a white die-cut edge and
+    /// three tiny sparkles in its Happy Stripe color. Not yet: a pale gray star.
     var body: some View {
         ZStack {
-            Circle()
-                .fill(sticker.color.opacity(earned ? 1 : 0.22))
-                .overlay(Circle().strokeBorder(.white, lineWidth: size * 0.05))
-                .shadow(color: .black.opacity(earned ? 0.12 : 0), radius: 3, y: 1)
-            Image(systemName: "star.fill")
-                .font(.system(size: size * 0.42))
-                .foregroundStyle(Self.foil)
+            StarShape()
+                .stroke(.white, style: StrokeStyle(lineWidth: size * 0.09, lineJoin: .round))
+                .shadow(color: .black.opacity(earned ? 0.14 : 0), radius: 1.5, y: 1)
+            StarShape()
+                .fill(earned ? AnyShapeStyle(Self.foil) : AnyShapeStyle(Color(hex: 0xE6E9EE)))
                 .overlay {
-                    Image(systemName: "star.fill")
-                        .font(.system(size: size * 0.42))
-                        .foregroundStyle(LinearGradient(
-                            colors: [.white.opacity(0.6), .white.opacity(0), .white.opacity(0)],
-                            startPoint: .topLeading, endPoint: .center))
+                    if earned {
+                        StarShape().fill(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0), .white.opacity(0)],
+                                                        startPoint: .topLeading, endPoint: .center))
+                    }
                 }
-                .opacity(earned ? 1 : 0.45)
+            if earned {
+                Circle().fill(sticker.color).frame(width: size * 0.09).offset(x: -size * 0.42, y: -size * 0.34)
+                Circle().fill(sticker.color).frame(width: size * 0.07).offset(x: size * 0.43, y: -size * 0.42)
+                Image(systemName: "sparkle").font(.system(size: size * 0.16)).foregroundStyle(sticker.color)
+                    .offset(x: size * 0.40, y: size * 0.38)
+            }
         }
+        .padding(size * 0.08)
         .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
@@ -128,19 +148,19 @@ struct StickerView: View {
         startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
-/// The 4-across gold star grid on Me (14 stars). Tapping a sticker shows how to earn it.
+/// The 5-across gold star grid on Me (20 stars). Tapping a sticker shows how to earn it.
 struct StickerGrid: View {
     @Environment(ProgressStore.self) private var progress
     var selected: Sticker? = nil
     var onTap: (Sticker) -> Void = { _ in }
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 14) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 5), spacing: 14) {
             ForEach(Sticker.allCases) { sticker in
                 let earned = progress.hasSticker(sticker)
                 Button { onTap(sticker) } label: {
-                    VStack(spacing: 15) {
-                        StickerView(sticker: sticker, earned: earned)
+                    VStack(spacing: 10) {
+                        StickerView(sticker: sticker, earned: earned, size: 58)
                             .scaleEffect(selected == sticker ? 1.08 : 1)
                         Text(sticker.label.uppercased())
                             .font(Typeface.label(8.5))
@@ -213,5 +233,25 @@ struct GoldStarBanner: View {
         .padding(.top, 6)
         .sensoryFeedback(.success, trigger: sticker)
         .accessibilityLabel("You earned a gold star: \(sticker.label). Double-tap to see your stars.")
+    }
+}
+
+
+/// A five-point gold star with softly rounded points, the same star on every screen (Dec 18).
+struct StarShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        // Drawn on a 24 x 24 box, then scaled to fit.
+        let raw: [(CGFloat, CGFloat)] = [(12, 1.6), (15, 8), (22, 8.9), (16.8, 13.7), (18.2, 20.6),
+                                         (12, 17.2), (5.8, 20.6), (7.2, 13.7), (2, 8.9), (9, 8)]
+        let pts = raw.map { CGPoint(x: $0.0, y: $0.1) }
+        let s = min(rect.width, rect.height) / 22
+        let ox = rect.midX - 12 * s, oy = rect.midY - 11.2 * s
+        var p = Path()
+        for (i, pt) in pts.enumerated() {
+            let q = CGPoint(x: ox + pt.x * s, y: oy + pt.y * s)
+            if i == 0 { p.move(to: q) } else { p.addLine(to: q) }
+        }
+        p.closeSubpath()
+        return p
     }
 }

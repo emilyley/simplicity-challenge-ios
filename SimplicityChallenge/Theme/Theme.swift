@@ -611,12 +611,14 @@ struct StreakPill: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
-                .background(Palette.goldSoft, in: Capsule())
+                // Metallic gold, not ivory (Emily, Dec 18).
+                .background(LinearGradient(colors: [Color(hex: 0xEBD48E), Color(hex: 0xC9A24A)],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing), in: Capsule())
             }
         }
         .font(Typeface.label(10))
         .tracking(1)
-        .foregroundStyle(Color(hex: 0x6F5414))   // darker gold so the small caps read (Dec 12)
+        .foregroundStyle(Color(hex: days == 0 ? 0x6F5414 : 0x4F3B0C))
         .lineLimit(1)
         .fixedSize()
     }

@@ -194,18 +194,37 @@ struct DoneToday: View {
     @Environment(ProgressStore.self) private var progress
     @Environment(AppRouter.self) private var router
     @State private var showShare = false
+    @State private var burst = 0
+    /// Close is the reward (Emily, Dec 18): confetti, a happy buzz, then Today rests.
+    @AppStorage("today.closedDone") private var closedKey = ""
     @Environment(\.requestReview) private var requestReview
 
     var body: some View {
         let finishedRef = finished
         let wasSaved = !progress.isDone(finishedRef)
+        let restKey = finishedRef.key + "@" + DayKey.string(from: progress.today)
 
+        Group {
+            if closedKey == restKey && !wasSaved {
+                restingView
+            } else {
+                doneView(finishedRef, wasSaved: wasSaved, restKey: restKey)
+            }
+        }
+        .task(id: finished.key) { await askForRatingIfDue(wasSaved: wasSaved) }
+        .sheet(isPresented: $showShare) {
+            ShareStorySheet(ref: finishedRef)
+        }
+        .sensoryFeedback(.success, trigger: burst)
+    }
+
+    private func doneView(_ finishedRef: TaskRef, wasSaved: Bool, restKey: String) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             TodayLabelRow(label: library.displayLabel(progress.todayRef), labelColor: library.labelColor(progress.todayRef))
             VStack(spacing: 12) {
                 ZStack {
                     ConfettiBurst().frame(width: 230, height: 140)
-                        .id("\(finishedRef.key)-\(wasSaved)")   // plays again for each new moment
+                        .id("\(finishedRef.key)-\(wasSaved)-\(burst)")   // plays again for each new moment
                     Circle()
                         .fill(Palette.brand)
                         .frame(width: 56, height: 56)
@@ -217,32 +236,43 @@ struct DoneToday: View {
                             }
                         }
                 }
-                .padding(.top, 10)
-                .padding(.bottom, 14)
+                .padding(.top, 6)
+                .padding(.bottom, 10)
                 Text(wasSaved ? "Saved for later." : "Done!")
                     .font(Typeface.display(Metrics.heroTitle))
                     .foregroundStyle(Palette.navy)
-                // Right under the headline (Emily, Dec 9: "a little bit higher").
                 Text(wasSaved ? "It's waiting in My Tasks." : "See you tomorrow.")
                     .font(Typeface.body(16))
                     .foregroundStyle(Palette.inkSoft)
                     .padding(.top, -6)
             }
             .frame(maxWidth: .infinity)
-            .padding(.top, 26)
-            .padding(.bottom, 12)
+            .padding(.top, 14)
+            .padding(.bottom, 6)
             .zIndex(1)      // confetti falls over the buttons, not behind them
 
+            // Bold and easy to spot, not lost in a stack of buttons (Emily, Dec 18).
+            BonusPromptCard()
+
+            HStack(spacing: 10) {
+                if !wasSaved {
+                    Button { showShare = true } label: { Label("Share", systemImage: "camera") }
+                        .buttonStyle(OutlineButtonStyle(tall: true))
+                }
+                Button("My Tasks") { router.tab = .myTasks }
+                    .buttonStyle(OutlineButtonStyle(tall: true))
+            }
+
             if !wasSaved {
-                Button {
-                    showShare = true
-                } label: {
-                    Label("Share to Stories", systemImage: "camera")
+                Button("Close") {
+                    burst += 1
+                    Task {
+                        try? await Task.sleep(for: .seconds(1.3))
+                        withAnimation(.easeInOut(duration: 0.35)) { closedKey = restKey }
+                    }
                 }
                 .buttonStyle(PrimaryButtonStyle())
             }
-            Button("Catch up in My Tasks") { router.tab = .myTasks }
-                .buttonStyle(OutlineButtonStyle(tall: true))
 
             Button("Undo") {
                 withAnimation {
@@ -252,9 +282,24 @@ struct DoneToday: View {
             .buttonStyle(TextLinkStyle())
             .frame(maxWidth: .infinity)
         }
-        .task(id: finished.key) { await askForRatingIfDue(wasSaved: wasSaved) }
-        .sheet(isPresented: $showShare) {
-            ShareStorySheet(ref: finishedRef)
+    }
+
+    /// After Close: calm until tomorrow.
+    private var restingView: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            TodayLabelRow()
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Done for today.")
+                    .font(Typeface.display(30))
+                    .foregroundStyle(Palette.navy)
+                Text("Nice work. See you tomorrow.")
+                    .font(Typeface.body(16))
+                    .foregroundStyle(Palette.inkSoft)
+            }
+            .padding(.top, 10)
+            TomorrowLine()
+            BonusPromptCard()
+                .padding(.top, 4)
         }
     }
 
@@ -386,5 +431,39 @@ struct SkippedToday: View {
                 .buttonStyle(TextLinkStyle())
             Spacer(minLength: 0)
         }
+    }
+}
+
+
+/// "Want more? Try a Bonus Round" (Emily, Dec 18): its own card with a sticker and an arrow.
+struct BonusPromptCard: View {
+    @Environment(AppRouter.self) private var router
+
+    var body: some View {
+        Button { router.tab = .challenges } label: {
+            HStack(spacing: 12) {
+                Image("RoundArt-desk-1")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 34, height: 34)
+                Text("Want more?\nTry a Bonus Round")
+                    .font(Typeface.label(12))
+                    .tracking(1.7)
+                    .textCase(.uppercase)
+                    .lineSpacing(3)
+                    .foregroundStyle(Palette.brand)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Palette.brand)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(Palette.navyTint, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.brand, lineWidth: 1.5))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Want more? Try a Bonus Round")
     }
 }

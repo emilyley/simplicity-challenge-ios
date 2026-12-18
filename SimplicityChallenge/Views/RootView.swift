@@ -244,7 +244,7 @@ struct FlatTabBar: View {
             item(.myTasks, "My Tasks") { Image(systemName: "checkmark.circle.fill").font(.system(size: 22)) }
                 .walkAnchor(.myTasks)
             // A gift, not a star: stars are the gold stars you earn (Emily, Dec 15).
-            item(.challenges, "Bonus") { Image(systemName: "bookmark.fill").font(.system(size: 20)) }
+            item(.challenges, "Bonuses") { Image(systemName: "bookmark.fill").font(.system(size: 20)) }
                 .walkAnchor(.bonus)
             item(.me, "Me") { Image(systemName: "person.fill").font(.system(size: 21)) }
                 .walkAnchor(.me)
