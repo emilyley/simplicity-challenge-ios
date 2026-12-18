@@ -583,7 +583,7 @@ struct BonusTile: View {
         "car": "for when the car's a mess",
         "room": "for when you can't relax",
         "desk": "for when you can't think",
-        "bag": "for when you can't find it",
+        "bag": "for when your bag's a mess",
         "phone": "for a calmer phone",
         "closet": "for nothing-to-wear days",
         "pantry": "for a pantry you can see",
