@@ -204,6 +204,9 @@ struct TaskRow: View {
     /// Small gray line under the title; nil = title only (challenge days, Dec 9).
     var detail: String? = nil
     var verticalPadding: CGFloat = 6.5
+    /// Bonus Round lists: an empty circle checks the task off right from the list, no need
+    /// to open it (Laura, Dec 18). Nil keeps the chevron.
+    var onCheck: (() -> Void)? = nil
     var action: () -> Void
     @Environment(ContentLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
@@ -253,6 +256,20 @@ struct TaskRow: View {
                     .buttonStyle(.plain)
                     .padding(.trailing, -11)
                     .accessibilityLabel("Done. Tap to mark as not done.")
+                } else if let onCheck {
+                    Button {
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                        withAnimation { onCheck() }
+                    } label: {
+                        Image(systemName: "circle")
+                            .font(.system(size: 22, weight: .regular))
+                            .foregroundStyle(color.opacity(0.55))
+                            .frame(width: 44, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.trailing, -11)
+                    .accessibilityLabel("Mark it done")
                 } else {
                     // Same box as the check, so done and not-done rows are the same height (Dec 9).
                     Image(systemName: "chevron.right")

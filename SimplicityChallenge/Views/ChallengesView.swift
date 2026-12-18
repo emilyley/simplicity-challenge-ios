@@ -266,7 +266,11 @@ struct ChallengeDetailView: View {
                     ForEach(1...max(1, challenge.days.count), id: \.self) { day in
                         let ref = progress.ref(challenge, day: day)
                         if progress.isOpen(challenge, day: day) {
-                            TaskRow(ref: ref, number: day, done: progress.isDone(challenge, day: day), verticalPadding: 13.5) {
+                            TaskRow(ref: ref, number: day, done: progress.isDone(challenge, day: day), verticalPadding: 13.5,
+                                    onCheck: {
+                                        progress.start(challenge)
+                                        progress.markDone(ref)
+                                    }) {
                                 progress.start(challenge)
                                 openDay = ref
                             }

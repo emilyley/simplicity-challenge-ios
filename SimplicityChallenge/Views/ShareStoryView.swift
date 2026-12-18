@@ -22,7 +22,8 @@ struct ShareStorySheet: View {
         let card = StoryCard(
             label: packName.map { "\($0) · done" } ?? storyLabel,
             title: (packName.map { "Finished \($0)." } ?? task.doneLine ?? task.title).noWidow,
-            streak: progress.data.streaksOn ? progress.streak : 0
+            streak: progress.data.streaksOn ? progress.streak : 0,
+            color: roundColor
         )
         VStack(spacing: 16) {
             Eyebrow("Share your win", color: Palette.goldInk)
@@ -48,6 +49,13 @@ struct ShareStorySheet: View {
                     .presentationDetents([.medium])
             }
         }
+    }
+
+    /// A Bonus Round task shares in its round's color (1-Hour Sprint carolina, Holiday Prep
+    /// evergreen), so it matches the card it came from (Emily, Dec 18). Daily tasks stay navy.
+    private var roundColor: Color? {
+        if case .challenge(let id, _) = ref { return library.challenge(id)?.color }
+        return nil
     }
 
     /// No day numbers on the card (Emily, Dec 9: someone starting in December isn't on
@@ -164,17 +172,22 @@ struct StoryCard: View {
     let label: String
     let title: String
     let streak: Int
+    /// A Bonus Round's color; nil is the navy daily card. On a round color every line is white.
+    var color: Color? = nil
 
     var body: some View {
+        let onColor = color != nil
+        let hair = onColor ? Color.white.opacity(0.7) : Color(hex: 0xC9A24A)
+        let soft = onColor ? Color.white.opacity(0.92) : Color(hex: 0xC9DFF0)
         GeometryReader { geo in
             let k = geo.size.width / 252   // designed at 252 × 448; scales to story size
             VStack(spacing: 0) {
                 IconCheck(size: 90 * k)
                     .padding(.top, 78 * k)
                 HStack(spacing: 8 * k) {
-                    Rectangle().fill(Color(hex: 0xC9A24A)).frame(width: 22 * k, height: max(1, k))
-                    Eyebrow(label, color: Color(hex: 0xD9B860), size: 8.5 * k)
-                    Rectangle().fill(Color(hex: 0xC9A24A)).frame(width: 22 * k, height: max(1, k))
+                    Rectangle().fill(hair).frame(width: 22 * k, height: max(1, k))
+                    Eyebrow(label, color: onColor ? .white : Color(hex: 0xD9B860), size: 8.5 * k)
+                    Rectangle().fill(hair).frame(width: 22 * k, height: max(1, k))
                 }
                 .padding(.top, 16 * k)
                 Text(title)
@@ -205,24 +218,24 @@ struct StoryCard: View {
                     .font(Typeface.display(13.5 * k))
                     .lineSpacing(2 * k)
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(Color(hex: 0xC9DFF0))
+                    .foregroundStyle(soft)
                     .padding(.top, 18 * k)
                 // What it is, in one dainty line, for friends seeing it for the first time (Emily, Dec 15).
                 Text("ONE TASK A DAY · 15 MIN · $0 · ALL YEAR")
                     .font(Typeface.figtree(6.5 * k, weight: .regular))
                     .tracking(1.3 * k)
-                    .foregroundStyle(Color(hex: 0xC9DFF0).opacity(0.85))
+                    .foregroundStyle(soft.opacity(0.85))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .padding(.top, 9 * k)
                 Text("@simplified")
                     .font(Typeface.body(9 * k))
-                    .foregroundStyle(Color(hex: 0x8FB3D3))
+                    .foregroundStyle(onColor ? Color.white.opacity(0.85) : Color(hex: 0x8FB3D3))
                     .padding(.top, 8 * k)
                 Spacer(minLength: 0)   // the bottom 20% stays empty for a link sticker
             }
             .frame(width: geo.size.width, height: geo.size.height)
-            .background(Palette.brand)
+            .background(color ?? Palette.brand)
         }
     }
 }
