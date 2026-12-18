@@ -859,8 +859,8 @@ struct DotBurst: View {
                     Circle()
                         .fill(HappyStripe.all[i])
                         .frame(width: 6, height: 6)
-                        .position(x: c.x + (out ? cos(a) * (geo.size.width / 2 + 16) : 0),
-                                  y: c.y + (out ? sin(a) * (geo.size.height / 2 + 16) : 0))
+                        .position(x: c.x + (out ? cos(a) * 46 : 0),
+                                  y: c.y + (out ? sin(a) * 46 : 0))   // a little circle, not an oval (Emily, Dec 18)
                 }
             }
             .opacity(out ? 0 : 0.6)
