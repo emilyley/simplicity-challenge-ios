@@ -596,6 +596,9 @@ struct ScallopHeader: View {
         .padding(.bottom, collapsed ? 8 : 12)
         .background(Palette.sky.ignoresSafeArea(edges: .top))
         .scallopedBottom(Palette.sky)
+        // The bumps hang below the header; drawn on top, so scrolled tiles slide under them
+        // instead of covering them (Emily's phone, Dec 18).
+        .zIndex(1)
     }
 }
 
