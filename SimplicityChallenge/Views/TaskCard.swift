@@ -606,14 +606,13 @@ extension EnvironmentValues {
 /// The perfect gold star from the gold stars page, pressed onto a finished card.
 struct CardGoldStar: View {
     var body: some View {
+        // No white edge and no tilt (Emily, Dec 18); the card keeps its own color.
         StarShape()
-            .stroke(.white, style: StrokeStyle(lineWidth: 7, lineJoin: .round))
-            .background(StarShape().fill(StickerView.foil))
+            .fill(StickerView.foil)
             .overlay(StarShape().fill(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0)],
                                                      startPoint: .topLeading, endPoint: .center)))
-            .frame(width: 70, height: 70)
-            .shadow(color: .black.opacity(0.18), radius: 3, y: 2)
-            .rotationEffect(.degrees(-10))
+            .frame(width: 64, height: 64)
+            .shadow(color: .black.opacity(0.16), radius: 3, y: 2)
             .accessibilityHidden(true)
     }
 }
