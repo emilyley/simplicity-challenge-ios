@@ -258,7 +258,7 @@ struct TimerRing: View {
             // runs out, the used part disappears; each color stays in its place (Emily, Dec 18).
             Circle()
                 .trim(from: min(elapsed, 0.999), to: 1)
-                .stroke(AngularGradient(colors: HappyStripe.all, center: .center,
+                .stroke(AngularGradient(colors: HappyStripe.all + [HappyStripe.all[0]], center: .center,   // pink blends back into navy at the top (Emily, Dec 18)
                                         startAngle: .degrees(0), endAngle: .degrees(360)),
                         lineWidth: 13)
                 .rotationEffect(.degrees(-90))
