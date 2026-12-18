@@ -6,6 +6,7 @@ struct TaskDetailSheet: View {
     let ref: TaskRef
     @Environment(ContentLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
+    @Environment(SubscriptionManager.self) private var subscriptions
     @Environment(\.dismiss) private var dismiss
 
     private var isRoundDay: Bool { if case .challenge = ref { return true }; return false }
@@ -41,6 +42,8 @@ struct TaskDetailSheet: View {
     /// "Day 1 of 365 · Monday, Dec 14" for a calendar day; just "Holiday Prep" for a round day (no day count, Emily Dec 16).
     private var label: String {
         switch ref {
+        case .dated(_) where ref == progress.firstTaskRef && !subscriptions.isSubscribed:
+            return "Day 1 · Your first task"   // no Jan 1 date on someone's first day (Dec 18)
         case .dated(_):
             let date = ref.date ?? progress.today
             let cal = Calendar.current

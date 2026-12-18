@@ -71,6 +71,13 @@ struct PaywallView: View {
                 .disabled(subscriptions.isWorking)
                 .padding(.top, 2)
 
+                // Right under the button, readable, and named (Brady's review, Dec 18).
+                Text("Simplicity Challenge membership: \(AppConfig.freeTrialDays) days free, then \(subscriptions.price(for: plan)) \(plan == .annual ? "a year" : "a month"). Cancel anytime in\u{00A0}Settings.")
+                    .font(Typeface.body(13))
+                    .foregroundStyle(Palette.navy)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+
                 Button("Not now") {
                     progress.update { $0.declinedFreeWeek = true }
                     router.showPaywall = false
@@ -96,10 +103,6 @@ struct PaywallView: View {
             Spacer(minLength: 12)
 
             VStack(spacing: 8) {
-                Text("\(AppConfig.freeTrialDays) days free, then \(subscriptions.price(for: plan)) \(plan == .annual ? "a year" : "a month"). Cancel anytime in Settings.")
-                    .font(Typeface.body(11))
-                    .foregroundStyle(Palette.gray)
-                    .multilineTextAlignment(.center)
                 HStack(spacing: 6) {
                     Button("Restore") { Task { await subscriptions.restore() } }
                     Text("·")

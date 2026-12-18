@@ -165,7 +165,7 @@ struct TodayTask: View {
 }
 
 /// Day 1, before any payment (screen 4): the free first task in medium pink, on the Today tab.
-/// Mark it done (or Save for later) opens the free week.
+/// Mark it done shows the calm "Day one, done" card; the free week opens only from its button.
 struct FirstTask: View {
     @Environment(ProgressStore.self) private var progress
     @Environment(AppRouter.self) private var router
@@ -173,11 +173,12 @@ struct FirstTask: View {
     var body: some View {
         let ref = progress.firstTaskRef
         TaskScreen(ref: ref, color: Palette.firstTask, showSave: false,
+                   // No paywall on top of the moment (Brady's review, Emily Dec 18): Today shows
+                   // the calm "Day one, done" card with its own Start my free week button.
                    onSaveInstead: {
                        if !progress.isSaved(ref) { progress.toggleSaved(ref) }
-                       router.showPaywall = true
                    },
-                   onDone: { router.showPaywall = true }) {
+                   onDone: { }) {
             HStack {
                 Eyebrow("Your first task is on us")
                 Spacer(minLength: 8)
@@ -320,13 +321,27 @@ struct DoneToday: View {
 struct LockedCard: View {
     @Environment(SubscriptionManager.self) private var subscriptions
     @Environment(AppRouter.self) private var router
+    @Environment(ProgressStore.self) private var progress
+    @State private var cheer = false
+
+    /// Confetti only on the day the first task was done; later opens stay calm (screen 5b).
+    private var justFinished: Bool {
+        guard let when = progress.data.done[progress.firstTaskRef.key] else { return false }
+        return Calendar.current.isDate(when, inSameDayAs: progress.now)
+    }
 
     var body: some View {
         VStack(spacing: 14) {
-            Circle()
-                .fill(Palette.firstTask)
-                .frame(width: 44, height: 44)
-                .overlay(Image(systemName: "checkmark").font(.system(size: 20, weight: .bold)).foregroundStyle(.white))
+            ZStack {
+                // The celebration plays first, on its own (Dec 18).
+                if justFinished { ConfettiBurst().frame(width: 200, height: 120) }
+                Circle()
+                    .fill(Palette.firstTask)
+                    .frame(width: 44, height: 44)
+                    .overlay(Image(systemName: "checkmark").font(.system(size: 20, weight: .bold)).foregroundStyle(.white))
+            }
+            .sensoryFeedback(.success, trigger: cheer)
+            .onAppear { if justFinished { cheer = true } }
             Eyebrow("Day one, done", color: Palette.goldInk)
             Text("Your next task is ready when you are.".noWidow)
                 .font(Typeface.display(Metrics.heroTitle))

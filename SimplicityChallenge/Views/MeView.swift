@@ -181,7 +181,6 @@ struct SettingsView: View {
                                     value: progress.data.isPaused ? "Paused" : "Anytime")
                     }
                     .buttonStyle(.plain)
-                    if NewsPush.isAvailable { newsRow }
                     SettingsRow(title: "iCloud sync", value: "On ✓",
                                 note: "Your progress follows you to a new phone.")
                     nameRow
@@ -196,11 +195,12 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                     Link(destination: AppConfig.instagramURL) { SettingsRow(title: "Follow @simplified", value: "›") }
                     Link(destination: AppConfig.supportURL) { SettingsRow(title: "Help", value: "Ask Simplified ›") }
+                    // A real row, so it looks tappable (Brady's review, Dec 18).
+                    Button { Task { await subscriptions.restore() } } label: {
+                        SettingsRow(title: "Restore purchases", value: "›")
+                    }
+                    .buttonStyle(.plain)
                 }
-
-                Button("Restore purchases") { Task { await subscriptions.restore() } }
-                    .buttonStyle(TextLinkStyle())
-                    .frame(maxWidth: .infinity)
 
                 // Xcode and TestFlight builds only; never in the App Store version.
                 if isTestBuild {
@@ -247,13 +247,13 @@ struct SettingsView: View {
     private var newsEmailRow: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Simplified emails").font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)
+                Text("Simplified news").font(Typeface.body(16, medium: true)).foregroundStyle(Palette.navy)   // one news setting (Dec 18)
                 Spacer()
                 if !signedUpEmail.isEmpty {
                     Text("Signed up ✓").font(Typeface.body(15)).foregroundStyle(Palette.inkSoft)
                 }
             }
-            Text("New products, sales, and first dibs. Unsubscribe anytime.")
+            Text("New planners, launches, and first dibs. Unsubscribe anytime.")
                 .font(Typeface.body(13)).foregroundStyle(Palette.gray)
                 .fixedSize(horizontal: false, vertical: true)
             if signedUpEmail.isEmpty {

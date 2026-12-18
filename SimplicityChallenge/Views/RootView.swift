@@ -69,6 +69,13 @@ struct RootView: View {
         .onChange(of: progress.data.done.count) { _, _ in
             progress.refreshStickers(library)
             WidgetBridge.update(library: library, progress: progress)
+            // "Want first dibs on new planners?" once, at a 7-day streak, after the star lands.
+            if progress.streak >= 7, !progress.data.askedEmail, subscriptions.isSubscribed {
+                Task {
+                    try? await Task.sleep(for: .seconds(4))
+                    if !router.showPaywall && router.sheet == nil { router.showEmail = true }
+                }
+            }
         }
         // "You earned a gold star!" slides down for a few seconds; tap it to see your stars.
         .overlay(alignment: .top) {
@@ -128,13 +135,10 @@ struct RootView: View {
         reschedule()
     }
 
-    /// After the free week screen: the email ask once, then home.
+    /// After the free week screen: straight home. The email ask waits for the 7-day star
+    /// (Brady's review, Emily Dec 18), never right after a money screen.
     private func paywallClosed() {
-        if !progress.data.askedEmail {
-            router.showEmail = true
-        } else {
-            emailClosed()
-        }
+        emailClosed()
     }
 
     /// Members go to My Tasks; "Not now" on the free week goes to Today (screen 5b).

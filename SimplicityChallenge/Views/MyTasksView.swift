@@ -417,7 +417,7 @@ struct HowItWorks: View {
             Eyebrow("How it works", color: Palette.french)
             line(1, "A new task lands here every morning.")
             line(2, "Each one takes 15 minutes or less.")
-            line(3, "None of them cost a thing.")
+            line(3, "None of them ask you to buy a thing.")
         }
     }
 
