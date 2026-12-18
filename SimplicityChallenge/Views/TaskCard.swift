@@ -78,7 +78,7 @@ struct TaskCard: View {
                             Image(art)
                                 .resizable()
                                 .scaledToFit()
-                                .frame(maxWidth: 66, maxHeight: 50)   // smaller (Emily, Dec 17: "large and in charge")
+                                .frame(maxWidth: 46, maxHeight: 35)   // 30% smaller; one sticker per round (Emily, Dec 18)
                                 // Stuck on, like the gold star stickers: clean white die-cut edge
                                 // (baked into the art, the same width on every sticker) and the
                                 // same soft shadow as the gold stars.
@@ -479,6 +479,7 @@ struct TaskButtons: View {
     @Environment(ProgressStore.self) private var progress
     @State private var showTimer = false
     @State private var saveTaps = 0
+    @Environment(\.taskStamp) private var stamp
 
     var body: some View {
         VStack(spacing: 6) {
@@ -573,8 +574,47 @@ struct TaskButtons: View {
     }
 
     private func finish() {
-        progress.markDone(ref)
-        onDone()
+        // The gold star presses onto the card first, then the done screen (Emily, Dec 18).
+        guard let stamp, !progress.isDone(ref) else {
+            progress.markDone(ref)
+            onDone()
+            return
+        }
+        guard !stamp.wrappedValue else { return }   // one tap counts once
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.55)) { stamp.wrappedValue = true }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(0.9))
+            progress.markDone(ref)
+            onDone()
+            stamp.wrappedValue = false
+        }
+    }
+}
+
+/// Lets Mark it done press the gold star onto the card above it.
+private struct TaskStampKey: EnvironmentKey {
+    static let defaultValue: Binding<Bool>? = nil
+}
+
+extension EnvironmentValues {
+    var taskStamp: Binding<Bool>? {
+        get { self[TaskStampKey.self] }
+        set { self[TaskStampKey.self] = newValue }
+    }
+}
+
+/// The perfect gold star from the gold stars page, pressed onto a finished card.
+struct CardGoldStar: View {
+    var body: some View {
+        StarShape()
+            .stroke(.white, style: StrokeStyle(lineWidth: 7, lineJoin: .round))
+            .background(StarShape().fill(StickerView.foil))
+            .overlay(StarShape().fill(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0)],
+                                                     startPoint: .topLeading, endPoint: .center)))
+            .frame(width: 70, height: 70)
+            .shadow(color: .black.opacity(0.18), radius: 3, y: 2)
+            .rotationEffect(.degrees(-10))
+            .accessibilityHidden(true)
     }
 }
 

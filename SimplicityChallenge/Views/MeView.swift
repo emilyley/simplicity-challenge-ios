@@ -11,11 +11,12 @@ struct MeView: View {
     @State private var showRedeem = false
     @State private var showSettings = false
     @State private var selected: Sticker?
+    @State private var headerCollapsed = false
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-            ScallopHeader(date: progress.today)   // on every tab (Emily, Dec 17)
+            ScallopHeader(date: progress.today, collapsed: headerCollapsed)   // on every tab (Emily, Dec 17)
             // In a scroll view like the other tabs, so the banner sits at exactly the same spot
             // on all four (Brady, Dec 18: Me was half a pixel low). It only scrolls if it must.
             GeometryReader { geo in
@@ -75,6 +76,7 @@ struct MeView: View {
             .padding(.bottom, 24)   // more air above the tab bar (Emily, Dec 17)
             .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .top)
             }
+            .collapsesHeader($headerCollapsed)
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
             }
@@ -138,11 +140,12 @@ struct SettingsView: View {
     @State private var showManage = false
     @State private var isTestBuild = false
     @State private var newsEmail = ""
+    @State private var settingsCollapsed = false
     @AppStorage(NewsSignup.signedUpKey) private var signedUpEmail = ""
 
     var body: some View {
         VStack(spacing: 0) {
-        ScallopHeader(date: progress.today)   // Settings too, for continuity (Emily, Dec 17)
+        ScallopHeader(date: progress.today, collapsed: settingsCollapsed)   // Settings too, for continuity (Emily, Dec 17)
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 BackCircleButton { dismiss() }
@@ -213,6 +216,7 @@ struct SettingsView: View {
         }
         // Room for the tab bar, so the last row (Start over) scrolls fully into view.
         .contentMargins(.bottom, 90, for: .scrollContent)
+        .collapsesHeader($settingsCollapsed)
         .scrollBounceBehavior(.basedOnSize)
         }
         .background(Color.white)

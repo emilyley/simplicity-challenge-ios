@@ -9,13 +9,15 @@ struct MyTasksView: View {
     @Environment(SubscriptionManager.self) private var subscriptions
     @Environment(AppRouter.self) private var router
 
+    @State private var headerCollapsed = false
+
     var body: some View {
         let open = openRefs
         let done = doneRefs
         // The blue scallop with the logo and date tops every tab, for continuity (Emily, Dec 17).
         // The logo says "Simplified", so the small eyebrow moved out; the streak sits by the title.
         VStack(spacing: 0) {
-        ScallopHeader(date: progress.today)
+        ScallopHeader(date: progress.today, collapsed: headerCollapsed)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 TabHeader(title: "My tasks", onStreakTap: { if progress.streak == 0 { router.tab = .today } })
@@ -62,6 +64,7 @@ struct MyTasksView: View {
             .padding(.top, 22)   // same space under the scallop as Today (Emily, Dec 17)
             .padding(.bottom, 32)
         }
+        .collapsesHeader($headerCollapsed)
         .scrollBounceBehavior(.basedOnSize)
         .scrollIndicators(.hidden)
         }
@@ -383,6 +386,11 @@ struct WeekStrip: View {
                         }
                     }
                     .frame(width: 24, height: 24)
+                    // The date under each day, like a planner week (Dec 18).
+                    Text("\(cal.component(.day, from: day))")
+                        .font(Typeface.figtree(12, weight: isToday ? .bold : .regular))
+                        .monospacedDigit()
+                        .foregroundStyle(isToday ? Palette.brand : Palette.french)
                 }
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .ignore)

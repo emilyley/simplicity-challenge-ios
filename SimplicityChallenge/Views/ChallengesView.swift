@@ -10,6 +10,9 @@ struct ChallengesView: View {
     @Environment(SubscriptionManager.self) private var subscriptions
     @State private var path: [String] = []
     @State private var headerHeight: CGFloat = 0
+    @State private var headerCollapsed = false
+    /// The screen height with the full header, so tiles keep their size while it shrinks.
+    @State private var fullViewport: CGFloat = 0
 
     /// Bonuses come with the membership, free week included (Dec 18).
     private var locked: Bool { !subscriptions.isSubscribed }
@@ -23,7 +26,7 @@ struct ChallengesView: View {
     var body: some View {
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
-            ScallopHeader(date: progress.today)   // on every tab (Emily, Dec 17)
+            ScallopHeader(date: progress.today, collapsed: headerCollapsed)   // on every tab (Emily, Dec 17)
             // Bonuses is the one tab that scrolls (Brady and Emily, Dec 18): 8 rounds fill the
             // first screen, 4 more below, and the tiles always run to the bottom.
             GeometryReader { geo in
@@ -42,8 +45,9 @@ struct ChallengesView: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
 
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                        ForEach(library.challenges) { challenge in
-                            BonusTile(challenge: challenge, height: tileHeight(geo.size.height), locked: locked) {
+                        // The in-season round leads, with its tag (Emily, Dec 18).
+                        ForEach(library.challenges.sorted { $0.isInSeason(on: progress.today) && !$1.isInSeason(on: progress.today) }) { challenge in
+                            BonusTile(challenge: challenge, height: tileHeight(headerCollapsed && fullViewport > 0 ? fullViewport : geo.size.height), locked: locked) {
                                 if locked { router.showPaywall = true } else { path.append(challenge.id) }
                             }
                         }
@@ -54,6 +58,8 @@ struct ChallengesView: View {
                 .padding(.top, 22)   // same space under the scallop as Today (Emily, Dec 17)
                 .padding(.bottom, 12)
             }
+            .collapsesHeader($headerCollapsed)
+            .onChange(of: geo.size.height, initial: true) { _, h in if !headerCollapsed { fullViewport = h } }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
             }
@@ -223,12 +229,13 @@ struct ChallengeDetailView: View {
     @Environment(ProgressStore.self) private var progress
     @Environment(\.dismiss) private var dismiss
     @State private var openDay: TaskRef?
+    @State private var detailCollapsed = false
     @State private var showComplete = false
 
     var body: some View {
         if let challenge = library.challenge(challengeID) {
             VStack(spacing: 0) {
-            ScallopHeader(date: progress.today)   // the whole app wears it (Emily, Dec 17)
+            ScallopHeader(date: progress.today, collapsed: detailCollapsed)   // the whole app wears it (Emily, Dec 17)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     BackCircleButton { dismiss() }
@@ -263,6 +270,7 @@ struct ChallengeDetailView: View {
                 .padding(.bottom, 24)
             }
             .contentMargins(.bottom, 90, for: .scrollContent)   // clear the tab bar
+            .collapsesHeader($detailCollapsed)
             .scrollBounceBehavior(.basedOnSize)
             }
             .background(Color.white)
@@ -458,12 +466,9 @@ struct BonusTile: View {
             open()
         } label: {
             VStack(spacing: 8) {
-                Image("RoundArt-\(challenge.id)-\(Self.coverDay[challenge.id] ?? 1)")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: 46, maxHeight: 36)
+                // No sticker on the tile; each round's sticker lives on its task cards (Emily, Dec 18).
                 Text(challenge.name.uppercased())
-                    .font(Typeface.figtree(14, weight: .bold))
+                    .font(Typeface.figtree(15, weight: .bold))
                     .tracking(0.6)
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -491,6 +496,19 @@ struct BonusTile: View {
             .frame(height: height)
             .background(challenge.color)
             .overlay(alignment: .top) { EqualStripes(color: .white.opacity(0.55)).frame(height: 6) }
+            .overlay(alignment: .topLeading) {
+                if inSeason {
+                    Text("IN SEASON")
+                        .font(Typeface.figtree(9, weight: .bold))
+                        .tracking(1.2)
+                        .foregroundStyle(challenge.color)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(.white, in: Capsule())
+                        .padding(.top, 14)
+                        .padding(.leading, 10)
+                }
+            }
             .overlay(alignment: .topTrailing) {
                 if locked {
                     Image(systemName: "lock")
@@ -507,6 +525,10 @@ struct BonusTile: View {
         .accessibilityElement(children: .combine)
         .accessibilityHint(locked ? "Bonus Rounds come with your membership." : "")
     }
+
+    /// A seasonal round during its month: Spring in March, Summer in June, Back to School in
+    /// August, Holiday in December (Emily, Dec 18).
+    private var inSeason: Bool { challenge.isInSeason(on: progress.today) }
 
     /// The sticker that stands for each round, from its own sheet (Emily, Dec 17): Spring's
     /// spray bottle, Summer's beach umbrella, Back to School's apple; the rest use day one.
@@ -545,5 +567,15 @@ struct BonusLockLine: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .background(Palette.navyTint, in: RoundedRectangle(cornerRadius: 10))
+    }
+}
+
+
+extension Challenge {
+    /// True during a seasonal round's opening month (never for anytime rounds).
+    func isInSeason(on day: Date) -> Bool {
+        guard !anytime else { return false }
+        let year = Calendar.current.component(.year, from: day)
+        return Calendar.current.component(.month, from: firstDate(year: year)) == Calendar.current.component(.month, from: day)
     }
 }

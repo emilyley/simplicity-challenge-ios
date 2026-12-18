@@ -25,7 +25,7 @@ enum Palette {
     /// Light Carolina wash for tiles on non-day screens.
     static let carolinaWash = Color(hex: 0x94CBE9).tint(0.18)
     /// Free first task and its "Day one, done" check (Emily, Dec 9).
-    static let firstTask = Color(hex: 0xF077AD)   // deepened Medium Pink (Dec 9 pm)
+    static let firstTask = Color(hex: 0xE16FA2)   // medium pink, a little deeper (Dec 18)
     /// The 15-min timer button's light navy fill (Emily, Dec 12).
     static let navyTint = Color(hex: 0xEEF2F6)
     /// "Share to Instagram Stories" under a navy story card (deepened carolina, Dec 12).
@@ -68,12 +68,12 @@ enum DayColor {
     static let hex: [UInt32] = [
         0x14466C,   // navy
         0x1280BC,   // azure
-        0x3E9FD6,   // carolina, deepened
-        0x3FAFAF,   // turquoise, deepened
+        0x3D9DD3,   // carolina, a little deeper (Dec 18: white titles reach 3:1)
+        0x3AA3A3,   // turquoise, a little deeper
         0x009CA7,   // teal
-        0x2BB673,   // kelly
-        0x7EAF35,   // chartreuse, deepened
-        0xF077AD,   // medium pink, deepened
+        0x27A96A,   // kelly, a little deeper
+        0x75A231,   // chartreuse, a little deeper
+        0xE16FA2,   // medium pink, a little deeper
         0xEE4097,   // raspberry
         0xE91E76,   // fuchsia
     ]
@@ -579,15 +579,21 @@ struct ChallengeTitle: View {
 /// The light blue header: logo, then the date in small caps 2 pt below, scalloped edge.
 struct ScallopHeader: View {
     let date: Date
+    /// Scrolled down: the logo goes away and the date sits alone, centered, scallop kept
+    /// (Emily, Dec 18).
+    var collapsed = false
 
     var body: some View {
         VStack(spacing: 2) {
-            SimplifiedLogo(height: 26)
+            if !collapsed {
+                SimplifiedLogo(height: 26)
+                    .transition(.opacity)
+            }
             Eyebrow(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()), color: Palette.inkSoft, size: 10)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 14)
-        .padding(.bottom, 12)
+        .padding(.top, collapsed ? 4 : 14)
+        .padding(.bottom, collapsed ? 8 : 12)
         .background(Palette.sky.ignoresSafeArea(edges: .top))
         .scallopedBottom(Palette.sky)
     }
@@ -810,6 +816,20 @@ struct TabHeader: View {
             }
             .frame(minHeight: 40)
             Rectangle().fill(Palette.navy.opacity(0.16)).frame(height: 1)
+        }
+    }
+}
+
+
+extension View {
+    /// Shrinks the scallop header once the list scrolls (Emily, Dec 18). Two thresholds, so the
+    /// header doesn't flicker as the space under it changes.
+    func collapsesHeader(_ collapsed: Binding<Bool>) -> some View {
+        onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in
+            let now = collapsed.wrappedValue ? y > 4 : y > 40
+            if now != collapsed.wrappedValue {
+                withAnimation(.easeInOut(duration: 0.22)) { collapsed.wrappedValue = now }
+            }
         }
     }
 }

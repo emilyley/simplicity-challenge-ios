@@ -35,6 +35,15 @@ enum Sticker: String, CaseIterable, Identifiable {
         HappyStripe.all[(Self.allCases.firstIndex(of: self) ?? 0) % HappyStripe.all.count]
     }
 
+    /// The star's color for its name: the Happy Stripe color, the pale ones a touch deeper so
+    /// the small letters read on white.
+    var textColor: Color {
+        let deeper: [UInt32: UInt32] = [0x94CBE9: 0x709AB1, 0x6AC9C9: 0x55A1A1, 0x2BB673: 0x27A96A, 0xA2CF5F: 0x7DA049,
+                                         0xFED318: 0xB09210, 0xF8C0D9: 0xB1899B, 0xF49CC3: 0xC87F9F]
+        let hex = HappyStripe.hex[(Self.allCases.firstIndex(of: self) ?? 0) % HappyStripe.hex.count]
+        return Color(hex: deeper[hex] ?? hex)
+    }
+
     var label: String {
         switch self {
         case .firstTask: return "First task"
@@ -109,8 +118,8 @@ struct StickerView: View {
     var earned: Bool
     var size: CGFloat = 69
 
-    /// A real gold star, not a circle (Emily, Dec 18): foil star with a white die-cut edge and
-    /// three tiny sparkles in its Happy Stripe color. Not yet: a pale gray star.
+    /// A real gold star, not a circle (Emily, Dec 18): foil star with a white die-cut edge.
+    /// The rainbow lives in the star's name underneath. Not yet: a pale gray star.
     var body: some View {
         ZStack {
             StarShape()
@@ -124,12 +133,6 @@ struct StickerView: View {
                                                         startPoint: .topLeading, endPoint: .center))
                     }
                 }
-            if earned {
-                Circle().fill(sticker.color).frame(width: size * 0.09).offset(x: -size * 0.42, y: -size * 0.34)
-                Circle().fill(sticker.color).frame(width: size * 0.07).offset(x: size * 0.43, y: -size * 0.42)
-                Image(systemName: "sparkle").font(.system(size: size * 0.16)).foregroundStyle(sticker.color)
-                    .offset(x: size * 0.40, y: size * 0.38)
-            }
         }
         .padding(size * 0.08)
         .frame(width: size, height: size)
@@ -165,7 +168,8 @@ struct StickerGrid: View {
                         Text(sticker.label.uppercased())
                             .font(Typeface.label(8.5))
                             .tracking(0.85)
-                            .foregroundStyle(Palette.navy)
+                            // The name wears the star's Happy Stripe color (Emily, Dec 18).
+                            .foregroundStyle(earned ? sticker.textColor : Color(hex: 0x8994A3))
                             .multilineTextAlignment(.center)
                             .lineSpacing(1)
                             // Two lines when needed ("Spring / Cleaning"), shrinking a touch on

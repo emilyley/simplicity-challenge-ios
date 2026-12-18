@@ -104,6 +104,7 @@ struct TaskScreen<Top: View>: View {
     var onDone: () -> Void = {}
     @ViewBuilder let top: Top
     @Environment(ContentLibrary.self) private var library
+    @State private var stamping = false
 
     var body: some View {
         let task = library.task(ref)
@@ -134,8 +135,16 @@ struct TaskScreen<Top: View>: View {
             TaskCard(task: task, color: color, dayLabel: library.cardLabel(ref), height: cardHeight, grows: true,
                      bonus: { if case .challenge = ref { return true }; return false }(),
                      roundArt: { if case .challenge(let id, let day) = ref { return "RoundArt-\(id)-\(day)" }; return nil }())
+                .overlay(alignment: .bottomTrailing) {
+                    if stamping {
+                        CardGoldStar()
+                            .padding(16)
+                            .transition(.scale(scale: 1.8).combined(with: .opacity))
+                    }
+                }
                 .walkAnchor(.card)
             TaskButtons(ref: ref, color: color, showSave: showSave, onSaveInstead: onSaveInstead, onDone: onDone)
+                .environment(\.taskStamp, $stamping)
                 .walkAnchor(.buttons)
             if upgradeShown, let upgrade = task.upgrade {
                 UpgradeRow(upgrade: upgrade, color: color)
