@@ -208,7 +208,7 @@ struct SettingsView: View {
                 }
             }
             .padding(.horizontal, Metrics.margin)
-            .padding(.top, 8)
+            .padding(.top, 22)   // back button clear of the scallop (Emily, Dec 18)
             .padding(.bottom, 24)
         }
         // Room for the tab bar, so the last row (Start over) scrolls fully into view.

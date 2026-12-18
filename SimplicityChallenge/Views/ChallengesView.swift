@@ -259,7 +259,7 @@ struct ChallengeDetailView: View {
                     }
                 }
                 .padding(.horizontal, Metrics.margin)
-                .padding(.top, 8)
+                .padding(.top, 22)   // back button clear of the scallop (Emily, Dec 18)
                 .padding(.bottom, 24)
             }
             .contentMargins(.bottom, 90, for: .scrollContent)   // clear the tab bar

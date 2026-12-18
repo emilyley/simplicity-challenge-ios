@@ -457,9 +457,10 @@ struct BonusPromptCard: View {
     var body: some View {
         Button { router.tab = .challenges } label: {
             HStack(spacing: 12) {
-                Image("RoundArt-sprint-6")
-                    .resizable()
-                    .scaledToFit()
+                // The Bonuses tab's flag, so it never competes with the gold stars (Emily, Dec 18).
+                Image(systemName: "bookmark.fill")
+                    .font(.system(size: 24))
+                    .foregroundStyle(Palette.brand)
                     .frame(width: 34, height: 34)
                 Text("Want more?\nTry a Bonus Round")
                     .font(Typeface.label(12))
