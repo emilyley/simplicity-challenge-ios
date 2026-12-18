@@ -130,11 +130,20 @@ struct TaskCard: View {
         .onTapGesture { withAnimation(.easeInOut(duration: 0.3)) { page = 0 } }
     }
 
+    /// A short step never splits across lines, so "Smooth the blanket." wraps whole instead of
+    /// leaving "the blanket." behind (Laura, Dec 18). Long steps can still wrap.
+    private var stepsParagraph: String {
+        let parts = task.steps.map { $0.count <= 24 ? $0.replacingOccurrences(of: " ", with: "\u{00A0}") : $0 }
+        let text = parts.joined(separator: " ")
+        // A last step kept whole already ends with two or more words; otherwise no widows.
+        return (task.steps.last?.count ?? 99) <= 24 ? text : text.noWidow
+    }
+
     /// The steps run together as one short paragraph with even line spacing, then the squiggle
     /// with the same space above and below it, then the note (Emily, Dec 15).
     private func backBody(step: CGFloat, noteSize: CGFloat, gap: CGFloat, payoff: Bool = true) -> some View {
         VStack(spacing: gap) {
-            Text(task.steps.joined(separator: " ").noWidow)
+            Text(stepsParagraph)
                 .font(.custom("HelveticaNeue", size: step, relativeTo: .body))
                 .lineSpacing(step * 0.22)
             if let note = task.permission, !note.isEmpty {

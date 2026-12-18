@@ -297,7 +297,7 @@ struct TaskRow: View {
 /// Today's task on My Tasks (screens 3c, 10; restyled Dec 15): the full day color, thin
 /// Figtree caps for the date and "15 min · $0", the title in Figtree Bold caps, and a white
 /// "Let's do it" with navy words (pops on every day color). Date, title, time and button sit an
-/// equal 16 pt apart; the gold "New today" tag doesn't push the title down.
+/// equal 16 pt apart; the white "New today" tag doesn't push the title down.
 struct TodayHeroCard: View {
     let ref: TaskRef
     let color: Color
@@ -326,11 +326,12 @@ struct TodayHeroCard: View {
                         Text("NEW TODAY")
                             .font(.custom("BrandonGrotesque-Bold", size: 9.5))
                             .tracking(9.5 * 0.16)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(color)
                             .fixedSize()
                             .padding(.horizontal, 9)
                             .padding(.vertical, 7)
-                            .background(Palette.goldInk, in: RoundedRectangle(cornerRadius: Metrics.pillRadius))
+                            // Solid white with the day color: obvious, and gold stays for things you earn (Emily, Dec 18).
+                            .background(.white, in: RoundedRectangle(cornerRadius: Metrics.pillRadius))
                     }
                 }
                 BoldTitle.view(title)
