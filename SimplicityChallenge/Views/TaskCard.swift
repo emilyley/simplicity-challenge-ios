@@ -504,6 +504,16 @@ struct TaskButtons: View {
             // Every button is navy; the day color lives on the card (Emily, Dec 12).
             Button("Mark it done") { finish() }
                 .buttonStyle(PrimaryButtonStyle(fill: Palette.brand))
+                .overlay {
+                    // A small, soft burst just around the button (Emily, Dec 18: "not annoying").
+                    if stamp?.wrappedValue == true {
+                        ConfettiBurst()
+                            .frame(width: 220, height: 64)
+                            .scaleEffect(0.7)
+                            .opacity(0.55)
+                            .allowsHitTesting(false)
+                    }
+                }
             HStack(spacing: Metrics.buttonGap) {
                 if AppConfig.showSaveForLater {
                     Button(progress.isSaved(ref) ? "Saved" : "Save for later") { save() }
@@ -584,15 +594,15 @@ struct TaskButtons: View {
     }
 
     private func finish() {
-        // The buzz the instant you tap and confetti right over the task card, then the done
-        // screen. No gold star (Emily, Dec 18, last test).
+        // The buzz the instant you tap and a small, soft burst around the button, then the
+        // done screen. No gold star (Emily, Dec 18, last test).
         guard !progress.isDone(ref) else { onDone(); return }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         guard let stamp else { progress.markDone(ref); onDone(); return }
         guard !stamp.wrappedValue else { return }   // one tap counts once
         stamp.wrappedValue = true
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(1.1))
+            try? await Task.sleep(for: .seconds(0.8))
             progress.markDone(ref)
             onDone()
             stamp.wrappedValue = false

@@ -138,10 +138,6 @@ struct TaskScreen<Top: View>: View {
                 .overlay(alignment: .bottomTrailing) {
                     EmptyView()
                 }
-                .overlay {
-                    // Confetti over the card the moment Mark it done is tapped (Emily, Dec 18).
-                    if stamping { ConfettiBurst().frame(width: 300, height: 200).allowsHitTesting(false) }
-                }
                 .walkAnchor(.card)
             TaskButtons(ref: ref, color: color, showSave: showSave, onSaveInstead: onSaveInstead, onDone: onDone)
                 .environment(\.taskStamp, $stamping)
