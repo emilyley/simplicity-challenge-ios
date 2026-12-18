@@ -483,33 +483,59 @@ struct SkippedToday: View {
 /// "Want more? Try a Bonus Round" (Emily, Dec 18): its own card with a sticker and an arrow.
 struct BonusPromptCard: View {
     @Environment(AppRouter.self) private var router
+    @Environment(ContentLibrary.self) private var library
+    @Environment(ProgressStore.self) private var progress
+
+    /// One round to suggest (Emily, Dec 18, option A): the seasonal round during its month,
+    /// otherwise a different anytime round each day.
+    private var pick: Challenge? {
+        if let c = library.challenges.first(where: { $0.isInSeason(on: progress.today) }) { return c }
+        let anytime = library.challenges.filter { $0.anytime }
+        guard !anytime.isEmpty else { return library.challenges.first }
+        let n = Calendar.current.ordinality(of: .day, in: .year, for: progress.today) ?? 0
+        return anytime[n % anytime.count]
+    }
 
     var body: some View {
-        Button { router.bonusesHome += 1; router.tab = .challenges } label: {
-            HStack(spacing: 12) {
-                // The Bonuses tab's flag, so it never competes with the gold stars (Emily, Dec 18).
-                Image(systemName: "bookmark.fill")
-                    .font(.system(size: 24))
-                    .foregroundStyle(Palette.brand)
-                    .frame(width: 34, height: 34)
-                Text("Want more?\nTry a Bonus Round")
-                    .font(Typeface.label(12))
-                    .tracking(1.7)
-                    .textCase(.uppercase)
-                    .lineSpacing(3)
-                    .foregroundStyle(Palette.brand)
+        if let c = pick {
+            Button {
+                router.openChallengeID = c.id
+                router.tab = .challenges
+            } label: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Want more?")
+                            .font(Typeface.figtree(9.5, weight: .bold))
+                            .tracking(1.7)
+                            .textCase(.uppercase)
+                            .opacity(0.9)
+                        Text(c.name.uppercased())
+                            .font(Typeface.figtree(17, weight: .bold))
+                            .tracking(0.8)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        if let line = BonusTile.feeling[c.id] {
+                            Text(line)
+                                .font(Typeface.figtree(12.5, weight: .italic))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                    }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(Palette.brand)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 15, weight: .bold))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .padding(.top, 20)
+                .padding(.bottom, 14)
+                .background(c.color)
+                .overlay(alignment: .top) { EqualStripes(color: .white.opacity(0.55)).frame(height: 6) }
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .background(Palette.navyTint, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.brand, lineWidth: 1.5))
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityLabel("Want more? \(c.name)")
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Want more? Try a Bonus Round")
     }
 }
