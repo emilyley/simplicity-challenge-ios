@@ -842,3 +842,32 @@ extension View {
         }
     }
 }
+
+
+/// Mark it done (Emily, Dec 18): the app icon's 12 Happy Stripe dots pop out from the button
+/// in a small, soft ring and fade. Reduce Motion shows nothing.
+struct DotBurst: View {
+    @State private var out = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { geo in
+            let c = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
+            ZStack {
+                ForEach(0..<12, id: \.self) { i in
+                    let a = Double(i) / 12 * 2 * .pi - .pi / 2
+                    Circle()
+                        .fill(HappyStripe.all[i])
+                        .frame(width: 6, height: 6)
+                        .position(x: c.x + (out ? cos(a) * (geo.size.width / 2 + 16) : 0),
+                                  y: c.y + (out ? sin(a) * (geo.size.height / 2 + 16) : 0))
+                }
+            }
+            .opacity(out ? 0 : 0.6)
+        }
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeOut(duration: 0.75)) { out = true }
+        }
+    }
+}

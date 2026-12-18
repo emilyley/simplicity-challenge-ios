@@ -507,11 +507,7 @@ struct TaskButtons: View {
                 .overlay {
                     // A small, soft burst just around the button (Emily, Dec 18: "not annoying").
                     if stamp?.wrappedValue == true {
-                        ConfettiBurst()
-                            .frame(width: 220, height: 64)
-                            .scaleEffect(0.7)
-                            .opacity(0.55)
-                            .allowsHitTesting(false)
+                        DotBurst().allowsHitTesting(false)
                     }
                 }
             HStack(spacing: Metrics.buttonGap) {
