@@ -167,7 +167,7 @@ struct SettingsView: View {
                     reminderRow
                     // Back by request (Liz, Dec 18). Apple needs an in-app opt-in for marketing
                     // pushes; off until they turn it on. Daily reminders stay separate.
-                    newsRow
+                    if NewsPush.isAvailable { newsRow }
                     Toggle(isOn: Binding(
                         get: { progress.data.streaksOn },
                         set: { v in progress.update { $0.streaksOn = v } }
