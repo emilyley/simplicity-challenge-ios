@@ -259,8 +259,10 @@ struct TimerRing: View {
             // that is a full circle at 0:00 (Emily, Dec 17).
             Circle()
                 .trim(from: 0, to: max(elapsed, 0.001))
+                // Starts a few degrees early so the round cap at the top is navy, not the
+                // pink from the far end of the rainbow (team, Dec 18).
                 .stroke(AngularGradient(colors: HappyStripe.all, center: .center,
-                                        startAngle: .degrees(0), endAngle: .degrees(360)),
+                                        startAngle: .degrees(-8), endAngle: .degrees(352)),
                         style: StrokeStyle(lineWidth: 13, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .frame(width: 236, height: 236)
