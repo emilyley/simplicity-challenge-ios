@@ -381,8 +381,11 @@ final class ProgressStore {
         // (so doing tomorrow's task early still covers tomorrow).
         // A skipped task counts for its day too ("Skip this one", Emily, Dec 18).
         let counted = Array(data.done.keys) + Array(data.skipped.keys)
+        // A task's own day counts only from the member's first day on, so the free first task
+        // (always Jan 1) never adds a phantom day to a brand-new streak (Emily, Dec 18).
+        let startKey = DayKey.string(from: data.firstDay ?? today)
         let datedDone = counted.compactMap { key -> String? in
-            if case .dated(let day)? = Self.ref(from: key) { return day }
+            if case .dated(let day)? = Self.ref(from: key), day >= startKey { return day }
             return nil
         }
         let days = Set((Array(data.done.values) + Array(data.skipped.values)).map { DayKey.string(from: $0) } + datedDone)
@@ -479,8 +482,11 @@ final class ProgressStore {
     var bestStreak: Int {
         // A skipped task counts for its day too ("Skip this one", Emily, Dec 18).
         let counted = Array(data.done.keys) + Array(data.skipped.keys)
+        // A task's own day counts only from the member's first day on, so the free first task
+        // (always Jan 1) never adds a phantom day to a brand-new streak (Emily, Dec 18).
+        let startKey = DayKey.string(from: data.firstDay ?? today)
         let datedDone = counted.compactMap { key -> String? in
-            if case .dated(let day)? = Self.ref(from: key) { return day }
+            if case .dated(let day)? = Self.ref(from: key), day >= startKey { return day }
             return nil
         }
         let days = Set((Array(data.done.values) + Array(data.skipped.values)).map { DayKey.string(from: $0) } + datedDone)

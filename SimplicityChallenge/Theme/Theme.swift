@@ -600,10 +600,12 @@ struct StreakPill: View {
     var body: some View {
         Group {
             if days == 0 {
+                // Same size as the streak pill, outlined in the same metallic gold (Emily, Dec 18).
                 Text("START YOUR STREAK")
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
-                    .overlay(Capsule().strokeBorder(Palette.gold, lineWidth: 1))
+                    .overlay(Capsule().strokeBorder(LinearGradient(colors: [Color(hex: 0xD9B860), Color(hex: 0xB8963E)],
+                                                                   startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5))
             } else {
                 HStack(spacing: 5) {
                     Image(systemName: "trophy.fill").font(.system(size: 9))
@@ -618,7 +620,7 @@ struct StreakPill: View {
         }
         .font(Typeface.label(10))
         .tracking(1)
-        .foregroundStyle(Color(hex: days == 0 ? 0x6F5414 : 0x4F3B0C))
+        .foregroundStyle(Color(hex: 0x4F3B0C))
         .lineLimit(1)
         .fixedSize()
     }

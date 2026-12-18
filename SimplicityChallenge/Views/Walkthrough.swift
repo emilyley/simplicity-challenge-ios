@@ -22,7 +22,7 @@ extension View {
 }
 
 struct WalkStep {
-    let target: WalkTarget
+    let target: WalkTarget?   // nil: the welcome card, nothing spotlighted
     let title: String
     let text: String
 }
@@ -31,14 +31,17 @@ enum Walkthrough {
     static let seenKey = "sawWalkthrough"
 
     static let steps: [WalkStep] = [
-        WalkStep(target: .card, title: "Here’s your Today.",
+        // A welcome first, before the tour (Emily, Dec 18).
+        WalkStep(target: nil, title: "Welcome to The Simplicity Challenge.",
+                 text: "One small task a day, all year. Here’s a quick tour of how it works."),
+        WalkStep(target: .card, title: "Here’s today’s task.",
                  text: "This is what you’ll see when you open the app. One new task every morning, 15 minutes, $0. Swipe the card for the steps."),
         WalkStep(target: .buttons, title: "Then get going.",
-                 text: "Mark it done, save it for later, or start the 15-min timer. Once in a while a task won’t fit your life. Skip it, and your streak stays."),
+                 text: "Mark it done, save it for later, or start the 15-min timer. If a task doesn’t fit your life, skip it, and your streak stays."),
         WalkStep(target: .myTasks, title: "Your list lives here.",
-                 text: "My Tasks holds what you saved for later and everything you’ve done."),
+                 text: "My Tasks holds what you’ve done and what you’ve saved for later."),
         WalkStep(target: .bonus, title: "Want more? Bonus Rounds.",
-                 text: "Ten tasks, one theme, done at your own pace. Start one anytime."),
+                 text: "Ten tasks, one theme, done at your own pace.\nStart one anytime."),
         WalkStep(target: .me, title: "Earn gold stars.",
                  text: "Keep your streak going and hit milestones to earn gold stars. Your collection lives in Me."),
     ]
@@ -55,7 +58,17 @@ struct WalkthroughOverlay: View {
         GeometryReader { proxy in
             let step = Walkthrough.steps[index]
             let size = proxy.size
-            if let anchor = anchors[step.target] {
+            if step.target == nil {
+                // The welcome: everything dimmed, the card in the middle.
+                ZStack {
+                    Color.black.opacity(0.62)
+                        .contentShape(Rectangle())
+                        .onTapGesture { }
+                        .accessibilityHidden(true)
+                    tip(step)
+                        .padding(.horizontal, Metrics.margin)
+                }
+            } else if let target = step.target, let anchor = anchors[target] {
                 let spot = proxy[anchor].insetBy(dx: -6, dy: -6)
                 ZStack(alignment: .topLeading) {
                     // Dim everything but the spot.
@@ -105,7 +118,7 @@ struct WalkthroughOverlay: View {
     private func tip(_ step: WalkStep) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("\(index + 1) of \(Walkthrough.steps.count)")
+                Text(index == 0 ? "Welcome" : "\(index) of \(Walkthrough.steps.count - 1)")
                     .font(Typeface.label(10))
                     .tracking(2.2)
                     .textCase(.uppercase)
@@ -123,9 +136,16 @@ struct WalkthroughOverlay: View {
                 .accessibilityLabel("Close the tour")
             }
             .frame(height: 28)
-            Text(step.title)
-                .font(Typeface.display(24))
-                .foregroundStyle(Palette.brand)
+            HStack(alignment: .center, spacing: 10) {
+                if step.target == .me {
+                    // A real gold star on the gold star step (Emily, Dec 18).
+                    StarShape().fill(StickerView.foil).frame(width: 30, height: 30)
+                }
+                Text(step.title)
+                    .font(Typeface.display(24))
+                    .foregroundStyle(Palette.brand)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text(step.text.noWidow)
                 .font(Typeface.body(15))
                 .lineSpacing(2)
@@ -133,7 +153,7 @@ struct WalkthroughOverlay: View {
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 HStack(spacing: 6) {
-                    ForEach(Walkthrough.steps.indices, id: \.self) { i in
+                    ForEach(1..<Walkthrough.steps.count, id: \.self) { i in
                         Circle()
                             .fill(i == index ? Palette.brand : Palette.brand.opacity(0.22))
                             .frame(width: 7, height: 7)
@@ -141,7 +161,7 @@ struct WalkthroughOverlay: View {
                 }
                 .accessibilityHidden(true)
                 Spacer()
-                Button(index == Walkthrough.steps.count - 1 ? "Let’s go" : "Next", action: next)
+                Button(index == 0 ? "Show me" : index == Walkthrough.steps.count - 1 ? "Let’s go" : "Next", action: next)
                     .buttonStyle(PillButtonStyle(fill: Palette.brand))
             }
             .padding(.top, 4)
