@@ -554,6 +554,11 @@ struct PreviewTools: View {
                     .buttonStyle(.plain)
                 Button { router.sheet = .recap } label: { SettingsRow(title: "Show monthly recap", value: "›") }
                     .buttonStyle(.plain)
+                Button {
+                    UserDefaults.standard.set(false, forKey: Walkthrough.seenKey)
+                    router.tab = .today
+                } label: { SettingsRow(title: "Show walkthrough", value: "›") }
+                    .buttonStyle(.plain)
                 if subscriptions.isPreviewMode {
                     Button { subscriptions.signOutOfPreview() } label: { SettingsRow(title: "End preview membership", value: "›") }
                         .buttonStyle(.plain)
@@ -566,6 +571,7 @@ struct PreviewTools: View {
                     // "Start my free week" or "Restore" is tapped again.
                     progress.resetAll()
                     UserDefaults.standard.removeObject(forKey: "today.later")
+                    UserDefaults.standard.removeObject(forKey: Walkthrough.seenKey)
                     subscriptions.signOutOfPreview()
                     subscriptions.startReplay()
                     router.tab = .myTasks

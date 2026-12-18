@@ -157,6 +157,7 @@ struct MainTabs: View {
     @Environment(AppRouter.self) private var router
     @Environment(ContentLibrary.self) private var library
     @Environment(ProgressStore.self) private var progress
+    @AppStorage(Walkthrough.seenKey) private var sawWalkthrough = false
 
     var body: some View {
         @Bindable var router = router
@@ -171,6 +172,21 @@ struct MainTabs: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             FlatTabBar(selection: $router.tab, todayColor: library.color(progress.todayRef),
                        day: Calendar.current.component(.day, from: progress.today))
+        }
+        // First open: the walkthrough over Today, once (Emily, Dec 18).
+        .overlayPreferenceValue(WalkAnchorsKey.self) { anchors in
+            if !sawWalkthrough, router.tab == .today, router.sheet == nil,
+               !router.showPaywall, !router.showEmail,
+               anchors[.card] != nil, anchors[.buttons] != nil {
+                WalkthroughOverlay(anchors: anchors) {
+                    withAnimation(.easeOut(duration: 0.25)) { sawWalkthrough = true }
+                }
+                .transition(.opacity)
+            }
+        }
+        .onAppear {
+            // The very first open starts on Today so the tour can show it.
+            if !sawWalkthrough { router.tab = .today }
         }
         .sheet(item: $router.sheet) { sheet in
             switch sheet {
@@ -226,9 +242,12 @@ struct FlatTabBar: View {
         HStack(spacing: 0) {
             item(.today, "Today") { CalendarIcon(day: day).frame(width: 22, height: 23) }
             item(.myTasks, "My Tasks") { Image(systemName: "checkmark.circle.fill").font(.system(size: 22)) }
+                .walkAnchor(.myTasks)
             // A gift, not a star: stars are the gold stars you earn (Emily, Dec 15).
             item(.challenges, "Bonus") { Image(systemName: "bookmark.fill").font(.system(size: 20)) }
+                .walkAnchor(.bonus)
             item(.me, "Me") { Image(systemName: "person.fill").font(.system(size: 21)) }
+                .walkAnchor(.me)
         }
         .padding(.top, 7)
         .padding(.bottom, 2)
