@@ -46,8 +46,6 @@ struct TimerView: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 300)
                 TimerRing(elapsed: 1 - remaining / total, timeString: timeString)
-                    .overlay { if celebrate { ConfettiBurst().frame(width: 280, height: 180) } }
-                    .overlay { if doneBurst > 0 { ConfettiBurst().frame(width: 280, height: 180).id(doneBurst) } }
                     .padding(.vertical, 6)
                 HStack(spacing: Metrics.buttonGap) {
                     Button(toggleTitle) { toggle() }
@@ -255,15 +253,13 @@ struct TimerRing: View {
         ZStack {
             Circle().stroke(Palette.brand.tint(0.10), lineWidth: 13)
                 .frame(width: 236, height: 236)
-            // The ring fills with the rainbow as time passes, an ombre of the icon's 12 colors
-            // that is a full circle at 0:00 (Emily, Dec 17).
+            // Rainbow all the way around, in the order of the icon's dots: navy at the top,
+            // then clockwise through the blues, greens, yellow and pinks (Emily, Dec 18).
+            // The white dot rides around it as time passes.
             Circle()
-                .trim(from: 0, to: max(elapsed, 0.001))
-                // Starts a few degrees early so the round cap at the top is navy, not the
-                // pink from the far end of the rainbow (team, Dec 18).
                 .stroke(AngularGradient(colors: HappyStripe.all, center: .center,
-                                        startAngle: .degrees(-8), endAngle: .degrees(352)),
-                        style: StrokeStyle(lineWidth: 13, lineCap: .round))
+                                        startAngle: .degrees(0), endAngle: .degrees(360)),
+                        lineWidth: 13)
                 .rotationEffect(.degrees(-90))
                 .frame(width: 236, height: 236)
             // The white dot at the ring's front, rimmed in the color it has reached.
