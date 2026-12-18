@@ -136,11 +136,11 @@ struct TaskScreen<Top: View>: View {
                      bonus: { if case .challenge = ref { return true }; return false }(),
                      roundArt: { if case .challenge(let id, let day) = ref { return "RoundArt-\(id)-\(day)" }; return nil }())
                 .overlay(alignment: .bottomTrailing) {
-                    if stamping {
-                        CardGoldStar()
-                            .padding(16)
-                            .transition(.scale(scale: 1.8).combined(with: .opacity))
-                    }
+                    EmptyView()
+                }
+                .overlay {
+                    // Confetti over the card the moment Mark it done is tapped (Emily, Dec 18).
+                    if stamping { ConfettiBurst().frame(width: 300, height: 200).allowsHitTesting(false) }
                 }
                 .walkAnchor(.card)
             TaskButtons(ref: ref, color: color, showSave: showSave, onSaveInstead: onSaveInstead, onDone: onDone)
@@ -230,8 +230,7 @@ struct DoneToday: View {
             TodayLabelRow(label: library.displayLabel(progress.todayRef), labelColor: library.labelColor(progress.todayRef))
             VStack(spacing: 12) {
                 ZStack {
-                    ConfettiBurst().frame(width: 230, height: 140)
-                        .id("\(finishedRef.key)-\(wasSaved)-\(burst)")   // plays again for each new moment
+                    // The confetti plays on the task card; this screen stays calm (Emily, Dec 18).
                     Circle()
                         .fill(Palette.brand)
                         .frame(width: 56, height: 56)

@@ -17,6 +17,8 @@ struct TimerView: View {
     @State private var endDate: Date?
     @State private var showTimesUp = false
     @State private var celebrate = false
+    @State private var doneBurst = 0
+    @State private var finishing = false
 
     private let total: TimeInterval = 15 * 60
 
@@ -45,11 +47,12 @@ struct TimerView: View {
                     .frame(maxWidth: 300)
                 TimerRing(elapsed: 1 - remaining / total, timeString: timeString)
                     .overlay { if celebrate { ConfettiBurst().frame(width: 280, height: 180) } }
+                    .overlay { if doneBurst > 0 { ConfettiBurst().frame(width: 280, height: 180).id(doneBurst) } }
                     .padding(.vertical, 6)
                 HStack(spacing: Metrics.buttonGap) {
                     Button(toggleTitle) { toggle() }
                         .buttonStyle(TintButtonStyle(color: Palette.brand))
-                    Button("Done") { finish() }
+                    Button("Done") { doneTapped() }
                         .buttonStyle(SmallFilledButtonStyle(fill: Palette.brand))
                 }
                 Text("A chime at 0:00. Your screen stays awake.")
@@ -131,6 +134,19 @@ struct TimerView: View {
             }
             TimerActivity.show(title: library.task(ref).title, refKey: ref.key,
                                state: .init(endDate: nil, remaining: 0))
+        }
+    }
+
+    /// Done on the timer: the buzz and the confetti right here, then the done screen (Emily, Dec 18).
+    private func doneTapped() {
+        guard !finishing else { return }   // one tap counts once
+        finishing = true
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        doneBurst += 1
+        endDate = nil
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.1))
+            finish()
         }
     }
 

@@ -584,12 +584,19 @@ struct TaskButtons: View {
     }
 
     private func finish() {
-        // The buzz the instant you tap, then straight to the done screen and its confetti.
-        // No gold star on the card (Emily, Dec 18, last test).
+        // The buzz the instant you tap and confetti right over the task card, then the done
+        // screen. No gold star (Emily, Dec 18, last test).
         guard !progress.isDone(ref) else { onDone(); return }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
-        progress.markDone(ref)
-        onDone()
+        guard let stamp else { progress.markDone(ref); onDone(); return }
+        guard !stamp.wrappedValue else { return }   // one tap counts once
+        stamp.wrappedValue = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.1))
+            progress.markDone(ref)
+            onDone()
+            stamp.wrappedValue = false
+        }
     }
 }
 
