@@ -250,7 +250,7 @@ struct ChallengeDetailView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     BackCircleButton { dismiss() }
                         .padding(.bottom, 18)
-                    Eyebrow("\(challenge.days.count) days · \(progress.doneDays(in: challenge)) done", color: challenge.ink)
+                    Eyebrow("\(challenge.days.count) tasks · \(progress.doneDays(in: challenge)) done", color: challenge.ink)   // tasks, not days: any order, any pace (Emily, Dec 18)
                     // Butler: a page title on white commands more than caps here (Emily, Dec 15).
                     Text(challenge.name)
                         .font(Typeface.display(34))
