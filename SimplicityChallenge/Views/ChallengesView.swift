@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 /// Challenges (screen 12, approved Dec 9): optional 10-day packs, separate from the 365.
@@ -334,11 +335,27 @@ struct LockedDayRow: View {
 struct ChallengeCompleteSheet: View {
     let challengeID: String
     @State private var showShare = false
+    @Environment(\.requestReview) private var requestReview
     @Environment(ContentLibrary.self) private var library
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
     var body: some View {
+        content
+            .task {
+                // A second rating moment: finishing a Bonus Round (Emily, Dec 18). Once per
+                // app version; Apple also caps how often the pop-up can show.
+                let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1"
+                let key = "ratingAskedBonusForVersion"
+                guard UserDefaults.standard.string(forKey: key) != version else { return }
+                try? await Task.sleep(for: .seconds(2))
+                UserDefaults.standard.set(version, forKey: key)
+                requestReview()
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if let challenge = library.challenge(challengeID) {
             VStack(spacing: 0) {
                 ZStack {

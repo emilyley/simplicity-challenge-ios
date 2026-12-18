@@ -201,6 +201,9 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                     Link(destination: AppConfig.instagramURL) { SettingsRow(title: "Follow @simplified", value: "›") }
                     Link(destination: AppConfig.supportURL) { SettingsRow(title: "Help", value: "Ask Simplified ›") }
+                    // Bugs and ideas go to the team's inbox in Gorgias (Emily, Dec 18).
+                    Link(destination: Feedback.mailURL) { SettingsRow(title: "Send feedback", value: "Email us ›") }
+                    Link(destination: AppConfig.reviewURL) { SettingsRow(title: "Rate the app", value: "App Store ›") }
                     // A real row, so it looks tappable (Brady's review, Dec 18).
                     Button { Task { await subscriptions.restore() } } label: {
                         SettingsRow(title: "Restore purchases", value: "›")

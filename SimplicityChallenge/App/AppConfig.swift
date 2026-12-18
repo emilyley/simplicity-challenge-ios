@@ -88,6 +88,10 @@ enum AppConfig {
     static let shopURL = URL(string: "https://www.emilyley.com")!
     /// Me → Help opens the Support page with the "Ask Simplified" chat already open.
     /// Live (hidden page on emilyley.com). Email fallback: hello@emilyley.com.
+    /// Straight to the write-a-review page (Emily, Dec 18).
+    static let reviewURL = URL(string: "https://apps.apple.com/app/id6842181164?action=write-review")!
+    /// App feedback lands in Gorgias through this inbox (Emily, Dec 18).
+    static let feedbackEmail = "hello@emilyley.com"
     static let supportURL = URL(string: "https://www.emilyley.com/pages/simplicity-challenge-support?chat=1")!
     /// Instagram requires a Facebook App ID for "Share to Stories" (developers.facebook.com, free).
     /// Meta app ID (set up Dec 8). If Instagram isn't installed: Save to Photos, then the share sheet.
@@ -133,5 +137,27 @@ extension URL {
         if let content { items.append(URLQueryItem(name: "utm_content", value: content)) }
         parts.queryItems = items
         return parts.url ?? self
+    }
+}
+
+
+/// "Send feedback" in Settings: an email with the details a bug report needs already filled in.
+enum Feedback {
+    static var mailURL: URL {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        var sys = utsname(); uname(&sys)
+        let model = withUnsafePointer(to: &sys.machine) {
+            $0.withMemoryRebound(to: CChar.self, capacity: 1) { String(cString: $0) }
+        }
+        let os = ProcessInfo.processInfo.operatingSystemVersion
+        let body = "\n\n\n---\nThe Simplicity Challenge \(version) (\(build))\niPhone \(model), iOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion)"
+        var c = URLComponents()
+        c.scheme = "mailto"
+        c.path = AppConfig.feedbackEmail
+        c.queryItems = [URLQueryItem(name: "subject", value: "App feedback: The Simplicity Challenge"),
+                        URLQueryItem(name: "body", value: body)]
+        return c.url ?? URL(string: "mailto:\(AppConfig.feedbackEmail)")!
     }
 }
