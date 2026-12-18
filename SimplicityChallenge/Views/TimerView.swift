@@ -253,10 +253,11 @@ struct TimerRing: View {
         ZStack {
             Circle().stroke(Palette.brand.tint(0.10), lineWidth: 13)
                 .frame(width: 236, height: 236)
-            // Rainbow all the way around, in the order of the icon's dots: navy at the top,
-            // then clockwise through the blues, greens, yellow and pinks (Emily, Dec 18).
-            // The white dot rides around it as time passes.
+            // Starts as a rainbow all the way around, in the order of the icon's dots (navy at
+            // the top, then clockwise through the blues, greens, yellow and pinks). As time
+            // runs out, the used part disappears; each color stays in its place (Emily, Dec 18).
             Circle()
+                .trim(from: min(elapsed, 0.999), to: 1)
                 .stroke(AngularGradient(colors: HappyStripe.all, center: .center,
                                         startAngle: .degrees(0), endAngle: .degrees(360)),
                         lineWidth: 13)
