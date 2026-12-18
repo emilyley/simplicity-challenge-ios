@@ -29,7 +29,7 @@ enum AppConfig {
     /// Preview tools (time jump, Start over) in Xcode and TestFlight builds.
     /// SET TO false (and bump the build number) for the App Store submission build:
     /// Apple's reviewers also run in the sandbox and must not see test tools.
-    static let showTestTools = true
+    static let showTestTools = false
 
     /// "Save for later" on task screens (board 7C: back as a real button, beside the timer).
     static let showSaveForLater = true
