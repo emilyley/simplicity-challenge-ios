@@ -800,7 +800,10 @@ struct TabHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center) {
+            // The pill's middle sits on the middle of the title's letters, not the middle of the
+            // font's box, so every title and pill line up (Emily, Dec 18). Butler's cap height is
+            // 0.704 em and its x-height 0.42 em; 0.33 em above the baseline splits the difference.
+            HStack(alignment: .firstTextBaseline) {
                 Text(title)
                     .font(Typeface.display(34))
                     .foregroundStyle(Palette.navy)
@@ -814,6 +817,7 @@ struct TabHeader: View {
                     Button { onStreakTap?() } label: { StreakPill(days: progress.streak) }
                         .buttonStyle(.plain)
                         .allowsHitTesting(onStreakTap != nil)
+                        .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 34 * 0.33 }
                 }
             }
             .frame(minHeight: 40)

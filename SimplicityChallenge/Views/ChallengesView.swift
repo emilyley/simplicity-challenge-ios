@@ -33,7 +33,7 @@ struct ChallengesView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 0) {
-                        TabHeader(title: "Bonuses")
+                        TabHeader(title: "Bonus Rounds")   // the tab bar still says Bonuses (Emily, Dec 18)
                         Text("What do you need today?")
                             .font(Typeface.body(15))
                             .foregroundStyle(Palette.inkSoft)
