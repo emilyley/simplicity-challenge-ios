@@ -44,11 +44,20 @@ struct ChallengesView: View {
                     }
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
 
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                        // The in-season round leads, with its tag (Emily, Dec 18).
-                        ForEach(library.challenges.sorted { $0.isInSeason(on: progress.today) && !$1.isInSeason(on: progress.today) }) { challenge in
-                            BonusTile(challenge: challenge, height: tileHeight(headerCollapsed && fullViewport > 0 ? fullViewport : geo.size.height), locked: locked) {
-                                if locked { router.showPaywall = true } else { path.append(challenge.id) }
+                    // The in-season round leads, full width with its tag (Emily, Dec 18: "beefy").
+                    let featured = library.challenges.first { $0.isInSeason(on: progress.today) }
+                    let tileH = tileHeight(headerCollapsed && fullViewport > 0 ? fullViewport : geo.size.height)
+                    VStack(spacing: 12) {
+                        if let featured {
+                            BonusTile(challenge: featured, height: tileH + 8, locked: locked, wide: true) {
+                                if locked { router.showPaywall = true } else { path.append(featured.id) }
+                            }
+                        }
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                            ForEach(library.challenges.filter { $0.id != featured?.id }) { challenge in
+                                BonusTile(challenge: challenge, height: tileH, locked: locked) {
+                                    if locked { router.showPaywall = true } else { path.append(challenge.id) }
+                                }
                             }
                         }
                     }
@@ -454,6 +463,8 @@ struct BonusTile: View {
     let challenge: Challenge
     var height: CGFloat = 132
     var locked = false
+    /// The in-season round, full width at the top.
+    var wide = false
     var open: () -> Void
     @Environment(ProgressStore.self) private var progress
 
@@ -468,7 +479,7 @@ struct BonusTile: View {
             VStack(spacing: 8) {
                 // No sticker on the tile; each round's sticker lives on its task cards (Emily, Dec 18).
                 Text(challenge.name.uppercased())
-                    .font(Typeface.figtree(15, weight: .bold))
+                    .font(Typeface.figtree(wide ? 19 : 15, weight: .bold))
                     .tracking(0.6)
                     .foregroundStyle(.white)
                     .lineLimit(1)
