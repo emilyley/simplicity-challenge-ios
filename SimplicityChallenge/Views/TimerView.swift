@@ -1,5 +1,6 @@
 import ActivityKit
 import AppIntents
+import AudioToolbox
 import SwiftUI
 import UIKit
 import WidgetKit
@@ -15,6 +16,7 @@ struct TimerView: View {
     @State private var remaining: TimeInterval = 15 * 60
     @State private var endDate: Date?
     @State private var showTimesUp = false
+    @State private var celebrate = false
 
     private let total: TimeInterval = 15 * 60
 
@@ -42,6 +44,7 @@ struct TimerView: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 300)
                 TimerRing(elapsed: 1 - remaining / total, timeString: timeString)
+                    .overlay { if celebrate { ConfettiBurst().frame(width: 280, height: 180) } }
                     .padding(.vertical, 6)
                 HStack(spacing: Metrics.buttonGap) {
                     Button(toggleTitle) { toggle() }
@@ -49,7 +52,7 @@ struct TimerView: View {
                     Button("Done early!") { finish() }
                         .buttonStyle(SmallFilledButtonStyle(fill: Palette.brand))
                 }
-                Text("A gentle buzz at 0:00. Your screen stays awake.")
+                Text("A chime at 0:00. Your screen stays awake.")
                     .font(Typeface.body(13))
                     .foregroundStyle(Palette.gray)
             }
@@ -119,7 +122,13 @@ struct TimerView: View {
         remaining = max(0, end.timeIntervalSinceNow)
         if remaining == 0 {
             endDate = nil
-            showTimesUp = true
+            // A chime and confetti, then the question (Emily, Dec 18).
+            celebrate = true
+            AudioServicesPlaySystemSound(1025)
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1.4))
+                showTimesUp = true
+            }
             TimerActivity.show(title: library.task(ref).title, refKey: ref.key,
                                state: .init(endDate: nil, remaining: 0))
         }

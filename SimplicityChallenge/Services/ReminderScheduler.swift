@@ -129,8 +129,9 @@ enum ReminderScheduler {
                 content.title = openingTitle(challenge)
                 content.body = openingBody(task: task, challenge: challenge)
             } else {
-                // Only the task title: no steps, no extra lines (Emily, Dec 16). No push title,
-                // so iOS shows the app name on top.
+                // A line that names the feeling on top, the task below (Emily, Dec 18).
+                let n = cal.ordinality(of: .day, in: .year, for: day) ?? offset
+                content.title = Self.nudges[n % Self.nudges.count]
                 content.body = task.title.endingPunctuated
             }
             content.sound = .default
@@ -141,3 +142,19 @@ enum ReminderScheduler {
     }
 }
 
+
+extension ReminderScheduler {
+    /// Rotates by day of the year (Emily, Dec 18).
+    static let nudges = [
+        "Feeling buried? 15 minutes. That's it.",
+        "One small thing today. You've got this.",
+        "Today's task is waiting. Lighter by lunch.",
+        "A little less stuff, a little more calm.",
+        "15 minutes to a clearer space.",
+        "Messy week? Start with one drawer.",
+        "You don't have to do it all. Just today's.",
+        "Quick win, ready when you are.",
+        "Less clutter, less noise. Today's task is up.",
+        "Your 15 minutes are here.",
+    ]
+}

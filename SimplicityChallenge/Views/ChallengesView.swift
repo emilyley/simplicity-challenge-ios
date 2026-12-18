@@ -34,7 +34,7 @@ struct ChallengesView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 0) {
                         TabHeader(title: "Bonuses")
-                        Text("Ten tasks, one theme, any pace.")
+                        Text("What do you need today?")
                             .font(Typeface.body(15))
                             .foregroundStyle(Palette.inkSoft)
                             .padding(.top, 12)
@@ -484,12 +484,21 @@ struct BonusTile: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                Text(status(done: done, started: started, complete: complete))
-                    .font(Typeface.figtree(10, weight: .bold))
-                    .tracking(1.6)
-                    .foregroundStyle(.white.opacity(0.9))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                if started || complete {
+                    Text(status(done: done, started: started, complete: complete))
+                        .font(Typeface.figtree(10, weight: .bold))
+                        .tracking(1.6)
+                        .foregroundStyle(.white.opacity(0.9))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                } else {
+                    // What the round is for, in lowercase on one line (Emily, Dec 18).
+                    Text(Self.feeling[challenge.id] ?? status(done: done, started: started, complete: complete).lowercased())
+                        .font(Typeface.figtree(wide ? 14 : 12.5, weight: .italic))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
                 if started {
                     // Inside the card in a tint of its color, never a white notch at the edge
                     // (Emily's phone, Dec 18: Summer Prep "2 of 10 done").
@@ -545,6 +554,22 @@ struct BonusTile: View {
     /// spray bottle, Summer's beach umbrella, Back to School's apple; the rest use day one.
     static let coverDay: [String: Int] = ["spring": 2, "summer": 5, "school": 9,
                                           "room": 2, "phone": 2, "closet": 5, "pantry": 6]   // hand-drawn covers (team, Dec 18)
+
+    /// One line each, lowercase, no wrapping (Emily, Dec 18).
+    static let feeling: [String: String] = [
+        "sprint": "for when it's all too much",
+        "car": "for when the car's a mess",
+        "room": "for when you can't relax",
+        "desk": "for when you can't think",
+        "bag": "for when you can't find it",
+        "phone": "for a calmer phone",
+        "closet": "for nothing-to-wear days",
+        "pantry": "for a pantry you can see",
+        "spring": "for a fresh start",
+        "summer": "for an easier summer",
+        "school": "for a smoother fall",
+        "holiday": "for when you want to enjoy the holidays",
+    ]
 
     private func status(done: Int, started: Bool, complete: Bool) -> String {
         if complete { return "DONE · DO IT AGAIN" }

@@ -437,6 +437,7 @@ struct SquareBookmark: Shape {
 struct SkippedToday: View {
     let ref: TaskRef
     @Environment(ProgressStore.self) private var progress
+    @Environment(AppRouter.self) private var router
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -451,6 +452,33 @@ struct SkippedToday: View {
             }
             .padding(.top, 10)
             TomorrowLine()
+            // A skip can still end in a win (Emily, Dec 18).
+            Button {
+                router.openChallengeID = "sprint"
+                router.tab = .challenges
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "bookmark.fill")
+                        .font(.system(size: 24))
+                        .foregroundStyle(Palette.brand)
+                        .frame(width: 34, height: 34)
+                    Text("Need a quick win?\nTry the 1-Hour Sprint")
+                        .font(Typeface.label(12))
+                        .tracking(1.7)
+                        .textCase(.uppercase)
+                        .foregroundStyle(Palette.navy)
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Palette.navy)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(Palette.navyTint, in: RoundedRectangle(cornerRadius: 4))
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(Palette.brand, lineWidth: 1.5))
+            }
+            .buttonStyle(.plain)
             Button("Undo") { progress.unskip(ref) }
                 .buttonStyle(TextLinkStyle())
             Spacer(minLength: 0)

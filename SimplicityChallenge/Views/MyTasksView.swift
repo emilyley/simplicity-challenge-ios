@@ -24,6 +24,8 @@ struct MyTasksView: View {
 
                 WeekStrip()
 
+                WeekRecapCard()
+
                 if let hero = heroRef {
                     // Once today's task is checked off, the big card goes away; the task lives
                     // only in Done, at the top (Emily, Dec 16: "I moved you out of there").
@@ -439,6 +441,50 @@ struct HowItWorks: View {
             Text(text)
                 .font(Typeface.body(15.5))
                 .foregroundStyle(Palette.navy)
+        }
+    }
+}
+
+
+/// Sunday recap (Emily, Dec 18): what you got done this week, ready to share.
+struct WeekRecapCard: View {
+    @Environment(ProgressStore.self) private var progress
+
+    private var count: Int {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: progress.today)
+        guard let start = cal.date(byAdding: .day, value: -6, to: today) else { return 0 }
+        return progress.data.done.values.filter { $0 >= start }.count
+    }
+
+    var body: some View {
+        let n = count
+        if Calendar.current.component(.weekday, from: progress.today) == 1, n > 0 {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Your week")
+                        .font(Typeface.label(12))
+                        .tracking(1.7)
+                        .textCase(.uppercase)
+                        .foregroundStyle(Palette.goldInk)
+                    Text("\(n) \(n == 1 ? "task" : "tasks") done this week. Look at you\u{00A0}go.")
+                        .font(Typeface.body(15))
+                        .foregroundStyle(Palette.navy)
+                }
+                Spacer(minLength: 0)
+                ShareLink(item: "I finished \(n) Simplicity Challenge \(n == 1 ? "task" : "tasks") this week. 15 minutes a day.") {
+                    Text("Share")
+                        .font(Typeface.label(12))
+                        .tracking(1.7)
+                        .textCase(.uppercase)
+                        .foregroundStyle(Palette.navy)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .overlay(RoundedRectangle(cornerRadius: 4).stroke(Palette.brand, lineWidth: 1.5))
+                }
+            }
+            .padding(14)
+            .background(Palette.navyTint, in: RoundedRectangle(cornerRadius: 4))
         }
     }
 }
