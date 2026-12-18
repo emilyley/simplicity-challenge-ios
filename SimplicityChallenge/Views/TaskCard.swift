@@ -119,7 +119,6 @@ struct TaskCard: View {
                 backBody(step: 17, noteSize: 15.5, gap: 20)
                 backBody(step: 16, noteSize: 14.5, gap: 16)
                 backBody(step: 15, noteSize: 13.5, gap: 12)
-                backBody(step: 15, noteSize: 13.5, gap: 12, payoff: false)
                 ScrollView { backBody(step: 15, noteSize: 13.5, gap: 12) }.scrollIndicators(.hidden)
             }
             .frame(maxHeight: .infinity)
@@ -148,14 +147,7 @@ struct TaskCard: View {
                     .lineSpacing(noteSize * 0.25)
                     .opacity(0.9)
             }
-            // The payoff: how life feels after this task (Emily, Dec 18). Dropped only when
-            // the card is too short to hold it.
-            if payoff, let why = task.why, !why.isEmpty {
-                Text(why.oneLine.noWidow)
-                    .font(Typeface.figtree(noteSize - 1.5, weight: .bold))
-                    .lineSpacing(noteSize * 0.2)
-                    .opacity(0.95)
-            }
+            // No payoff line under the note: it repeated the note (team, Dec 18).
         }
         .multilineTextAlignment(.center)
         .foregroundStyle(.white)
@@ -170,7 +162,6 @@ struct TaskCard: View {
         if page == 1 || UIAccessibility.isVoiceOverRunning {
             parts += task.steps
             if let note = task.permission, !note.isEmpty { parts.append(note.oneLine) }
-            if let why = task.why, !why.isEmpty { parts.append(why.oneLine) }
         }
         return parts.joined(separator: " ")
     }
