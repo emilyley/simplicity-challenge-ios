@@ -37,7 +37,7 @@ enum Walkthrough {
         WalkStep(target: .card, title: "Here’s today’s task.",
                  text: "This is what you’ll see when you open the app. One new task every morning, 15 minutes, $0. Swipe the card for the steps."),
         WalkStep(target: .buttons, title: "Then get going.",
-                 text: "Mark it done, save it for later, or start the 15-min timer. If a task doesn’t fit your life, skip it, and your streak stays."),
+                 text: "Mark it done, save it for later, or start the 15-min timer. If it doesn’t apply to your life, skip it, and your streak stays."),
         WalkStep(target: .myTasks, title: "Your list lives here.",
                  text: "My Tasks holds what you’ve done and what you’ve saved for later."),
         WalkStep(target: .bonus, title: "Want more? Bonus Rounds.",
